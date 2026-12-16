@@ -50,7 +50,7 @@ Restart Obsidian, then enable **Grid 多维表格** under Community plugins.
 
 ### Platform
 
-Desktop Obsidian only (`isDesktopOnly: true`). XLSX export uses the system save dialog and local file writes.
+Desktop Obsidian only (`isDesktopOnly: true`), Obsidian 1.8.7 or later. XLSX export uses the system save dialog when available, otherwise it saves next to the `.grid` file in the vault.
 
 ### Privacy and data access
 
@@ -85,7 +85,7 @@ Found a bug or have a suggestion? Open plugin settings and click **Submit feedba
 
 [MIT License](LICENSE).
 
-Some icon path styles are inspired by [Lucide](https://lucide.dev/) (ISC License) and [Feather Icons](https://feathericons.com/) (MIT License).
+Some icon path styles are inspired by [Lucide](https://lucide.dev/) and [Feather Icons](https://feathericons.com/). See [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) for their license notices.
 
 ---
 
@@ -133,7 +133,7 @@ Some icon path styles are inspired by [Lucide](https://lucide.dev/) (ISC License
 
 ### 平台支持
 
-仅支持桌面端 Obsidian（`isDesktopOnly: true`）。XLSX 导出使用系统保存对话框和本地文件写入。
+仅支持桌面端 Obsidian（`isDesktopOnly: true`），需要 Obsidian 1.8.7 或更高版本。XLSX 导出优先使用系统保存对话框；不可用时保存到库内 `.grid` 文件所在目录。
 
 ### 隐私与数据访问说明
 
@@ -168,4 +168,4 @@ node --check main.js
 
 本项目使用 [MIT License](LICENSE)。
 
-部分图标路径样式参考自 [Lucide](https://lucide.dev/)（ISC License）与 [Feather Icons](https://feathericons.com/)（MIT License）。
+部分图标路径样式参考自 [Lucide](https://lucide.dev/) 与 [Feather Icons](https://feathericons.com/)，许可声明见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。

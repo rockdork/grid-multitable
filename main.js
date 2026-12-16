@@ -1,10 +1,10 @@
 "use strict";
-var _e = Object.defineProperty;
-var Kt = Object.getOwnPropertyDescriptor;
-var Xt = Object.getOwnPropertyNames;
-var Yt = Object.prototype.hasOwnProperty;
-var jt = (o, i) => {
-    for (var e in i) _e(o, e, { get: i[e], enumerable: !0 });
+const _e = Object.defineProperty;
+const Kt = Object.getOwnPropertyDescriptor;
+const Xt = Object.getOwnPropertyNames;
+const Yt = Object.prototype.hasOwnProperty;
+const jt = (o, i) => {
+    for (const e in i) _e(o, e, { get: i[e], enumerable: !0 });
   },
   Zt = (o, i, e, t) => {
     if ((i && typeof i == "object") || typeof i == "function")
@@ -14,13 +14,13 @@ var jt = (o, i) => {
           _e(o, n, { get: () => i[n], enumerable: !(t = Kt(i, n)) || t.enumerable });
     return o;
   };
-var Qt = (o) => Zt(_e({}, "__esModule", { value: !0 }), o);
-var Gn = {};
+const Qt = (o) => Zt(_e({}, "__esModule", { value: !0 }), o);
+const Gn = {};
 jt(Gn, { default: () => $e });
 module.exports = Qt(Gn);
-var N = require("obsidian");
-var E = require("obsidian");
-var CURRENT_LANG = "zh";
+const N = require("obsidian");
+const E = require("obsidian");
+let CURRENT_LANG = "zh";
 function isSimplifiedChinese(e) {
   return /^zh(?:-cn|-hans)?$/i.test(String(e || "").trim());
 }
@@ -28,11 +28,7 @@ function detectObsidianLanguage() {
   try {
     const e = typeof E.getLanguage == "function" ? E.getLanguage() : null;
     if (e) return e;
-  } catch {}
-  try {
-    const e = window.localStorage.getItem("language");
-    if (e) return e;
-  } catch {}
+  } catch { /* ignore */ }
   return navigator.language || "en";
 }
 function initLanguage(e) {
@@ -48,7 +44,7 @@ function __t(e, t) {
         : e
     : e;
 }
-var EN_UI = {
+const EN_UI = {
   "1 分组": "1 Group",
   "1 排序": "1 Sort",
   "Excel 工作簿": "Excel Workbook",
@@ -366,7 +362,7 @@ var EN_UI = {
   黄: "Yellow",
   "＋ 图片": "+ Image",
 };
-var Jt = "view_default",
+const Jt = "view_default",
   ht = {
     table: "\u8868\u683C\u89C6\u56FE",
     kanban: "\u770B\u677F\u89C6\u56FE",
@@ -376,7 +372,7 @@ var Jt = "view_default",
 function pt() {
   return { id: Jt, name: __t("\u8868\u683C\u89C6\u56FE"), type: "table" };
 }
-var ie = [
+const ie = [
     "text",
     "number",
     "progress",
@@ -431,7 +427,7 @@ function ue(o) {
   let e = (t) => String(t).padStart(2, "0");
   return `${i.getFullYear()}-${e(i.getMonth() + 1)}-${e(i.getDate())} ${e(i.getHours())}:${e(i.getMinutes())}`;
 }
-var j = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "teal", "gray"],
+const j = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "teal", "gray"],
   en = 72,
   tn = 160,
   nn = {
@@ -518,7 +514,7 @@ function on() {
     rows: [],
   };
 }
-var Z = class extends Error {};
+const Z = class extends Error {};
 function ne(o) {
   return typeof o == "object" && o !== null && !Array.isArray(o);
 }
@@ -817,7 +813,7 @@ function updateViewConfig(o, i, e) {
       if (u === d) continue;
       try {
         if (JSON.stringify(u) === JSON.stringify(d)) continue;
-      } catch {}
+      } catch { /* ignore */ }
       ((s[k] = d), (a = !0));
     }
   }
@@ -1447,7 +1443,7 @@ function _(o, i) {
   }
   return e;
 }
-var R = "__empty__";
+const R = "__empty__";
 function Ae(o, i, e) {
   let t = o.columns.find((r) => r.id === e);
   if (!t) return [];
@@ -1532,8 +1528,8 @@ function Ae(o, i, e) {
       rows: n.get(r),
     }));
 }
-var O = require("obsidian");
-var vn = "http://www.w3.org/2000/svg",
+const O = require("obsidian");
+const vn = "http://www.w3.org/2000/svg",
   bn = {
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -1617,7 +1613,7 @@ var vn = "http://www.w3.org/2000/svg",
       '<path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
   };
 function v(o, i) {
-  let e = document.createElementNS(vn, "svg");
+  let e = activeDocument.createElementNS(vn, "svg");
   if (
     (e.setAttribute("viewBox", "0 0 24 24"),
     e.setAttribute("fill", "none"),
@@ -1636,8 +1632,8 @@ function v(o, i) {
     try {
       const r = new DOMParser().parseFromString(`<svg xmlns="${vn}">${n}</svg>`, "image/svg+xml");
       for (const l of Array.from(r.documentElement.childNodes))
-        e.appendChild(document.importNode(l, !0));
-    } catch {}
+        e.appendChild(activeDocument.importNode(l, !0));
+    } catch { /* ignore */ }
   }
   return e;
 }
@@ -1672,7 +1668,7 @@ function B(o) {
       return "type";
   }
 }
-var Q = class extends O.Modal {
+const Q = class extends O.Modal {
   constructor(e, t) {
     super(e);
     this.errorEl = null;
@@ -1734,7 +1730,7 @@ function yn(o) {
     .map((i) => i.trim())
     .filter(Boolean);
 }
-var NotePicker = class extends E.FuzzySuggestModal {
+const NotePicker = class extends E.FuzzySuggestModal {
   constructor(e, t) {
     super(e);
     ((this.onPick = t), this.setPlaceholder(__t("搜索要引用的笔记…")));
@@ -1831,7 +1827,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
       preview.empty();
       const src = view ? view.imageSrcForValue(cur) : null;
       if (src) {
-        const img = document.createElement("img");
+        const img = activeDocument.createElement("img");
         ((img.src = src),
           (img.alt = ""),
           img.addEventListener(
@@ -1950,7 +1946,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
     field.createSpan({ cls: "og-rowedit-readonly", text: text || "—" });
   }
 }
-var Ne = class extends O.Modal {
+const Ne = class extends O.Modal {
     constructor(e, t, n = []) {
       super(e);
       this.errorEl = null;
@@ -2204,11 +2200,11 @@ function nt(o, i) {
     t = Ot(i.trim());
   return e ? (0, O.normalizePath)(`${e}/${t}`) : t;
 }
-var fe = null;
+let fe = null;
 function x() {
   fe && fe.close();
 }
-var Re = class o {
+const Re = class o {
   constructor(i) {
     this.query = "";
     this.activeIndex = 0;
@@ -2220,14 +2216,14 @@ var Re = class o {
       (this.options = (i.column.options ?? []).map((c) => ({ ...c }))));
     let e = i.selected;
     ((this.selectedIds = Array.isArray(e) ? e.slice() : typeof e == "string" ? [e] : []),
-      (this.el = document.createElement("div")),
+      (this.el = activeDocument.createElement("div")),
       (this.el.className = "og-popover"),
       this.el.setAttribute("role", "listbox"));
-    let t = document.createElement("div");
+    let t = activeDocument.createElement("div");
     if (
       ((t.className = "og-pop-search-wrap"),
       t.appendChild(v("search")),
-      (this.searchEl = document.createElement("input")),
+      (this.searchEl = activeDocument.createElement("input")),
       (this.searchEl.className = "og-pop-search"),
       (this.searchEl.type = "text"),
       (this.searchEl.placeholder = this.multi
@@ -2235,14 +2231,14 @@ var Re = class o {
         : __t("\u641C\u7D22\u6216\u8F93\u5165\u65B0\u9009\u9879\u2026")),
       t.appendChild(this.searchEl),
       this.el.appendChild(t),
-      (this.listEl = document.createElement("div")),
+      (this.listEl = activeDocument.createElement("div")),
       (this.listEl.className = "og-pop-list"),
       this.el.appendChild(this.listEl),
       !this.multi && i.onClear)
     ) {
-      let c = document.createElement("div");
+      let c = activeDocument.createElement("div");
       c.className = "og-pop-footer";
-      let d = document.createElement("button");
+      let d = activeDocument.createElement("button");
       ((d.className = "og-pop-clear"),
         (d.type = "button"),
         (d.textContent = __t("\u6E05\u7A7A")),
@@ -2252,7 +2248,7 @@ var Re = class o {
         c.appendChild(d),
         this.el.appendChild(c));
     }
-    (document.body.appendChild(this.el),
+    (activeDocument.body.appendChild(this.el),
       this.searchEl.addEventListener("input", () => {
         ((this.query = this.searchEl.value), (this.activeIndex = 0), this.renderList());
       }),
@@ -2266,20 +2262,20 @@ var Re = class o {
       },
       r = () => this.close(),
       l = () => this.close();
-    (document.addEventListener("mousedown", n, !0),
-      document.addEventListener("keydown", s, !0),
+    (activeDocument.addEventListener("mousedown", n, !0),
+      activeDocument.addEventListener("keydown", s, !0),
       window.addEventListener("resize", r),
       window.addEventListener("blur", l));
     let a = (c) => {
       this.el.contains(c.target) || this.close();
     };
-    (document.addEventListener("scroll", a, !0),
+    (activeDocument.addEventListener("scroll", a, !0),
       this.cleanup.push(
-        () => document.removeEventListener("mousedown", n, !0),
-        () => document.removeEventListener("keydown", s, !0),
+        () => activeDocument.removeEventListener("mousedown", n, !0),
+        () => activeDocument.removeEventListener("keydown", s, !0),
         () => window.removeEventListener("resize", r),
         () => window.removeEventListener("blur", l),
-        () => document.removeEventListener("scroll", a, !0),
+        () => activeDocument.removeEventListener("scroll", a, !0),
       ),
       this.renderList(),
       this.position(),
@@ -2317,35 +2313,35 @@ var Re = class o {
       this.listEl.empty(),
       i.length === 0 && !this.createCandidate)
     ) {
-      let n = document.createElement("div");
+      let n = activeDocument.createElement("div");
       ((n.className = "og-pop-empty"),
         (n.textContent = __t("\u6CA1\u6709\u9009\u9879")),
         this.listEl.appendChild(n));
     }
     if (
       (i.forEach((n, s) => {
-        let r = document.createElement("div");
+        let r = activeDocument.createElement("div");
         if (
           ((r.className = "og-pop-item"),
           (r.dataset.optionId = n.id),
           s === this.activeIndex && r.classList.add("is-active"),
           this.multi)
         ) {
-          let a = document.createElement("input");
+          let a = activeDocument.createElement("input");
           ((a.type = "checkbox"),
             (a.className = "og-pop-check"),
             (a.checked = this.selectedIds.includes(n.id)),
             (a.tabIndex = -1),
             r.appendChild(a));
         }
-        let l = document.createElement("span");
+        let l = activeDocument.createElement("span");
         if (
           ((l.className = `og-pill og-opt-${n.color}`),
           (l.textContent = n.name),
           r.appendChild(l),
           !this.multi && this.selectedIds.includes(n.id))
         ) {
-          let a = document.createElement("span");
+          let a = activeDocument.createElement("span");
           ((a.className = "og-pop-checkmark"), a.appendChild(v("check")), r.appendChild(a));
         }
         (r.addEventListener("mousedown", (a) => a.preventDefault()),
@@ -2355,13 +2351,13 @@ var Re = class o {
       this.createCandidate)
     ) {
       let n = i.length,
-        s = document.createElement("div");
+        s = activeDocument.createElement("div");
       ((s.className = "og-pop-item og-pop-create"),
         n === this.activeIndex && s.classList.add("is-active"),
         (s.dataset.create = "1"));
-      let r = document.createElement("span");
+      let r = activeDocument.createElement("span");
       ((r.className = "og-pop-create-ic"), r.appendChild(v("plus")), s.appendChild(r));
-      let l = document.createElement("span");
+      let l = activeDocument.createElement("span");
       ((l.textContent =
         CURRENT_LANG === "en"
           ? `Create option "${this.createCandidate}"`
@@ -2452,7 +2448,7 @@ var Re = class o {
     return ((fe = e), e);
   }
 };
-var En = /^(\d{4})-(\d{2})-(\d{2})$/;
+const En = /^(\d{4})-(\d{2})-(\d{2})$/;
 function it(o) {
   if (typeof o != "string") return null;
   let i = En.exec(o.trim());
@@ -2509,11 +2505,11 @@ function Vt() {
     __t("\u516D"),
   ];
 }
-var be = null;
+let be = null;
 function k() {
   be && be.close();
 }
-var Be = class o {
+const Be = class o {
   constructor(i) {
     this.cleanup = [];
     this.closed = !1;
@@ -2524,12 +2520,12 @@ var Be = class o {
       (this.cursor = t),
       (this.viewY = t.y),
       (this.viewM = t.m),
-      (this.el = document.createElement("div")),
+      (this.el = activeDocument.createElement("div")),
       (this.el.className = "og-popover og-datepop"),
       this.el.setAttribute("role", "dialog"),
       this.el.setAttribute("aria-label", __t("\u9009\u62E9\u65E5\u671F")),
       (this.el.tabIndex = -1),
-      document.body.appendChild(this.el),
+      activeDocument.body.appendChild(this.el),
       this.render(),
       this.position(),
       this.el.addEventListener("keydown", (c) => this.onKeydown(c)));
@@ -2545,17 +2541,17 @@ var Be = class o {
       a = (c) => {
         this.el.contains(c.target) || this.close();
       };
-    (document.addEventListener("mousedown", n, !0),
-      document.addEventListener("keydown", s, !0),
+    (activeDocument.addEventListener("mousedown", n, !0),
+      activeDocument.addEventListener("keydown", s, !0),
       window.addEventListener("resize", r),
       window.addEventListener("blur", l),
-      document.addEventListener("scroll", a, !0),
+      activeDocument.addEventListener("scroll", a, !0),
       this.cleanup.push(
-        () => document.removeEventListener("mousedown", n, !0),
-        () => document.removeEventListener("keydown", s, !0),
+        () => activeDocument.removeEventListener("mousedown", n, !0),
+        () => activeDocument.removeEventListener("keydown", s, !0),
         () => window.removeEventListener("resize", r),
         () => window.removeEventListener("blur", l),
-        () => document.removeEventListener("scroll", a, !0),
+        () => activeDocument.removeEventListener("scroll", a, !0),
       ),
       this.el.focus({ preventScroll: !0 }));
   }
@@ -2572,7 +2568,7 @@ var Be = class o {
       (this.el.style.top = `${Math.round(r)}px`));
   }
   navButton(i, e, t, n) {
-    let s = document.createElement("button");
+    let s = activeDocument.createElement("button");
     ((s.type = "button"),
       (s.className = "og-dp-nav"),
       s.setAttribute("aria-label", t),
@@ -2588,7 +2584,7 @@ var Be = class o {
       e = re(i.y, i.m, i.d),
       t = re(this.cursor.y, this.cursor.m, this.cursor.d);
     this.el.empty();
-    let n = document.createElement("div");
+    let n = activeDocument.createElement("div");
     ((n.className = "og-dp-head"),
       this.navButton(n, "chevronsLeft", __t("\u4E0A\u4E00\u5E74"), () => {
         ((this.viewY -= 1), this.render());
@@ -2597,7 +2593,7 @@ var Be = class o {
         let u = ge(this.viewY, this.viewM, -1);
         ((this.viewY = u.y), (this.viewM = u.m), this.render());
       }));
-    let s = document.createElement("div");
+    let s = activeDocument.createElement("div");
     ((s.className = "og-dp-title"),
       (s.textContent =
         CURRENT_LANG === "en"
@@ -2612,17 +2608,17 @@ var Be = class o {
         ((this.viewY += 1), this.render());
       }),
       this.el.appendChild(n));
-    let r = document.createElement("div");
+    let r = activeDocument.createElement("div");
     r.className = "og-dp-week";
     for (let u of Vt()) {
-      let h = document.createElement("span");
+      let h = activeDocument.createElement("span");
       ((h.className = "og-dp-weekday"), (h.textContent = u), r.appendChild(h));
     }
     this.el.appendChild(r);
-    let l = document.createElement("div");
+    let l = activeDocument.createElement("div");
     l.className = "og-dp-grid";
     for (let u of It(this.viewY, this.viewM)) {
-      let h = document.createElement("button");
+      let h = activeDocument.createElement("button");
       ((h.type = "button"),
         (h.className = "og-dp-day"),
         (h.textContent = String(u.day)),
@@ -2639,9 +2635,9 @@ var Be = class o {
         l.appendChild(h));
     }
     this.el.appendChild(l);
-    let a = document.createElement("div");
+    let a = activeDocument.createElement("div");
     a.className = "og-dp-foot";
-    let c = document.createElement("button");
+    let c = activeDocument.createElement("button");
     ((c.type = "button"),
       (c.className = "og-dp-action"),
       (c.textContent = __t("\u6E05\u9664")),
@@ -2650,7 +2646,7 @@ var Be = class o {
         let u = this.params.value;
         (this.close(), u && this.params.onPick(null));
       }));
-    let d = document.createElement("button");
+    let d = activeDocument.createElement("button");
     ((d.type = "button"),
       (d.className = "og-dp-action is-primary"),
       (d.textContent = __t("\u4ECA\u5929")),
@@ -2722,23 +2718,26 @@ var Be = class o {
     return ((be = e), e);
   }
 };
-var ye = null;
+let ye = null;
+function setRowHeightPopover(i) {
+  ye = i;
+}
 function U() {
   ye && ye.close();
 }
-var Oe = class {
+const Oe = class {
   constructor(i) {
     this.presetItems = [];
     this.cleanup = [];
     this.closed = !1;
     ((this.params = i),
       (this.currentHeight = i.rowHeight || H),
-      (this.el = document.createElement("div")),
+      (this.el = activeDocument.createElement("div")),
       (this.el.className = "og-popover og-rowheight-menu"),
       this.el.setAttribute("role", "menu"),
       this.el.setAttribute("aria-label", __t("行高")),
       (this.el.tabIndex = -1),
-      document.body.appendChild(this.el),
+      activeDocument.body.appendChild(this.el),
       this.render(),
       this.position());
     let e = (l) => {
@@ -2753,19 +2752,19 @@ var Oe = class {
       r = (l) => {
         this.el.contains(l.target) || this.close();
       };
-    (document.addEventListener("mousedown", e, !0),
-      document.addEventListener("keydown", t, !0),
+    (activeDocument.addEventListener("mousedown", e, !0),
+      activeDocument.addEventListener("keydown", t, !0),
       window.addEventListener("resize", n),
       window.addEventListener("blur", s),
-      document.addEventListener("scroll", r, !0),
+      activeDocument.addEventListener("scroll", r, !0),
       this.cleanup.push(
-        () => document.removeEventListener("mousedown", e, !0),
-        () => document.removeEventListener("keydown", t, !0),
+        () => activeDocument.removeEventListener("mousedown", e, !0),
+        () => activeDocument.removeEventListener("keydown", t, !0),
         () => window.removeEventListener("resize", n),
         () => window.removeEventListener("blur", s),
-        () => document.removeEventListener("scroll", r, !0),
+        () => activeDocument.removeEventListener("scroll", r, !0),
       ),
-      (ye = this),
+      setRowHeightPopover(this),
       this.el.focus({ preventScroll: !0 }));
   }
   close() {
@@ -2788,20 +2787,20 @@ var Oe = class {
       (this.el.style.top = `${Math.round(r)}px`));
   }
   makeCheckSlot() {
-    let i = document.createElement("span");
+    let i = activeDocument.createElement("span");
     return ((i.className = "og-rh-check"), i.appendChild(v("check")), i);
   }
   render() {
     this.el.empty();
     for (let c of gt) {
-      let d = document.createElement("button");
+      let d = activeDocument.createElement("button");
       ((d.type = "button"),
         (d.className = "og-rh-item"),
         d.setAttribute("role", "menuitemradio"),
         (d.dataset.height = String(c.height)));
       let u = this.makeCheckSlot();
       (d.appendChild(u), d.appendChild(v("rows3", "og-rh-ic")));
-      let h = document.createElement("span");
+      let h = activeDocument.createElement("span");
       ((h.className = "og-rh-label"),
         (h.textContent = __t(c.label)),
         d.appendChild(h),
@@ -2826,11 +2825,14 @@ var Oe = class {
     e !== this.currentHeight && ((this.currentHeight = e), this.params.onSelectHeight(e));
   }
 };
-var we = null;
+let we = null;
+function setFieldManagerPopover(i) {
+  we = i;
+}
 function q() {
   we && we.close();
 }
-var Ge = class {
+const Ge = class {
   constructor(i) {
     this.query = "";
     this.dragColId = null;
@@ -2838,14 +2840,14 @@ var Ge = class {
     this.cleanup = [];
     this.closed = !1;
     ((this.params = i),
-      (this.el = document.createElement("div")),
+      (this.el = activeDocument.createElement("div")),
       (this.el.className = "og-popover og-field-manager"),
       this.el.setAttribute("role", "dialog"),
       this.el.setAttribute("aria-label", __t("\u5B57\u6BB5\u7BA1\u7406")));
-    let e = document.createElement("div");
+    let e = activeDocument.createElement("div");
     ((e.className = "og-fm-search-wrap"),
       e.appendChild(v("search", "og-fm-search-ic")),
-      (this.searchEl = document.createElement("input")),
+      (this.searchEl = activeDocument.createElement("input")),
       (this.searchEl.type = "text"),
       (this.searchEl.className = "og-fm-search"),
       (this.searchEl.placeholder = __t("\u641C\u7D22\u5B57\u6BB5\u2026")),
@@ -2853,14 +2855,14 @@ var Ge = class {
       (this.searchEl.spellcheck = !1),
       e.appendChild(this.searchEl),
       this.el.appendChild(e),
-      (this.listEl = document.createElement("div")),
+      (this.listEl = activeDocument.createElement("div")),
       (this.listEl.className = "og-fm-list"),
       this.el.appendChild(this.listEl));
-    let t = document.createElement("div");
+    let t = activeDocument.createElement("div");
     t.className = "og-fm-footer";
-    let n = document.createElement("button");
+    let n = activeDocument.createElement("button");
     ((n.type = "button"), (n.className = "og-fm-add"), n.appendChild(v("plus", "og-fm-add-ic")));
-    let s = document.createElement("span");
+    let s = activeDocument.createElement("span");
     ((s.textContent = __t("\u6DFB\u52A0\u5B57\u6BB5")),
       n.appendChild(s),
       n.addEventListener("click", () => {
@@ -2868,7 +2870,7 @@ var Ge = class {
       }),
       t.appendChild(n),
       this.el.appendChild(t),
-      document.body.appendChild(this.el),
+      activeDocument.body.appendChild(this.el),
       this.renderList(),
       this.position(),
       this.searchEl.addEventListener("input", () => {
@@ -2889,19 +2891,19 @@ var Ge = class {
       d = (u) => {
         this.el.contains(u.target) || this.close();
       };
-    (document.addEventListener("mousedown", r, !0),
-      document.addEventListener("keydown", l, !0),
+    (activeDocument.addEventListener("mousedown", r, !0),
+      activeDocument.addEventListener("keydown", l, !0),
       window.addEventListener("resize", a),
       window.addEventListener("blur", c),
-      document.addEventListener("scroll", d, !0),
+      activeDocument.addEventListener("scroll", d, !0),
       this.cleanup.push(
-        () => document.removeEventListener("mousedown", r, !0),
-        () => document.removeEventListener("keydown", l, !0),
+        () => activeDocument.removeEventListener("mousedown", r, !0),
+        () => activeDocument.removeEventListener("keydown", l, !0),
         () => window.removeEventListener("resize", a),
         () => window.removeEventListener("blur", c),
-        () => document.removeEventListener("scroll", d, !0),
+        () => activeDocument.removeEventListener("scroll", d, !0),
       ),
-      (we = this),
+      setFieldManagerPopover(this),
       this.searchEl.focus({ preventScroll: !0 }));
   }
   close() {
@@ -2935,7 +2937,7 @@ var Ge = class {
       t = this.params.getHidden(),
       n = this.query.trim() === "" && this.params.getColumns().length > 1;
     if (e.length === 0) {
-      let s = document.createElement("div");
+      let s = activeDocument.createElement("div");
       ((s.className = "og-fm-empty"),
         (s.textContent = __t("\u6CA1\u6709\u5339\u914D\u7684\u5B57\u6BB5")),
         i.appendChild(s));
@@ -2943,9 +2945,9 @@ var Ge = class {
     }
     for (let s of e) {
       let r = t.has(s.id),
-        l = document.createElement("div");
+        l = activeDocument.createElement("div");
       ((l.className = `og-fm-row${r ? " is-hidden-field" : ""}`), (l.dataset.colId = s.id));
-      let a = document.createElement("span");
+      let a = activeDocument.createElement("span");
       ((a.className = `og-fm-grip${n ? "" : " is-static"}`),
         (a.draggable = n),
         a.setAttribute("aria-label", __t("\u62D6\u52A8\u8C03\u6574\u5B57\u6BB5\u987A\u5E8F")),
@@ -2954,11 +2956,11 @@ var Ge = class {
           (a.addEventListener("dragstart", (p) => this.onDragStart(p, s.id, l)),
           a.addEventListener("dragend", () => this.endDrag())),
         l.appendChild(a));
-      let c = document.createElement("span");
+      let c = activeDocument.createElement("span");
       ((c.className = "og-fm-type"), c.appendChild(v(B(s.type))), l.appendChild(c));
-      let d = document.createElement("span");
+      let d = activeDocument.createElement("span");
       ((d.className = "og-fm-name"), (d.textContent = s.name), l.appendChild(d));
-      let u = document.createElement("button");
+      let u = activeDocument.createElement("button");
       ((u.type = "button"),
         (u.className = "og-fm-icon og-fm-eye"),
         u.appendChild(v(r ? "eyeOff" : "eye")),
@@ -2977,7 +2979,7 @@ var Ge = class {
           (p.stopPropagation(), this.params.onToggleHidden(s.id), this.renderList());
         }),
         l.appendChild(u));
-      let h = document.createElement("button");
+      let h = activeDocument.createElement("button");
       ((h.type = "button"),
         (h.className = "og-fm-icon og-fm-more"),
         h.appendChild(v("moreHorizontal")),
@@ -3008,7 +3010,7 @@ var Ge = class {
       window.setTimeout(() => {
         this.dragColId === e && t.classList.add("is-dragging");
       }, 0),
-      document.body.classList.add("og-fm-dragging"));
+      activeDocument.body.classList.add("og-fm-dragging"));
   }
   onDragOver(i, e, t) {
     if (!this.dragColId) return;
@@ -3059,7 +3061,7 @@ var Ge = class {
   endDrag() {
     (this.setDropIndicator(null),
       (this.dragColId = null),
-      document.body.classList.remove("og-fm-dragging"),
+      activeDocument.body.classList.remove("og-fm-dragging"),
       this.listEl &&
         this.listEl
           .querySelectorAll(".og-fm-row.is-dragging")
@@ -3071,14 +3073,17 @@ function Cn(o) {
     ? CSS.escape(o)
     : o.replace(/["\\]/g, "\\$&");
 }
-var I = null;
+let I = null;
+function setColumnMenuPopover(i) {
+  I = i;
+}
 function z() {
   I && I.close();
 }
 function Ie(o) {
   return !!I && !!o && I.anchor() === o;
 }
-var oe = class {
+const oe = class {
   constructor(i) {
     this.subEl = null;
     this.submenuParent = null;
@@ -3086,12 +3091,12 @@ var oe = class {
     this.closed = !1;
     (I && I.close(),
       (this.params = i),
-      (this.el = document.createElement("div")),
+      (this.el = activeDocument.createElement("div")),
       (this.el.className = "og-popover og-colmenu"),
       this.el.setAttribute("role", "menu"),
       this.el.setAttribute("aria-label", __t("\u5B57\u6BB5\u64CD\u4F5C")),
       (this.el.tabIndex = -1),
-      document.body.appendChild(this.el),
+      activeDocument.body.appendChild(this.el),
       this.renderItems(this.el, i.entries, !1));
     let e = (a) => {
         let c = a.target;
@@ -3113,21 +3118,21 @@ var oe = class {
         let c = a.target;
         this.el.contains(c) || this.subEl?.contains(c) || this.close();
       };
-    (document.addEventListener("mousedown", e, !0),
-      document.addEventListener("keydown", t, !0),
+    (activeDocument.addEventListener("mousedown", e, !0),
+      activeDocument.addEventListener("keydown", t, !0),
       window.addEventListener("resize", n),
       window.addEventListener("blur", s),
-      document.addEventListener("scroll", r, !0),
+      activeDocument.addEventListener("scroll", r, !0),
       this.cleanup.push(
-        () => document.removeEventListener("mousedown", e, !0),
-        () => document.removeEventListener("keydown", t, !0),
+        () => activeDocument.removeEventListener("mousedown", e, !0),
+        () => activeDocument.removeEventListener("keydown", t, !0),
         () => window.removeEventListener("resize", n),
         () => window.removeEventListener("blur", s),
-        () => document.removeEventListener("scroll", r, !0),
+        () => activeDocument.removeEventListener("scroll", r, !0),
       ));
     let l = (a) => this.onNavKey(a);
     (this.el.addEventListener("keydown", l),
-      (I = this),
+      setColumnMenuPopover(this),
       this.positionMenu(),
       this.el.focus({ preventScroll: !0 }));
   }
@@ -3155,11 +3160,11 @@ var oe = class {
   renderItems(i, e, t) {
     for (let n of e) {
       if (n.separator) {
-        let a = document.createElement("div");
+        let a = activeDocument.createElement("div");
         ((a.className = "og-cm-sep"), i.appendChild(a));
         continue;
       }
-      let s = document.createElement("button");
+      let s = activeDocument.createElement("button");
       ((s.type = "button"),
         (s.className = "og-cm-item"),
         s.setAttribute("role", "menuitem"),
@@ -3170,20 +3175,20 @@ var oe = class {
           (s.classList.add("has-submenu"),
           s.setAttribute("aria-haspopup", "menu"),
           s.setAttribute("aria-expanded", "false")));
-      let r = document.createElement("span");
+      let r = activeDocument.createElement("span");
       ((r.className = "og-cm-ic"), n.icon && r.appendChild(v(n.icon)), s.appendChild(r));
-      let l = document.createElement("span");
+      let l = activeDocument.createElement("span");
       if (
         ((l.className = "og-cm-label"),
         (l.textContent = n.label ?? ""),
         s.appendChild(l),
         n.checked)
       ) {
-        let a = document.createElement("span");
+        let a = activeDocument.createElement("span");
         ((a.className = "og-cm-check"), a.appendChild(v("check")), s.appendChild(a));
       }
       if (n.submenu) {
-        let a = document.createElement("span");
+        let a = activeDocument.createElement("span");
         ((a.className = "og-cm-chevron"),
           a.appendChild(v("chevronRight")),
           s.appendChild(a),
@@ -3204,11 +3209,11 @@ var oe = class {
   openSubmenu(i, e) {
     if (!e.submenu || e.submenu.length === 0 || (this.submenuParent === i && this.subEl)) return;
     this.closeSubmenu();
-    let t = document.createElement("div");
+    let t = activeDocument.createElement("div");
     ((t.className = "og-popover og-cm-submenu"),
       t.setAttribute("role", "menu"),
       (t.tabIndex = -1),
-      document.body.appendChild(t),
+      activeDocument.body.appendChild(t),
       this.renderItems(t, e.submenu, !0),
       t.addEventListener("keydown", (d) => this.onNavKey(d)),
       (this.subEl = t),
@@ -3236,7 +3241,7 @@ var oe = class {
         (this.submenuParent = null)));
   }
   activeContainer() {
-    let i = document.activeElement;
+    let i = activeDocument.activeElement;
     return this.subEl && i && this.subEl.contains(i) ? this.subEl : this.el;
   }
   onNavKey(i) {
@@ -3244,7 +3249,7 @@ var oe = class {
       t = Array.from(e.querySelectorAll(".og-cm-item:not(:disabled)"));
     if (i.key === "ArrowDown" || i.key === "ArrowUp") {
       if ((i.preventDefault(), i.stopPropagation(), t.length === 0)) return;
-      let n = t.indexOf(document.activeElement),
+      let n = t.indexOf(activeDocument.activeElement),
         s;
       (n < 0
         ? (s = i.key === "ArrowDown" ? 0 : t.length - 1)
@@ -3253,7 +3258,7 @@ var oe = class {
       return;
     }
     if (i.key === "ArrowRight") {
-      let n = document.activeElement;
+      let n = activeDocument.activeElement;
       n &&
         n.classList.contains("has-submenu") &&
         e === this.el &&
@@ -3270,7 +3275,7 @@ var oe = class {
     }
   }
 };
-var rt = 5 * 1024 * 1024,
+const rt = 5 * 1024 * 1024,
   xn = 1048575,
   V = new TextEncoder(),
   kn = (() => {
@@ -3355,7 +3360,7 @@ function Ln(o) {
   );
 }
 async function Dn(o) {
-  let i = globalThis.CompressionStream;
+  let i = window.CompressionStream;
   if (!i) return null;
   try {
     let e = new Blob([o.slice()]).stream().pipeThrough(new i("deflate-raw")),
@@ -3380,17 +3385,27 @@ async function Mn(o, i) {
   }
   return Wt(e);
 }
+function replaceControlChars(o, replacement) {
+  let out = "";
+  for (const ch of String(o)) {
+    const c = ch.charCodeAt(0);
+    if (c <= 31 && !(c === 9 || c === 10 || c === 13)) {
+      out += replacement;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
 function Sn(o) {
-  let i = o
+  let i = replaceControlChars(o, " ")
     .replace(/[[\]:*?/\\]/g, " ")
-    .replace(/[\u0000-\u001f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return ((i = i.replace(/^'+|'+$/g, "").trim()), i || (i = "Sheet1"), i.slice(0, 31));
 }
 function _t(o) {
-  return o
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+  return replaceControlChars(o, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -3496,7 +3511,7 @@ function Fn(o, i) {
   } else e.push("<sheetData/>");
   return (e.push("</worksheet>"), e.join(""));
 }
-var Rn =
+const Rn =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8E8F0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
 function Ut(o, i, e = {}) {
   let t = o.columns,
@@ -3548,7 +3563,7 @@ async function qt(o, i, e = {}) {
     ? { data: o, zipped: !1 }
     : { data: await Mn([{ name: i, data: o }], e.compress !== !1), zipped: !0 };
 }
-var FEEDBACK_FORM_URL =
+const FEEDBACK_FORM_URL =
     "https://docs.qq.com/smartsheet/form/AdcPaBcltOKC%2Ft00i2h%2FvJ4raj?tab=t00i2h",
   Ee = "obsidian-grid-view",
   Pe = "grid",
@@ -3641,7 +3656,6 @@ var FEEDBACK_FORM_URL =
         await this.flushSave());
     }
     async onRename(e) {
-      this.plugin.updateViewHeader?.();
       let t = this._lastPath,
         n = e?.path;
       if (t && n && t !== n) {
@@ -4033,7 +4047,7 @@ var FEEDBACK_FORM_URL =
             let m = p.relatedTarget;
             (m && this.contentEl.contains(m)) ||
               window.setTimeout(() => {
-                this.contentEl.contains(document.activeElement) || this.clearFocused();
+                this.contentEl.contains(activeDocument.activeElement) || this.clearFocused();
               }, 0);
           })));
       let h = this.toolbarEl.createDiv({ cls: "og-tb-history" });
@@ -4112,8 +4126,7 @@ var FEEDBACK_FORM_URL =
       ((t.lastViews = { ...(t.lastViews || {}), [this.file.path]: e }), this.plugin.saveSettings());
     }
     viewStatePatch() {
-      let e = this.currentView(),
-        t = {
+      let t = {
           filters: this.filters.map((n) => ({ columnId: n.columnId, op: n.op, value: n.value })),
           filterMatch: this.filterMatch === "any" ? "any" : null,
           sort: this.sort ? { columnId: this.sort.columnId, dir: this.sort.dir } : null,
@@ -4179,7 +4192,7 @@ var FEEDBACK_FORM_URL =
       let n = `${e.id}|${e.name}|${e.type}`;
       if (n === this.viewBtnKey && t.childElementCount > 0) return;
       ((this.viewBtnKey = n), t.empty(), t.appendChild(v(this.viewTypeIcon(e.type), "og-tb-icon")));
-      let s = document.createElement("span");
+      let s = activeDocument.createElement("span");
       ((s.className = "og-view-name"),
         (s.textContent = e.name),
         t.appendChild(s),
@@ -4563,7 +4576,7 @@ var FEEDBACK_FORM_URL =
         let t = e.value.length;
         try {
           e.setSelectionRange(t, t);
-        } catch {}
+        } catch { /* ignore */ }
       }
     }
     finishAnnouncementEdit() {
@@ -4604,7 +4617,7 @@ var FEEDBACK_FORM_URL =
         });
         ((c.value = t), (this.announcementTextarea = c));
         let d = () => {
-          ((c.style.height = "auto"), (c.style.height = `${Math.min(c.scrollHeight, 220)}px`));
+          ((c.style.height = ""), (c.style.height = `${Math.min(c.scrollHeight, 220)}px`));
         };
         (d(),
           c.addEventListener("input", d),
@@ -4668,7 +4681,7 @@ var FEEDBACK_FORM_URL =
         this.isAnnouncementLong(s, t))
       ) {
         let c = this.announcementExpanded,
-          d = document.createElement("button");
+          d = activeDocument.createElement("button");
         ((d.type = "button"),
           (d.className = "og-announce-toggle"),
           d.setAttribute("aria-expanded", c ? "true" : "false"),
@@ -4677,7 +4690,7 @@ var FEEDBACK_FORM_URL =
             c ? __t("\u6536\u8D77\u516C\u544A") : __t("\u5C55\u5F00\u516C\u544A"),
           ),
           d.appendChild(v(c ? "chevronUp" : "chevronDown")));
-        let u = document.createElement("span");
+        let u = activeDocument.createElement("span");
         ((u.textContent = c ? __t("\u6536\u8D77") : __t("\u5C55\u5F00")),
           d.appendChild(u),
           d.addEventListener("click", (h) => {
@@ -4712,12 +4725,12 @@ var FEEDBACK_FORM_URL =
       (x(), k(), U(), q(), z(), this.closeGroupPanel(), this.closeSortPanel());
       const anchor = this.filterBtn;
       if (!anchor) return;
-      const el = document.createElement("div");
+      const el = activeDocument.createElement("div");
       ((el.className = "og-popover og-filterpop"),
         el.setAttribute("role", "dialog"),
         el.setAttribute("aria-label", __t("设置筛选条件")),
         (el.tabIndex = -1));
-      (document.body.appendChild(el), (this.filterPopEl = el), (this.filterPopCleanup = []));
+      (activeDocument.body.appendChild(el), (this.filterPopEl = el), (this.filterPopCleanup = []));
       const onDown = (ev) => {
         const t = ev.target;
         if (!(t instanceof Node)) return;
@@ -4737,13 +4750,13 @@ var FEEDBACK_FORM_URL =
       };
       const onResize = () => this.closeFilterPanel(),
         onBlur = () => this.closeFilterPanel();
-      (document.addEventListener("mousedown", onDown, !0),
-        document.addEventListener("keydown", onKey, !0),
+      (activeDocument.addEventListener("mousedown", onDown, !0),
+        activeDocument.addEventListener("keydown", onKey, !0),
         window.addEventListener("resize", onResize),
         window.addEventListener("blur", onBlur));
       this.filterPopCleanup.push(
-        () => document.removeEventListener("mousedown", onDown, !0),
-        () => document.removeEventListener("keydown", onKey, !0),
+        () => activeDocument.removeEventListener("mousedown", onDown, !0),
+        () => activeDocument.removeEventListener("keydown", onKey, !0),
         () => window.removeEventListener("resize", onResize),
         () => window.removeEventListener("blur", onBlur),
       );
@@ -5019,12 +5032,12 @@ var FEEDBACK_FORM_URL =
       (x(), k(), U(), q(), z(), this.closeFilterPanel(), this.closeSortPanel());
       const anchor = this.groupBtn;
       if (!anchor) return;
-      const el = document.createElement("div");
+      const el = activeDocument.createElement("div");
       ((el.className = "og-popover og-grouppop"),
         el.setAttribute("role", "dialog"),
         el.setAttribute("aria-label", __t("设置分组条件")),
         (el.tabIndex = -1));
-      (document.body.appendChild(el), (this.groupPopEl = el), (this.groupPopCleanup = []));
+      (activeDocument.body.appendChild(el), (this.groupPopEl = el), (this.groupPopCleanup = []));
       const onDown = (ev) => {
         const t = ev.target;
         if (!(t instanceof Node)) return;
@@ -5044,13 +5057,13 @@ var FEEDBACK_FORM_URL =
       };
       const onResize = () => this.closeGroupPanel(),
         onBlur = () => this.closeGroupPanel();
-      (document.addEventListener("mousedown", onDown, !0),
-        document.addEventListener("keydown", onKey, !0),
+      (activeDocument.addEventListener("mousedown", onDown, !0),
+        activeDocument.addEventListener("keydown", onKey, !0),
         window.addEventListener("resize", onResize),
         window.addEventListener("blur", onBlur));
       this.groupPopCleanup.push(
-        () => document.removeEventListener("mousedown", onDown, !0),
-        () => document.removeEventListener("keydown", onKey, !0),
+        () => activeDocument.removeEventListener("mousedown", onDown, !0),
+        () => activeDocument.removeEventListener("keydown", onKey, !0),
         () => window.removeEventListener("resize", onResize),
         () => window.removeEventListener("blur", onBlur),
       );
@@ -5176,12 +5189,12 @@ var FEEDBACK_FORM_URL =
       (x(), k(), U(), q(), z(), this.closeFilterPanel(), this.closeGroupPanel());
       const anchor = this.sortBtn;
       if (!anchor) return;
-      const el = document.createElement("div");
+      const el = activeDocument.createElement("div");
       ((el.className = "og-popover og-sortpop"),
         el.setAttribute("role", "dialog"),
         el.setAttribute("aria-label", __t("设置排序条件")),
         (el.tabIndex = -1));
-      (document.body.appendChild(el), (this.sortPopEl = el), (this.sortPopCleanup = []));
+      (activeDocument.body.appendChild(el), (this.sortPopEl = el), (this.sortPopCleanup = []));
       const onDown = (ev) => {
         const t = ev.target;
         if (!(t instanceof Node)) return;
@@ -5201,13 +5214,13 @@ var FEEDBACK_FORM_URL =
       };
       const onResize = () => this.closeSortPanel(),
         onBlur = () => this.closeSortPanel();
-      (document.addEventListener("mousedown", onDown, !0),
-        document.addEventListener("keydown", onKey, !0),
+      (activeDocument.addEventListener("mousedown", onDown, !0),
+        activeDocument.addEventListener("keydown", onKey, !0),
         window.addEventListener("resize", onResize),
         window.addEventListener("blur", onBlur));
       this.sortPopCleanup.push(
-        () => document.removeEventListener("mousedown", onDown, !0),
-        () => document.removeEventListener("keydown", onKey, !0),
+        () => activeDocument.removeEventListener("mousedown", onDown, !0),
+        () => activeDocument.removeEventListener("keydown", onKey, !0),
         () => window.removeEventListener("resize", onResize),
         () => window.removeEventListener("blur", onBlur),
       );
@@ -5483,7 +5496,7 @@ var FEEDBACK_FORM_URL =
       if (t === 0) return;
       let total = this.displayedRowIds.length,
         sel = this.displayedRowIds.reduce((r, l) => r + (this.selectedRows.has(l) ? 1 : 0), 0);
-      let ck = document.createElement("input");
+      let ck = activeDocument.createElement("input");
       ((ck.type = "checkbox"),
         (ck.className = "og-checkbox og-sel-check"),
         (ck.disabled = total === 0),
@@ -5587,26 +5600,26 @@ var FEEDBACK_FORM_URL =
       }),
         this.lastCheckedRowId && !d.has(this.lastCheckedRowId) && (this.lastCheckedRowId = null),
         (this.displayedRowIds = c.map((y) => y.id)));
-      let u = document.createElement("table");
+      let u = activeDocument.createElement("table");
       u.className = "og-table";
       let h = ot + lt + r.reduce((y, L) => y + L.width, 0);
-      ((u.style.width = `${h}px`), r.length === 0 && (u.style.minWidth = "100%"));
-      let p = document.createElement("colgroup");
+      ((u.style.width = `${h}px`), r.length === 0 && u.classList.add("is-empty"));
+      let p = activeDocument.createElement("colgroup");
       p.appendChild(at(ot));
       for (let y of r) p.appendChild(at(y.width));
       (p.appendChild(at(lt)), u.appendChild(p), (this.colGroupEl = p));
-      let m = document.createElement("thead"),
-        g = document.createElement("tr"),
-        f = document.createElement("th");
+      let m = activeDocument.createElement("thead"),
+        g = activeDocument.createElement("tr"),
+        f = activeDocument.createElement("th");
       ((f.className = "og-th og-th-index"), (f.textContent = ""));
-      let b = document.createElement("button");
+      let b = activeDocument.createElement("button");
       ((b.className = "og-icon-btn og-th-add"),
         (b.type = "button"),
         b.appendChild(v("plus")),
         b.setAttribute("aria-label", __t("\u6DFB\u52A0\u884C")),
         b.addEventListener("click", () => this.onAddRow()),
         f.appendChild(b));
-      let C = document.createElement("input");
+      let C = activeDocument.createElement("input");
       ((C.type = "checkbox"),
         (C.className = "og-checkbox og-check-all"),
         C.setAttribute("aria-label", __t("\u5168\u9009\u884C")),
@@ -5617,9 +5630,9 @@ var FEEDBACK_FORM_URL =
         (this.cornerEl = f),
         g.appendChild(f));
       for (let y of r) g.appendChild(this.buildHeaderCell(y));
-      let T = document.createElement("th");
+      let T = activeDocument.createElement("th");
       T.className = "og-th og-th-actions";
-      let w = document.createElement("button");
+      let w = activeDocument.createElement("button");
       ((w.className = "og-icon-btn og-th-add og-th-add-col"),
         (w.type = "button"),
         w.appendChild(v("plus")),
@@ -5629,22 +5642,22 @@ var FEEDBACK_FORM_URL =
         g.appendChild(T),
         m.appendChild(g),
         u.appendChild(m));
-      let G = document.createElement("tbody");
+      let G = activeDocument.createElement("tbody");
       if (a.length === 0) {
-        let y = document.createElement("tr"),
-          L = document.createElement("td");
+        let y = activeDocument.createElement("tr"),
+          L = activeDocument.createElement("td");
         ((L.colSpan = r.length + 2), (L.className = "og-empty-cell"));
-        let le = document.createElement("div");
+        let le = activeDocument.createElement("div");
         le.className = "og-empty-box";
-        let We = document.createElement("div");
+        let We = activeDocument.createElement("div");
         ((We.className = "og-empty-art"),
           We.appendChild(
             v(r.length === 0 ? "table" : this.doc.rows.length === 0 ? "inbox" : "search"),
           ),
           le.appendChild(We));
-        let ae = document.createElement("div");
+        let ae = activeDocument.createElement("div");
         ae.className = "og-empty-title";
-        let ce = document.createElement("div");
+        let ce = activeDocument.createElement("div");
         ((ce.className = "og-empty-sub"),
           r.length === 0
             ? ((ae.textContent = __t("\u8FD8\u6CA1\u6709\u5B57\u6BB5")),
@@ -5679,15 +5692,15 @@ var FEEDBACK_FORM_URL =
           }
         }
       } else for (let y of a) ((X += 1), G.appendChild(this.buildDataRow(y, X, r)));
-      let Y = document.createElement("tr");
+      let Y = activeDocument.createElement("tr");
       Y.className = "og-add-row";
-      let Ce = document.createElement("td");
+      let Ce = activeDocument.createElement("td");
       ((Ce.className = "og-add-cell"), (Ce.colSpan = r.length + 2));
-      let J = document.createElement("button");
+      let J = activeDocument.createElement("button");
       ((J.type = "button"),
         (J.className = "og-add-row-btn"),
         J.appendChild(v("plus", "og-add-row-ic")));
-      let ut = document.createElement("span");
+      let ut = activeDocument.createElement("span");
       if (
         ((ut.textContent =
           r.length === 0
@@ -5698,7 +5711,7 @@ var FEEDBACK_FORM_URL =
         Ce.appendChild(J),
         Y.appendChild(Ce),
         l && l.groups.length > 0 ? u.appendChild(G) : (G.appendChild(Y), u.appendChild(G)),
-        (this.selHeaderEl = document.createElement("div")),
+        (this.selHeaderEl = activeDocument.createElement("div")),
         (this.selHeaderEl.className = "og-sel-header"),
         e.appendChild(this.selHeaderEl),
         e.appendChild(u),
@@ -5938,19 +5951,19 @@ var FEEDBACK_FORM_URL =
         if (s.type === "select" || s.type === "multiselect")
           u.appendChild(Ve(c.label, c.color ?? "gray"));
         else {
-          let f = document.createElement("span");
+          let f = activeDocument.createElement("span");
           ((f.className = "og-kanban-label"), (f.textContent = c.label), u.appendChild(f));
         }
-        let h = document.createElement("span");
+        let h = activeDocument.createElement("span");
         ((h.className = "og-kanban-count"),
           (h.textContent = String(c.rows.length)),
           u.appendChild(h),
           d.appendChild(u));
         let p = d.createDiv({ cls: "og-kanban-cards" });
         for (let f of c.rows) p.appendChild(this.buildKanbanCard(f, n, s));
-        let m = document.createElement("button");
+        let m = activeDocument.createElement("button");
         ((m.type = "button"), (m.className = "og-kanban-add"), m.appendChild(v("plus")));
-        let g = document.createElement("span");
+        let g = activeDocument.createElement("span");
         ((g.textContent = __t("\u6DFB\u52A0\u5361\u7247")),
           m.appendChild(g),
           m.addEventListener("click", () => this.addRowToGroup(s, c.key)),
@@ -5960,23 +5973,23 @@ var FEEDBACK_FORM_URL =
       }
     }
     buildKanbanCard(e, t, n) {
-      let s = document.createElement("div");
+      let s = activeDocument.createElement("div");
       ((s.className = "og-kanban-card"), (s.dataset.rowId = e.id));
       let r =
           t.find((u) => u.id !== n.id && (u.type === "text" || u.type === "link")) ??
           t.find((u) => u.id !== n.id) ??
           null,
         l = r ? W(r, e.cells[r.id]).trim() : "",
-        a = document.createElement("div");
+        a = activeDocument.createElement("div");
       ((a.className = l ? "og-card-title" : "og-card-title og-placeholder"),
         (a.textContent = l || __t("\u672A\u547D\u540D")),
         s.appendChild(a));
       let c = t.filter((u) => u.id !== r?.id && u.id !== n.id),
         d = 5;
       for (let u of c.slice(0, d)) {
-        let h = document.createElement("div");
+        let h = activeDocument.createElement("div");
         h.className = "og-card-field";
-        let p = document.createElement("span");
+        let p = activeDocument.createElement("span");
         ((p.className = "og-card-field-label"),
           (p.textContent = u.name),
           h.appendChild(p),
@@ -5984,7 +5997,7 @@ var FEEDBACK_FORM_URL =
           s.appendChild(h));
       }
       if (c.length > d) {
-        let u = document.createElement("div");
+        let u = activeDocument.createElement("div");
         ((u.className = "og-card-more"),
           (u.textContent =
             CURRENT_LANG === "en"
@@ -6004,7 +6017,7 @@ var FEEDBACK_FORM_URL =
     }
     buildCardValue(e, t) {
       if (e.type === "select" || e.type === "multiselect") {
-        let r = document.createElement("span");
+        let r = activeDocument.createElement("span");
         r.className = "og-card-pills";
         let l = [];
         e.type === "select" ? typeof t == "string" && (l = [t]) : Array.isArray(t) && (l = t);
@@ -6014,41 +6027,42 @@ var FEEDBACK_FORM_URL =
           if (d && (r.appendChild(Ve(d.name, d.color)), (a += 1), a >= 3)) break;
         }
         if (a === 0) {
-          let c = document.createElement("span");
+          let c = activeDocument.createElement("span");
           ((c.className = "og-placeholder"), (c.textContent = "\u2014"), r.appendChild(c));
         }
         return r;
       }
       if (e.type === "image") {
-        let r = document.createElement("span");
-        ((r.className = "og-card-image-wrap"), (l = this.imageSrcForValue(t)));
+        let r = activeDocument.createElement("span");
+        let l = this.imageSrcForValue(t);
+        ((r.className = "og-card-image-wrap"));
         if (l) {
-          let a = document.createElement("img");
+          let a = activeDocument.createElement("img");
           ((a.className = "og-card-image-thumb"),
             (a.src = l),
             (a.alt = ""),
             (a.loading = "lazy"),
             r.appendChild(a));
         } else {
-          let a = document.createElement("span");
+          let a = activeDocument.createElement("span");
           ((a.className = "og-placeholder"), (a.textContent = "\u2014"), r.appendChild(a));
         }
         return r;
       }
       if (e.type === "note") {
-        let r = document.createElement("span");
+        let r = activeDocument.createElement("span");
         r.className = "og-card-note";
         if (typeof t == "string" && t.trim()) {
           r.appendChild(v("note", "og-card-note-ic"));
-          let l = document.createElement("span");
+          let l = activeDocument.createElement("span");
           ((l.textContent = this.noteDisplayName(t)), (l.title = t), r.appendChild(l));
         } else {
-          let l = document.createElement("span");
+          let l = activeDocument.createElement("span");
           ((l.className = "og-placeholder"), (l.textContent = "\u2014"), r.appendChild(l));
         }
         return r;
       }
-      let n = document.createElement("span");
+      let n = activeDocument.createElement("span");
       n.className = "og-card-value";
       let s = W(e, t).trim();
       return (
@@ -6098,7 +6112,7 @@ var FEEDBACK_FORM_URL =
       try {
         const s = this.app.vault.getAbstractFileByPath(n);
         if (s && s.name) return s.name.replace(/\.md$/i, "");
-      } catch {}
+      } catch { /* ignore */ }
       const r = n.split("/").pop() || n;
       return r.replace(/\.md$/i, "");
     }
@@ -6109,7 +6123,7 @@ var FEEDBACK_FORM_URL =
       try {
         ((n = this.app.vault.getAbstractFileByPath(t)),
           n || (n = this.app.metadataCache.getFirstLinkpathDest(t, "")));
-      } catch {}
+      } catch { /* ignore */ }
       if (n && typeof n.path == "string") {
         this.app.workspace.getLeaf(false).openFile(n);
         return;
@@ -6127,11 +6141,11 @@ var FEEDBACK_FORM_URL =
     }
     pickImageFile() {
       return new Promise((resolve) => {
-        const input = document.createElement("input");
+        const input = activeDocument.createElement("input");
         ((input.type = "file"),
           (input.accept = "image/*"),
-          (input.style.display = "none"),
-          document.body.appendChild(input));
+          (input.hidden = !0),
+          activeDocument.body.appendChild(input));
         let done = !1;
         const onFocus = () =>
           window.setTimeout(() => {
@@ -6156,25 +6170,16 @@ var FEEDBACK_FORM_URL =
       try {
         this.app.fileManager?.getAvailablePathForAttachment &&
           (t = await this.app.fileManager.getAvailablePathForAttachment(base));
-      } catch {}
+      } catch { /* ignore */ }
       if (!t) {
-        let n = "";
-        try {
-          n = this.app.vault.getConfig?.("attachmentFolderPath") ?? "";
-        } catch {}
-        ((n = String(n || "")
-          .replace(/^\.\//, "")
-          .replace(/^\/+|\/+$/g, "")
-          .trim()),
-          n === "." && (n = ""));
         const s = base.lastIndexOf("."),
           r = s > 0 ? base.slice(0, s) : base,
           l = s > 0 ? base.slice(s) : "";
         let a = base,
-          c = (0, E.normalizePath)(n ? `${n}/${a}` : a),
+          c = (0, E.normalizePath)(a),
           d = 1;
         while (this.app.vault.getAbstractFileByPath(c)) {
-          ((a = `${r} ${d}${l}`), (c = (0, E.normalizePath)(n ? `${n}/${a}` : a)), d++);
+          ((a = `${r} ${d}${l}`), (c = (0, E.normalizePath)(a)), d++);
         }
         t = c;
       }
@@ -6186,7 +6191,7 @@ var FEEDBACK_FORM_URL =
         if (!this.app.vault.getAbstractFileByPath(cur)) {
           try {
             await this.app.vault.createFolder(cur);
-          } catch {}
+          } catch { /* ignore */ }
         }
       }
       const ab = await file.arrayBuffer();
@@ -6215,7 +6220,7 @@ var FEEDBACK_FORM_URL =
       if (typeof e != "string") return null;
       let t = e.trim();
       if (!t) return null;
-      if (/^https?:\/\//i.test(t) || /^data:image\//i.test(t) || /^app:\/\//i.test(t)) return t;
+      if (/^data:image\//i.test(t) || /^app:\/\//i.test(t)) return t;
       let n = (0, E.normalizePath)(t.replace(/^\/+/, "")),
         s = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(n);
       try {
@@ -6272,14 +6277,14 @@ var FEEDBACK_FORM_URL =
         let u = d.createDiv({ cls: "og-gallery-cover" }),
           h = () => {
             (u.empty(), u.classList.add("is-fallback"));
-            let w = document.createElement("div");
+            let w = activeDocument.createElement("div");
             ((w.className = "og-gallery-fallback"),
               w.appendChild(v(s ? B(s.type) : "image")),
               u.appendChild(w));
           },
           p = s ? this.imageSrcForValue(c.cells[s.id]) : null;
         if (p) {
-          let w = document.createElement("img");
+          let w = activeDocument.createElement("img");
           ((w.className = "og-gallery-img"),
             (w.loading = "lazy"),
             (w.alt = ""),
@@ -6295,7 +6300,7 @@ var FEEDBACK_FORM_URL =
         } else h();
         let m = d.createDiv({ cls: "og-gallery-body" }),
           g = r ? W(r, c.cells[r.id]).trim() : "",
-          f = document.createElement("div");
+          f = activeDocument.createElement("div");
         ((f.className = g ? "og-gallery-title" : "og-gallery-title og-placeholder"),
           (f.textContent = g || __t("\u672A\u547D\u540D")),
           m.appendChild(f));
@@ -6306,7 +6311,7 @@ var FEEDBACK_FORM_URL =
           let w = m.createDiv({ cls: "og-gallery-fields" });
           for (let G of C) {
             let X = w.createDiv({ cls: "og-gallery-field" }),
-              Y = document.createElement("span");
+              Y = activeDocument.createElement("span");
             ((Y.className = "og-gallery-field-label"),
               (Y.textContent = G.name),
               X.appendChild(Y),
@@ -6327,15 +6332,15 @@ var FEEDBACK_FORM_URL =
       }
     }
     buildDataRow(e, t, n) {
-      let s = document.createElement("tr");
+      let s = activeDocument.createElement("tr");
       ((s.className = "og-row"), (s.dataset.rowId = e.id));
-      let r = document.createElement("td");
+      let r = activeDocument.createElement("td");
       r.className = "og-td og-td-index";
       let l = this.selectedRows.has(e.id);
       l && s.classList.add("is-selected");
       let a = !this.groupBy && !this.sort;
       if (a) {
-        let g = document.createElement("span");
+        let g = activeDocument.createElement("span");
         ((g.className = "og-row-grip"),
           (g.draggable = !0),
           g.setAttribute("aria-label", __t("\u62D6\u52A8\u8C03\u6574\u884C\u987A\u5E8F")),
@@ -6344,7 +6349,7 @@ var FEEDBACK_FORM_URL =
           g.addEventListener("dragend", () => this.endRowDrag()),
           r.appendChild(g));
       }
-      let c = document.createElement("input");
+      let c = activeDocument.createElement("input");
       ((c.type = "checkbox"),
         (c.className = "og-checkbox og-row-check"),
         (c.checked = l),
@@ -6357,7 +6362,7 @@ var FEEDBACK_FORM_URL =
           (this.setRowSelected(e.id, c.checked, d), (d = !1));
         }),
         r.appendChild(c));
-      let u = document.createElement("span");
+      let u = activeDocument.createElement("span");
       ((u.className = "og-row-num"),
         (u.textContent = String(t)),
         r.appendChild(u),
@@ -6367,7 +6372,7 @@ var FEEDBACK_FORM_URL =
         }));
       let expanded = this.expandedRowId === e.id;
       expanded && s.classList.add("is-expanded");
-      let h = document.createElement("button");
+      let h = activeDocument.createElement("button");
       ((h.className = "og-icon-btn og-row-expand" + (expanded ? " is-expanded" : "")),
         (h.type = "button"),
         h.appendChild(v(expanded ? "shrink" : "expand")),
@@ -6380,7 +6385,7 @@ var FEEDBACK_FORM_URL =
         r.appendChild(h),
         s.appendChild(r));
       for (let g of n) s.appendChild(this.buildCell(e.id, e.cells[g.id], g));
-      let p = document.createElement("td");
+      let p = activeDocument.createElement("td");
       p.className = "og-td og-td-actions";
       return (
         s.appendChild(p),
@@ -6395,14 +6400,14 @@ var FEEDBACK_FORM_URL =
       );
     }
     buildGroupAddRow(col, group, cols) {
-      const tr = document.createElement("tr");
+      const tr = activeDocument.createElement("tr");
       tr.className = "og-add-row og-group-add-row";
-      const td = document.createElement("td");
+      const td = activeDocument.createElement("td");
       ((td.className = "og-add-cell"), (td.colSpan = cols.length + 2));
-      const btn = document.createElement("button");
+      const btn = activeDocument.createElement("button");
       ((btn.type = "button"), (btn.className = "og-add-row-btn"));
       btn.appendChild(v("plus", "og-add-row-ic"));
-      const label = document.createElement("span");
+      const label = activeDocument.createElement("span");
       ((label.textContent = __t("添加行")), btn.appendChild(label));
       btn.setAttribute(
         "aria-label",
@@ -6413,12 +6418,12 @@ var FEEDBACK_FORM_URL =
       return tr;
     }
     buildGroupHeaderRow(e, t, n) {
-      let s = document.createElement("tr");
+      let s = activeDocument.createElement("tr");
       s.className = "og-group-row";
-      let r = document.createElement("td");
+      let r = activeDocument.createElement("td");
       ((r.colSpan = n.length + 2), (r.className = "og-group-cell"));
       let l = this.collapsedGroups.has(this.collapseKey(e.id, t.key)),
-        a = document.createElement("button");
+        a = activeDocument.createElement("button");
       if (
         ((a.type = "button"),
         (a.className = "og-group-head"),
@@ -6430,15 +6435,15 @@ var FEEDBACK_FORM_URL =
         a.appendChild(v(l ? "chevronRight" : "chevronDown", "og-group-chevron")),
         e.type === "select" || e.type === "multiselect")
       ) {
-        let d = document.createElement("span");
+        let d = activeDocument.createElement("span");
         ((d.className = `og-pill og-opt-${t.color ?? "gray"}`),
           (d.textContent = t.label),
           a.appendChild(d));
       } else {
-        let d = document.createElement("span");
+        let d = activeDocument.createElement("span");
         ((d.className = "og-group-label"), (d.textContent = t.label), a.appendChild(d));
       }
-      let c = document.createElement("span");
+      let c = activeDocument.createElement("span");
       return (
         (c.className = "og-group-count"),
         (c.textContent = String(t.rows.length)),
@@ -6450,27 +6455,27 @@ var FEEDBACK_FORM_URL =
       );
     }
     buildHeaderCell(e) {
-      let t = document.createElement("th");
+      let t = activeDocument.createElement("th");
       ((t.className = "og-th og-th-col"),
         (t.dataset.colId = e.id),
         this.sort?.columnId === e.id && t.classList.add("is-sorted"));
-      let n = document.createElement("div");
+      let n = activeDocument.createElement("div");
       n.className = "og-th-inner";
-      let s = document.createElement("span");
+      let s = activeDocument.createElement("span");
       ((s.className = "og-type-badge"), s.appendChild(v(B(e.type))), n.appendChild(s));
-      let r = document.createElement("span");
+      let r = activeDocument.createElement("span");
       if (
         ((r.className = "og-col-name"),
         (r.textContent = e.name),
         n.appendChild(r),
         this.sort?.columnId === e.id)
       ) {
-        let c = document.createElement("span");
+        let c = activeDocument.createElement("span");
         ((c.className = "og-sort-mark"),
           c.appendChild(v(this.sort.dir === "desc" ? "arrowDown" : "arrowUp")),
           n.appendChild(c));
       }
-      let l = document.createElement("button");
+      let l = activeDocument.createElement("button");
       ((l.className = "og-icon-btn og-col-menu"),
         (l.type = "button"),
         l.appendChild(v("chevronDown")),
@@ -6483,7 +6488,7 @@ var FEEDBACK_FORM_URL =
           (c.stopPropagation(), this.promptRenameColumn(e.id));
         }),
         t.appendChild(n));
-      let a = document.createElement("div");
+      let a = activeDocument.createElement("div");
       return (
         (a.className = "og-col-resize"),
         a.addEventListener("mousedown", (c) => this.startColumnResize(c, e)),
@@ -6516,7 +6521,7 @@ var FEEDBACK_FORM_URL =
       (window.setTimeout(() => {
         this.dragColId === t && n.classList.add("is-dragging");
       }, 0),
-        document.body.classList.add("og-col-dragging"));
+        activeDocument.body.classList.add("og-col-dragging"));
     }
     onColumnDragOver(e, t) {
       if (!this.dragColId) return;
@@ -6570,7 +6575,7 @@ var FEEDBACK_FORM_URL =
     endColumnDrag() {
       (this.setDropIndicator(null),
         (this.dragColId = null),
-        document.body.classList.remove("og-col-dragging"));
+        activeDocument.body.classList.remove("og-col-dragging"));
       let e = this.gridWrapEl;
       e &&
         e
@@ -6592,7 +6597,7 @@ var FEEDBACK_FORM_URL =
         window.setTimeout(() => {
           this.dragRowId === t && n.classList.add("is-dragging");
         }, 0),
-        document.body.classList.add("og-row-dragging"));
+        activeDocument.body.classList.add("og-row-dragging"));
     }
     onRowDragOver(e, t) {
       if (!this.dragRowId) return;
@@ -6646,7 +6651,7 @@ var FEEDBACK_FORM_URL =
     endRowDrag() {
       (this.setRowDropIndicator(null),
         (this.dragRowId = null),
-        document.body.classList.remove("og-row-dragging"));
+        activeDocument.body.classList.remove("og-row-dragging"));
       let e = this.gridWrapEl;
       e &&
         e
@@ -6654,7 +6659,7 @@ var FEEDBACK_FORM_URL =
           .forEach((t) => t.classList.remove("is-dragging"));
     }
     buildCell(e, t, n) {
-      let s = document.createElement("td");
+      let s = activeDocument.createElement("td");
       if (
         ((s.className = `og-td og-cell og-cell-${n.type}`),
         (s.dataset.rowId = e),
@@ -6668,13 +6673,13 @@ var FEEDBACK_FORM_URL =
         let a,
           c = null;
         if (l) {
-          let p = document.createElement("input");
+          let p = activeDocument.createElement("input");
           ((p.className = "og-cell-input"),
             (p.type = "number"),
             n.type === "progress" && ((p.min = "0"), (p.max = "100"), (p.step = "1")),
             (a = p));
         } else {
-          let p = document.createElement("textarea");
+          let p = activeDocument.createElement("textarea");
           ((p.className = "og-cell-input og-cell-textarea"),
             (p.rows = 1),
             (p.spellcheck = !1),
@@ -6683,7 +6688,7 @@ var FEEDBACK_FORM_URL =
             (c = () => {
               let m = this.currentView().rowHeight ?? H,
                 g = Math.max(On, m);
-              p.style.height = "auto";
+              p.style.height = "";
               let f = Math.max(m, Math.min(g, p.scrollHeight));
               p.style.height = `${f}px`;
             }),
@@ -6758,7 +6763,7 @@ var FEEDBACK_FORM_URL =
       }
       if (n.type === "checkbox") {
         s.classList.add("is-center");
-        let l = document.createElement("input");
+        let l = activeDocument.createElement("input");
         ((l.type = "checkbox"),
           (l.className = "og-checkbox"),
           (l.checked = t === !0),
@@ -6769,12 +6774,12 @@ var FEEDBACK_FORM_URL =
           s.appendChild(l));
       } else if (n.type === "select" || n.type === "multiselect") {
         s.classList.add("og-cell-pills");
-        let l = document.createElement("div");
+        let l = activeDocument.createElement("div");
         if (((l.className = "og-pills"), n.type === "select")) {
           let a = M(n, t);
           if (a) l.appendChild(Ve(a.name, a.color));
           else {
-            let c = document.createElement("span");
+            let c = activeDocument.createElement("span");
             ((c.className = "og-placeholder"), (c.textContent = "\u2014"), l.appendChild(c));
           }
         } else {
@@ -6784,7 +6789,7 @@ var FEEDBACK_FORM_URL =
             let u = M(n, d);
             if (u) {
               if (c >= 3) {
-                let h = document.createElement("span");
+                let h = activeDocument.createElement("span");
                 ((h.className = "og-more"), (h.textContent = `+${a.length - 3}`), l.appendChild(h));
                 break;
               }
@@ -6792,14 +6797,14 @@ var FEEDBACK_FORM_URL =
             }
           }
           if (a.length === 0) {
-            let d = document.createElement("span");
+            let d = activeDocument.createElement("span");
             ((d.className = "og-placeholder"), (d.textContent = "\u2014"), l.appendChild(d));
           }
         }
         s.appendChild(l);
       } else if (n.type === "date") {
         let l = typeof t == "string" && t,
-          a = document.createElement("span");
+          a = activeDocument.createElement("span");
         ((a.className = l ? "og-text" : "og-placeholder"),
           l && (a.dataset.iso = t),
           (a.textContent = l ? t : "\u2014"),
@@ -6808,7 +6813,7 @@ var FEEDBACK_FORM_URL =
         s.classList.add("og-cell-image");
         let l = this.imageSrcForValue(t);
         if (l) {
-          let a = document.createElement("img");
+          let a = activeDocument.createElement("img");
           ((a.className = "og-image-thumb"),
             (a.src = l),
             (a.alt = ""),
@@ -6818,7 +6823,7 @@ var FEEDBACK_FORM_URL =
               "error",
               () => {
                 a.remove();
-                let c = document.createElement("span");
+                let c = activeDocument.createElement("span");
                 ((c.className = "og-placeholder"),
                   (c.textContent = __t("图片无法预览")),
                   s.appendChild(c));
@@ -6827,7 +6832,7 @@ var FEEDBACK_FORM_URL =
             ),
             s.appendChild(a));
         } else {
-          let a = document.createElement("span");
+          let a = activeDocument.createElement("span");
           ((a.className = "og-placeholder"),
             (a.textContent = t ? __t("图片无法预览") : __t("＋ 图片")),
             s.appendChild(a));
@@ -6836,16 +6841,16 @@ var FEEDBACK_FORM_URL =
         s.classList.add("og-cell-note");
         let l = typeof t == "string" ? t.trim() : "";
         if (l) {
-          let a = document.createElement("span");
+          let a = activeDocument.createElement("span");
           ((a.className = "og-note-chip"), (a.title = l));
           a.appendChild(v("note", "og-note-ic"));
-          let c = document.createElement("span");
+          let c = activeDocument.createElement("span");
           ((c.className = "og-note-text"),
             (c.textContent = this.noteDisplayName(l)),
             a.appendChild(c),
             s.appendChild(a));
         } else {
-          let a = document.createElement("span");
+          let a = activeDocument.createElement("span");
           ((a.className = "og-placeholder"), (a.textContent = "\u2014"), s.appendChild(a));
         }
       } else this.fillCellDisplay(s, n, t);
@@ -6878,33 +6883,33 @@ var FEEDBACK_FORM_URL =
       ) {
         if (typeof n == "number" && Number.isFinite(n)) {
           let l = $(n),
-            a = document.createElement("div");
+            a = activeDocument.createElement("div");
           a.className = "og-progress";
-          let c = document.createElement("div");
+          let c = activeDocument.createElement("div");
           c.className = "og-progress-track";
-          let d = document.createElement("div");
+          let d = activeDocument.createElement("div");
           ((d.className = "og-progress-fill"),
             (d.style.width = `${l}%`),
             c.appendChild(d),
             a.appendChild(c));
-          let u = document.createElement("span");
+          let u = activeDocument.createElement("span");
           ((u.className = "og-progress-text"),
             (u.textContent = `${l}%`),
             a.appendChild(u),
             e.appendChild(a));
         } else {
-          let l = document.createElement("span");
+          let l = activeDocument.createElement("span");
           ((l.className = "og-placeholder"), (l.textContent = "\u2014"), e.appendChild(l));
         }
         return;
       }
       if (t.type === "link") {
         if (typeof n == "string" && n) {
-          let l = document.createElement("div");
+          let l = activeDocument.createElement("div");
           l.className = "og-link-wrap";
-          let a = document.createElement("span");
+          let a = activeDocument.createElement("span");
           ((a.className = "og-link"), (a.textContent = n), l.appendChild(a));
-          let c = document.createElement("button");
+          let c = activeDocument.createElement("button");
           ((c.type = "button"),
             (c.className = "og-link-open"),
             c.setAttribute("aria-label", __t("\u6253\u5F00\u94FE\u63A5")),
@@ -6915,13 +6920,13 @@ var FEEDBACK_FORM_URL =
             l.appendChild(c),
             e.appendChild(l));
         } else {
-          let l = document.createElement("span");
+          let l = activeDocument.createElement("span");
           ((l.className = "og-placeholder"), (l.textContent = "\u2014"), e.appendChild(l));
         }
         return;
       }
       if (t.type === "createdTime" || t.type === "lastModifiedTime") {
-        let l = document.createElement("span"),
+        let l = activeDocument.createElement("span"),
           a = typeof n == "string" && n ? ue(n) : "";
         ((l.className = a ? "og-text" : "og-placeholder"),
           (l.textContent = a || "\u2014"),
@@ -6929,14 +6934,14 @@ var FEEDBACK_FORM_URL =
         return;
       }
       if (t.type === "autoNumber") {
-        let l = document.createElement("span"),
+        let l = activeDocument.createElement("span"),
           a = typeof n == "number" && Number.isFinite(n) ? String(n) : "";
         ((l.className = a ? "og-text" : "og-placeholder"),
           (l.textContent = a || "\u2014"),
           e.appendChild(l));
         return;
       }
-      let s = document.createElement("span"),
+      let s = activeDocument.createElement("span"),
         r = typeof n == "string" ? n : typeof n == "number" ? String(n) : "";
       ((s.className = r ? "og-text" : "og-placeholder"), (s.textContent = r), e.appendChild(s));
     }
@@ -6949,7 +6954,7 @@ var FEEDBACK_FORM_URL =
         return;
       }
       try {
-        window.open(t, "_blank");
+        window.open(t, "_blank", "noopener,noreferrer");
       } catch {
         new E.Notice(__t("\u65E0\u6CD5\u6253\u5F00\u94FE\u63A5"));
       }
@@ -7070,11 +7075,11 @@ var FEEDBACK_FORM_URL =
             a &&
               ((this.suppressCellClickUntil = Date.now() + 250), this.applyCellSelectionToDom()));
         };
-      (document.addEventListener("mousemove", c),
-        document.addEventListener("mouseup", d),
+      (activeDocument.addEventListener("mousemove", c),
+        activeDocument.addEventListener("mouseup", d),
         (this.cellDragCleanup = () => {
-          (document.removeEventListener("mousemove", c),
-            document.removeEventListener("mouseup", d));
+          (activeDocument.removeEventListener("mousemove", c),
+            activeDocument.removeEventListener("mouseup", d));
         }));
     }
     clearSelectedCells() {
@@ -7559,7 +7564,7 @@ var FEEDBACK_FORM_URL =
       if (!row) return;
       this.closeRowDrawer(!0);
       this.expandedRowId = e;
-      const el = document.createElement("aside");
+      const el = activeDocument.createElement("aside");
       ((el.className = "og-record-drawer"), el.setAttribute("aria-label", __t("记录详情")));
       ((this.rowDrawerEl = el), this.contentEl.appendChild(el));
       (this.renderRowDrawer(), this.currentView().type === "table" && this.renderTable());
@@ -7576,7 +7581,7 @@ var FEEDBACK_FORM_URL =
           (ev.preventDefault(), ev.stopPropagation(), this.closeRowDrawer());
         }
       };
-      (document.addEventListener("keydown", key, !0), (this.rowDrawerKeyHandler = key));
+      (activeDocument.addEventListener("keydown", key, !0), (this.rowDrawerKeyHandler = key));
       const outside = (ev) => {
         const t = ev.target;
         if (!(t instanceof Node)) return;
@@ -7588,16 +7593,16 @@ var FEEDBACK_FORM_URL =
           return;
         this.closeRowDrawer();
       };
-      (document.addEventListener("click", outside), (this.rowDrawerOutsideHandler = outside));
+      (activeDocument.addEventListener("click", outside), (this.rowDrawerOutsideHandler = outside));
     }
     closeRowDrawer(e) {
       const t = this.rowDrawerEl;
       if (t) t.remove();
       if (this.rowDrawerKeyHandler)
-        (document.removeEventListener("keydown", this.rowDrawerKeyHandler, !0),
+        (activeDocument.removeEventListener("keydown", this.rowDrawerKeyHandler, !0),
           (this.rowDrawerKeyHandler = null));
       if (this.rowDrawerOutsideHandler)
-        (document.removeEventListener("click", this.rowDrawerOutsideHandler),
+        (activeDocument.removeEventListener("click", this.rowDrawerOutsideHandler),
           (this.rowDrawerOutsideHandler = null));
       const n = this.expandedRowId;
       ((this.rowDrawerEl = null), (this.expandedRowId = null));
@@ -7844,7 +7849,7 @@ var FEEDBACK_FORM_URL =
         c = this.colGroupEl?.children[a + 1],
         d = this.colGroupEl?.parentElement,
         u = ot + lt + l.reduce((m, g) => m + g.width, 0);
-      ((this.resizingColumn = !0), document.body.classList.add("og-resizing"));
+      ((this.resizingColumn = !0), activeDocument.body.classList.add("og-resizing"));
       let h = (m) => {
           let g = m.clientX - n;
           ((r = Math.max(qe, Math.min(ze, Math.round(s + g)))),
@@ -7852,13 +7857,13 @@ var FEEDBACK_FORM_URL =
             d && (d.style.width = `${u - s + r}px`));
         },
         p = () => {
-          (document.removeEventListener("mousemove", h),
-            document.removeEventListener("mouseup", p),
-            document.body.classList.remove("og-resizing"),
+          (activeDocument.removeEventListener("mousemove", h),
+            activeDocument.removeEventListener("mouseup", p),
+            activeDocument.body.classList.remove("og-resizing"),
             (this.resizingColumn = !1),
             r !== s && this.commit(At(this.doc, t.id, r)));
         };
-      (document.addEventListener("mousemove", h), document.addEventListener("mouseup", p));
+      (activeDocument.addEventListener("mousemove", h), activeDocument.addEventListener("mouseup", p));
     }
     uniqueExportPath(e) {
       let t = this.file,
@@ -7878,11 +7883,11 @@ var FEEDBACK_FORM_URL =
       try {
         let s = window.require("electron");
         n = s?.remote?.dialog || null;
-      } catch {}
+      } catch { /* ignore */ }
       if (!n) {
         try {
           n = window.require("@electron/remote")?.dialog || null;
-        } catch {}
+        } catch { /* ignore */ }
       }
       if (!n || typeof n.showSaveDialog !== "function") return;
       let s = await n.showSaveDialog({
@@ -7962,15 +7967,15 @@ var FEEDBACK_FORM_URL =
     }
   };
 function at(o) {
-  let i = document.createElement("col");
+  let i = activeDocument.createElement("col");
   return ((i.style.width = `${o}px`), i);
 }
 function ct(o) {
-  let i = document.createElement("div");
+  let i = activeDocument.createElement("div");
   return ((i.className = o), i);
 }
 function Ve(o, i) {
-  let e = document.createElement("span");
+  let e = activeDocument.createElement("span");
   return ((e.className = `og-pill og-opt-${i}`), (e.textContent = o), (e.title = o), e);
 }
 function F(o) {
@@ -7978,7 +7983,7 @@ function F(o) {
     ? CSS.escape(o)
     : o.replace(/["\\]/g, "\\$&");
 }
-var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language: "auto" },
+const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language: "auto" },
   $e = class extends N.Plugin {
     constructor() {
       super(...arguments);
@@ -8024,8 +8029,7 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
               }
           }),
         ),
-        this.addSettingTab(new dt(this.app, this)),
-        this.app.workspace.onLayoutReady(() => {}));
+        this.addSettingTab(new dt(this.app, this)));
     }
     onunload() {
       this.saveTimerForSettings &&
@@ -8046,11 +8050,8 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
     }
     getActiveGrid() {
       let e = this.app.workspace.getActiveViewOfType(K);
-      if (e instanceof K) return e;
-      let t = this.app.workspace.activeLeaf;
-      return t?.view instanceof K ? t.view : null;
+      return e instanceof K ? e : null;
     }
-    updateViewHeader() {}
     async loadSettings() {
       let e = await this.loadData();
       ((this.settings = { ...zt, ...(e ?? {}) }), initLanguage(this.settings.language || "auto"));
@@ -8161,7 +8162,7 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
                 return;
               }
               try {
-                window.open(t, "_blank");
+                window.open(t, "_blank", "noopener,noreferrer");
               } catch {
                 new N.Notice(__t("无法打开链接", "Unable to open link"));
               }

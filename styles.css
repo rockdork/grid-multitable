@@ -456,6 +456,10 @@ button.og-announce-btn.og-announce-remove:hover {
   margin: 0;
 }
 
+.og-table.is-empty {
+  min-width: 100%;
+}
+
 .og-table th,
 .og-table td {
   border: none;
