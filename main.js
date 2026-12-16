@@ -7375,18 +7375,24 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {} },
       let { containerEl: i } = this;
       (i.empty(),
         new N.Setting(i)
-          .setName("\u65B0\u5EFA\u6587\u4EF6\u7684\u9ED8\u8BA4\u6587\u4EF6\u5939")
-          .setDesc(
-            "\u7559\u7A7A\u8868\u793A\u653E\u5728\u5E93\u6839\u76EE\u5F55\u3002\u4E5F\u53EF\u4EE5\u5199\u5DF2\u6709\u6587\u4EF6\u5939\u8DEF\u5F84\uFF0C\u4F8B\u5982\u300C\u8868\u683C\u300D\u3002",
-          )
-          .addText((e) =>
-            e
-              .setPlaceholder("\u4F8B\u5982\uFF1A\u8868\u683C")
-              .setValue(this.plugin.settings.newFileFolder)
-              .onChange(async (t) => {
-                ((this.plugin.settings.newFileFolder = t.trim()), await this.plugin.saveSettings());
-              }),
-          ),
+          .setName("新建文件的默认文件夹")
+          .setDesc("从库内已有文件夹中选择；选择「库根目录」表示直接放在库根目录。")
+          .addDropdown((e) => {
+            e.addOption("", "库根目录");
+            const cur = (this.plugin.settings.newFileFolder || "").trim(),
+              folders = this.app.vault
+                .getAllLoadedFiles()
+                .filter((t) => t instanceof N.TFolder && t.path && t.path !== "/")
+                .map((t) => t.path)
+                .sort((t, n) =>
+                  t.localeCompare(n, "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
+                );
+            for (const f of folders) e.addOption(f, f);
+            if (cur && !folders.includes(cur)) e.addOption(cur, cur);
+            e.setValue(cur).onChange(async (t) => {
+              ((this.plugin.settings.newFileFolder = t.trim()), await this.plugin.saveSettings());
+            });
+          }),
         new N.Setting(i)
           .setName("\u7A7A\u6587\u4EF6\u81EA\u52A8\u5957\u7528\u9ED8\u8BA4\u6A21\u677F")
           .setDesc(
