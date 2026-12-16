@@ -1,0 +1,7405 @@
+"use strict";
+var _e = Object.defineProperty;
+var Kt = Object.getOwnPropertyDescriptor;
+var Xt = Object.getOwnPropertyNames;
+var Yt = Object.prototype.hasOwnProperty;
+var jt = (o, i) => {
+    for (var e in i) _e(o, e, { get: i[e], enumerable: !0 });
+  },
+  Zt = (o, i, e, t) => {
+    if ((i && typeof i == "object") || typeof i == "function")
+      for (let n of Xt(i))
+        !Yt.call(o, n) &&
+          n !== e &&
+          _e(o, n, { get: () => i[n], enumerable: !(t = Kt(i, n)) || t.enumerable });
+    return o;
+  };
+var Qt = (o) => Zt(_e({}, "__esModule", { value: !0 }), o);
+var Gn = {};
+jt(Gn, { default: () => $e });
+module.exports = Qt(Gn);
+var N = require("obsidian");
+var E = require("obsidian");
+var Jt = "view_default",
+  ht = {
+    table: "\u8868\u683C\u89C6\u56FE",
+    kanban: "\u770B\u677F\u89C6\u56FE",
+    gallery: "\u753B\u518C\u89C6\u56FE",
+    calendar: "\u65E5\u5386\u89C6\u56FE",
+  };
+function pt() {
+  return { id: Jt, name: "\u8868\u683C\u89C6\u56FE", type: "table" };
+}
+var ie = [
+    "text",
+    "number",
+    "progress",
+    "link",
+    "image",
+    "note",
+    "checkbox",
+    "date",
+    "select",
+    "multiselect",
+    "autoNumber",
+    "createdTime",
+    "lastModifiedTime",
+  ],
+  se = {
+    text: "\u6587\u672C",
+    number: "\u6570\u5B57",
+    progress: "\u8FDB\u5EA6",
+    link: "\u94FE\u63A5",
+    image: "\u56FE\u7247",
+    note: "\u7B14\u8BB0\u5F15\u7528",
+    checkbox: "\u590D\u9009\u6846",
+    date: "\u65E5\u671F",
+    select: "\u5355\u9009",
+    multiselect: "\u591A\u9009",
+    autoNumber: "\u7F16\u53F7",
+    createdTime: "\u521B\u5EFA\u65F6\u95F4",
+    lastModifiedTime: "\u6700\u540E\u4FEE\u6539\u65F6\u95F4",
+  };
+function Te(o) {
+  return o === "autoNumber" || o === "createdTime" || o === "lastModifiedTime";
+}
+function de(o) {
+  return o === "text" || o === "number" || o === "progress" || o === "link";
+}
+function $(o) {
+  return Number.isFinite(o) ? Math.max(0, Math.min(100, Math.round(o))) : 0;
+}
+function mt(o) {
+  let i = o.trim();
+  return i
+    ? /^(https?:\/\/|mailto:|tel:)/i.test(i)
+      ? i
+      : /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(i)
+        ? null
+        : `https://${i}`
+    : null;
+}
+function ue(o) {
+  let i = new Date(o);
+  if (Number.isNaN(i.getTime())) return o;
+  let e = (t) => String(t).padStart(2, "0");
+  return `${i.getFullYear()}-${e(i.getMonth() + 1)}-${e(i.getDate())} ${e(i.getHours())}:${e(i.getMinutes())}`;
+}
+var j = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "teal", "gray"],
+  en = 72,
+  tn = 160,
+  nn = {
+    text: 150,
+    number: 88,
+    progress: 120,
+    link: 150,
+    image: 140,
+    note: 160,
+    checkbox: 76,
+    date: 120,
+    select: 108,
+    multiselect: 136,
+    autoNumber: 84,
+    createdTime: 140,
+    lastModifiedTime: 140,
+  },
+  sn = 140,
+  qe = 60,
+  ze = 800,
+  ft = 100,
+  rn = {
+    text: [200, 240, 180],
+    number: [110, 180],
+    progress: [180],
+    link: [180],
+    image: [140, 200, 180],
+    note: [160, 220, 180],
+    checkbox: [76, 180],
+    date: [142, 180],
+    select: [132, 180],
+    multiselect: [200, 180],
+    autoNumber: [180],
+    createdTime: [180],
+    lastModifiedTime: [180],
+  },
+  H = 34,
+  he = 24,
+  pe = 400,
+  gt = [
+    { label: "\u5E38\u89C4", height: H },
+    { label: "\u4E2D", height: 52 },
+    { label: "\u9AD8", height: 80 },
+    { label: "\u8D85\u9AD8", height: 120 },
+  ];
+function Le(o) {
+  return Number.isFinite(o) ? Math.max(he, Math.min(pe, Math.round(o))) : H;
+}
+function D(o) {
+  let i = Math.random().toString(36).slice(2, 8),
+    e = Date.now().toString(36).slice(-4);
+  return `${o}_${e}${i}`;
+}
+function P(o) {
+  let i = nn[o] ?? sn;
+  return Math.max(en, Math.min(tn, i));
+}
+function Ke(o, i, e) {
+  return { id: e ?? D("o"), name: o.trim(), color: j[i % j.length] };
+}
+function ee(o, i, e = [], t) {
+  let n = { id: t ?? D("c"), name: o, type: i, width: P(i) };
+  return ((i === "select" || i === "multiselect") && (n.options = e.map((s, r) => Ke(s, r))), n);
+}
+function on() {
+  return {
+    format: "obsidian-grid",
+    version: 1,
+    columns: [
+      ee("\u540D\u79F0", "text"),
+      ee("\u72B6\u6001", "select", ["\u5F85\u529E", "\u8FDB\u884C\u4E2D", "\u5DF2\u5B8C\u6210"]),
+      ee("\u6807\u7B7E", "multiselect", ["\u91CD\u8981", "\u4E00\u822C", "\u7A0D\u540E"]),
+      ee("\u622A\u6B62\u65E5\u671F", "date"),
+      ee("\u5907\u6CE8", "text"),
+    ],
+    rows: [],
+  };
+}
+var Z = class extends Error {};
+function ne(o) {
+  return typeof o == "object" && o !== null && !Array.isArray(o);
+}
+function Ue(o, i) {
+  return Number.isFinite(o) ? Math.max(qe, Math.min(ze, Math.round(o))) : P(i);
+}
+function ln(o) {
+  if (!ne(o)) return null;
+  let i = ie.includes(o.type) ? o.type : "text",
+    e =
+      typeof o.name == "string" && o.name.trim() ? o.name.trim() : "\u672A\u547D\u540D\u5B57\u6BB5",
+    t = typeof o.id == "string" && o.id ? o.id : D("c"),
+    n =
+      typeof o.width == "number"
+        ? o.width
+        : typeof o.width == "string" && o.width.trim() !== ""
+          ? Number(o.width)
+          : Number.NaN,
+    s = o.customWidth === !0,
+    r,
+    l = s;
+  Number.isFinite(n)
+    ? s
+      ? (r = Ue(n, i))
+      : n === P(i) || rn[i].includes(n)
+        ? (r = P(i))
+        : ((r = Ue(n, i)), (l = !0))
+    : (r = P(i));
+  let a = { id: t, name: e, type: i, width: r };
+  if ((l && (a.customWidth = !0), i === "select" || i === "multiselect")) {
+    let c = [],
+      d = new Set();
+    if (Array.isArray(o.options))
+      for (let u of o.options) {
+        if (!ne(u)) continue;
+        let h = typeof u.name == "string" && u.name.trim() ? u.name.trim() : "";
+        if (!h) continue;
+        let p = typeof u.id == "string" && u.id ? u.id : D("o");
+        (d.has(p) && (p = D("o")), d.add(p));
+        let m = j.includes(u.color) ? u.color : j[c.length % j.length];
+        c.push({ id: p, name: h, color: m });
+      }
+    a.options = c;
+  }
+  return a;
+}
+function an(o) {
+  if (!ne(o)) return null;
+  let i = typeof o.id == "string" && o.id ? o.id : D("r"),
+    e = {};
+  if (ne(o.cells))
+    for (let [t, n] of Object.entries(o.cells))
+      (typeof n == "string" ||
+        typeof n == "number" ||
+        typeof n == "boolean" ||
+        n === null ||
+        (Array.isArray(n) && n.every((s) => typeof s == "string"))) &&
+        (e[t] = n);
+  return { id: i, cells: e };
+}
+function De(o) {
+  if (!o || !o.trim()) return { doc: on(), blank: !0 };
+  let i;
+  try {
+    i = JSON.parse(o);
+  } catch (l) {
+    throw new Z(
+      `\u4E0D\u662F\u6709\u6548\u7684 JSON\uFF1A${l instanceof Error ? l.message : String(l)}`,
+    );
+  }
+  if (!ne(i) || i.format !== "obsidian-grid")
+    throw new Z(
+      '\u4E0D\u662F\u591A\u7EF4\u8868\u683C\u6587\u4EF6\uFF08\u7F3A\u5C11 format: "obsidian-grid"\uFF09',
+    );
+  if (!Array.isArray(i.columns) || !Array.isArray(i.rows))
+    throw new Z(
+      "\u6587\u4EF6\u7ED3\u6784\u4E0D\u5B8C\u6574\uFF1Acolumns \u548C rows \u5FC5\u987B\u662F\u6570\u7EC4",
+    );
+  let e = [],
+    t = new Set();
+  for (let l of i.columns) {
+    let a = ln(l);
+    a && (t.has(a.id) && (a.id = D("c")), t.add(a.id), e.push(a));
+  }
+  let n = [],
+    s = new Set();
+  for (let l of i.rows) {
+    let a = an(l);
+    a && (s.has(a.id) && (a.id = D("r")), s.add(a.id), n.push(a));
+  }
+  for (let l of e) {
+    if (l.type !== "autoNumber") continue;
+    let a = 0;
+    for (let d of n) {
+      let u = d.cells[l.id];
+      typeof u == "number" && Number.isFinite(u) && u > a && (a = u);
+    }
+    let c = Math.floor(a) + 1;
+    for (let d of n) {
+      let u = d.cells[l.id];
+      (typeof u != "number" || !Number.isFinite(u)) && ((d.cells[l.id] = c), (c += 1));
+    }
+  }
+  let r = { format: "obsidian-grid", version: 1, columns: e, rows: n };
+  let l = [],
+    a = new Set();
+  if (Array.isArray(i.views)) {
+    for (let c of i.views) {
+      if (!ne(c)) continue;
+      let d =
+          c.type === "kanban" || c.type === "gallery" || c.type === "calendar" ? c.type : "table",
+        u = typeof c.id == "string" && c.id ? c.id : D("v");
+      (a.has(u) && (u = D("v")), a.add(u));
+      let h = typeof c.name == "string" && c.name.trim() ? c.name.trim() : ht[d],
+        p = { id: u, name: h, type: d };
+      (typeof c.groupBy == "string" && c.groupBy && (p.groupBy = c.groupBy),
+        typeof c.groupSort == "string" &&
+          (c.groupSort === "asc" || c.groupSort === "desc") &&
+          (p.groupSort = c.groupSort),
+        typeof c.coverField == "string" && c.coverField && (p.coverField = c.coverField),
+        typeof c.titleField == "string" && c.titleField && (p.titleField = c.titleField),
+        typeof c.dateField == "string" && c.dateField && (p.dateField = c.dateField));
+      if (Array.isArray(c.filters)) {
+        let fl = [];
+        for (let f of c.filters) {
+          if (
+            !ne(f) ||
+            typeof f.columnId != "string" ||
+            !f.columnId ||
+            typeof f.op != "string" ||
+            !f.op
+          )
+            continue;
+          let val = f.value;
+          if (val === void 0) val = "";
+          if (
+            val !== null &&
+            typeof val != "string" &&
+            typeof val != "number" &&
+            typeof val != "boolean"
+          )
+            continue;
+          fl.push({ columnId: f.columnId, op: f.op, value: val });
+        }
+        fl.length && (p.filters = fl);
+      }
+      typeof c.filterMatch == "string" &&
+        (c.filterMatch === "all" || c.filterMatch === "any") &&
+        (p.filterMatch = c.filterMatch);
+      if (
+        ne(c.sort) &&
+        typeof c.sort.columnId == "string" &&
+        c.sort.columnId &&
+        (c.sort.dir === "asc" || c.sort.dir === "desc")
+      )
+        p.sort = { columnId: c.sort.columnId, dir: c.sort.dir };
+      if (Array.isArray(c.hiddenColumns)) {
+        let hc = [];
+        for (let x of c.hiddenColumns) typeof x == "string" && x && !hc.includes(x) && hc.push(x);
+        hc.length && (p.hiddenColumns = hc);
+      }
+      if (typeof c.rowHeight == "number" && Number.isFinite(c.rowHeight)) {
+        let rh = Le(c.rowHeight);
+        rh !== H && (p.rowHeight = rh);
+      }
+      l.push(p);
+    }
+  }
+  let legacyH =
+    typeof i.rowHeight == "number" && Number.isFinite(i.rowHeight) ? Le(i.rowHeight) : null;
+  if (l.length || legacyH) {
+    l.length || l.push({ id: Jt, name: "表格视图", type: "table" });
+    if (legacyH && legacyH !== H)
+      for (let p of l) typeof p.rowHeight != "number" && (p.rowHeight = legacyH);
+    r.views = l;
+  }
+  if (typeof i.announcement == "string") {
+    let l = vt(i.announcement);
+    l && (r.announcement = l);
+  }
+  return { doc: r, blank: !1 };
+}
+function vt(o) {
+  return o
+    .replace(
+      /\r\n?/g,
+      `
+`,
+    )
+    .trim();
+}
+function Xe(o, i) {
+  let e = vt(i);
+  if (e === (o.announcement ?? "")) return o;
+  if (!e) {
+    let t = { ...o };
+    return (delete t.announcement, t);
+  }
+  return { ...o, announcement: e };
+}
+function Ye(o) {
+  return (
+    JSON.stringify(o, null, 2) +
+    `
+`
+  );
+}
+function je(o) {
+  return o.views && o.views.length ? o.views : [pt()];
+}
+function Ze(o) {
+  return o.views && o.views.length ? o : { ...o, views: [pt()] };
+}
+function cn(o, i) {
+  let e = new Set(o.map((n) => n.name));
+  if (!e.has(i)) return i;
+  let t = 2;
+  for (; e.has(`${i} ${t}`);) t += 1;
+  return `${i} ${t}`;
+}
+function wt(o, i, e) {
+  let t = Ze(o),
+    n = t.views,
+    s = e?.trim() || ht[i] || "\u8868\u683C\u89C6\u56FE",
+    r = { id: D("v"), name: cn(n, s), type: i };
+  if (i === "kanban") {
+    let l = o.columns.find((a) => a.type === "select" || a.type === "multiselect");
+    l && (r.groupBy = l.id);
+  } else if (i === "gallery") {
+    let l = o.columns.find((u) => u.type === "link"),
+      a = o.columns.find((u) => u.type === "text"),
+      c = l ?? a;
+    c && (r.coverField = c.id);
+    let d = o.columns.find((u) => u.type === "text" && u.id !== c?.id);
+    d && (r.titleField = d.id);
+  } else if (i === "calendar") {
+    let l = o.columns.find((u) => u.type === "date");
+    l && (r.dateField = l.id);
+    let a = o.columns.find((u) => u.type === "text" || u.type === "link");
+    a && (r.titleField = a.id);
+  }
+  return { doc: { ...t, views: [...n, r] }, view: r };
+}
+function Et(o, i, e) {
+  let t = e.trim();
+  if (!t) return o;
+  let n = Ze(o),
+    s = n.views,
+    r = s.find((l) => l.id === i);
+  return !r || r.name === t
+    ? o
+    : { ...n, views: s.map((l) => (l.id === i ? { ...l, name: t } : l)) };
+}
+function Ct(o, i) {
+  return !o.views || o.views.length <= 1 || !o.views.some((e) => e.id === i)
+    ? o
+    : { ...o, views: o.views.filter((e) => e.id !== i) };
+}
+function xt(o, i, e) {
+  let t = Ze(o),
+    n = t.views,
+    s = n.find((c) => c.id === i);
+  if (!s) return o;
+  let r = (c) => o.columns.some((d) => d.id === c),
+    l = { ...s },
+    a = !1;
+  for (let c of ["groupBy", "coverField", "titleField", "dateField"]) {
+    if (!(c in e)) continue;
+    let d = e[c];
+    d === null
+      ? l[c] !== void 0 && (delete l[c], (a = !0))
+      : typeof d == "string" && r(d) && l[c] !== d && ((l[c] = d), (a = !0));
+  }
+  return a ? { ...t, views: n.map((c) => (c.id === i ? l : c)) } : o;
+}
+function updateViewConfig(o, i, e) {
+  let t = Ze(o),
+    n = t.views.find((c) => c.id === i);
+  if (!n) return o;
+  let s = { ...n },
+    a = !1;
+  for (let k of Object.keys(e)) {
+    let d = e[k];
+    if (d === null || d === void 0 || (Array.isArray(d) && d.length === 0))
+      k in s && (delete s[k], (a = !0));
+    else {
+      let u = s[k];
+      if (u === d) continue;
+      try {
+        if (JSON.stringify(u) === JSON.stringify(d)) continue;
+      } catch {}
+      ((s[k] = d), (a = !0));
+    }
+  }
+  return a ? { ...t, views: t.views.map((c) => (c.id === i ? s : c)) } : o;
+}
+function kt(o, i) {
+  let e = 0;
+  for (let t of o.rows) {
+    let n = t.cells[i];
+    typeof n == "number" && Number.isFinite(n) && n > e && (e = n);
+  }
+  return Math.max(Math.floor(e), o.rows.length) + 1;
+}
+function dn(o, i, e) {
+  for (let t of o.columns)
+    t.type === "createdTime" || t.type === "lastModifiedTime"
+      ? (i.cells[t.id] = e)
+      : t.type === "autoNumber" && (i.cells[t.id] = kt(o, t.id));
+}
+function me(o, i, e = new Date().toISOString()) {
+  let t = { id: D("r"), cells: {} };
+  dn(o, t, e);
+  let n = o.rows.slice(),
+    s = i === void 0 ? n.length : Math.max(0, Math.min(n.length, i));
+  return (n.splice(s, 0, t), { doc: { ...o, rows: n }, row: t });
+}
+function Tt(o, i, e = new Date().toISOString()) {
+  let t = o.rows.findIndex((l) => l.id === i);
+  if (t < 0) return null;
+  let n = o.rows[t],
+    s = { id: D("r"), cells: { ...n.cells } };
+  for (let l of o.columns)
+    l.type === "createdTime" || l.type === "lastModifiedTime"
+      ? (s.cells[l.id] = e)
+      : l.type === "autoNumber" && (s.cells[l.id] = kt(o, l.id));
+  let r = o.rows.slice();
+  return (r.splice(t + 1, 0, s), { doc: { ...o, rows: r }, row: s });
+}
+function Lt(o, i) {
+  return o.rows.some((e) => e.id === i) ? { ...o, rows: o.rows.filter((e) => e.id !== i) } : o;
+}
+function Dt(o, i) {
+  let e = i instanceof Set ? i : new Set(i);
+  if (e.size === 0) return o;
+  let t = o.rows.filter((n) => !e.has(n.id));
+  return t.length === o.rows.length ? o : { ...o, rows: t };
+}
+function un(o, i) {
+  let e = o.name.trim() || "\u672A\u547D\u540D\u5B57\u6BB5",
+    t = ie.includes(o.type) ? o.type : "text",
+    n = new Set(),
+    s = [];
+  for (let r of o.options ?? []) {
+    let l = r.trim();
+    !l || n.has(l) || (n.add(l), s.push(l));
+  }
+  return ee(e, t, s, i);
+}
+function Mt(o, i, e) {
+  let t = un(i),
+    n = o.columns.slice(),
+    s = e === void 0 ? n.length : Math.max(0, Math.min(n.length, e));
+  return (n.splice(s, 0, t), { doc: { ...o, columns: n }, column: t });
+}
+function Qe(o, i) {
+  if (!o.columns.some((s) => s.id === i)) return o;
+  let e = o.columns.filter((s) => s.id !== i),
+    t = o.rows.map((s) => {
+      if (!(i in s.cells)) return s;
+      let r = { ...s.cells };
+      return (delete r[i], { ...s, cells: r });
+    }),
+    n = { ...o, columns: e, rows: t };
+  return (
+    o.views &&
+      (n.views = o.views.map((s) => {
+        let r = { ...s },
+          a = !1;
+        for (let c of ["groupBy", "coverField", "titleField", "dateField"])
+          r[c] === i && (delete r[c], (a = !0));
+        if (Array.isArray(r.filters) && r.filters.some((c) => c.columnId === i)) {
+          let c = r.filters.filter((l) => l.columnId !== i);
+          (c.length ? (r.filters = c) : delete r.filters, (a = !0));
+        }
+        if (r.sort && r.sort.columnId === i) (delete r.sort, (a = !0));
+        if (Array.isArray(r.hiddenColumns) && r.hiddenColumns.includes(i)) {
+          let c = r.hiddenColumns.filter((l) => l !== i);
+          (c.length ? (r.hiddenColumns = c) : delete r.hiddenColumns, (a = !0));
+        }
+        return a ? r : s;
+      })),
+    n
+  );
+}
+function St(o, i, e) {
+  let t = e.trim();
+  return t ? { ...o, columns: o.columns.map((n) => (n.id === i ? { ...n, name: t } : n)) } : o;
+}
+function At(o, i, e) {
+  if (!Number.isFinite(e)) return o;
+  let t = o.columns.find((s) => s.id === i);
+  if (!t) return o;
+  let n = Ue(e, t.type);
+  return n === t.width && t.customWidth === !0
+    ? o
+    : {
+        ...o,
+        columns: o.columns.map((s) => (s.id === i ? { ...s, width: n, customWidth: !0 } : s)),
+      };
+}
+function S(o, i, e, t, n = new Date().toISOString()) {
+  let s = !1,
+    r = o.columns.filter((a) => a.type === "lastModifiedTime"),
+    l = o.rows.map((a) => {
+      if (a.id !== i) return a;
+      let c = a.cells[e],
+        d = null;
+      if (
+        (t == null
+          ? c != null && ((d = { ...a.cells }), delete d[e])
+          : JSON.stringify(c) !== JSON.stringify(t) && (d = { ...a.cells, [e]: t }),
+        !d)
+      ) {
+        if (o.columns.find((h) => h.id === e)?.type !== "lastModifiedTime" || c === n) return a;
+        d = { ...a.cells };
+      }
+      s = !0;
+      for (let u of r) d[u.id] = n;
+      return { ...a, cells: d };
+    });
+  return s ? { ...o, rows: l } : o;
+}
+function Me(o, i, e) {
+  let t = o.columns.find((a) => a.id === i),
+    n = e.trim();
+  if (!t || (t.type !== "select" && t.type !== "multiselect") || !n)
+    return { doc: o, option: null };
+  let s = (t.options ?? []).find((a) => a.name === n);
+  if (s) return { doc: o, option: s };
+  let r = Ke(n, (t.options ?? []).length),
+    l = { ...t, options: [...(t.options ?? []), r] };
+  return { doc: { ...o, columns: o.columns.map((a) => (a.id === i ? l : a)) }, option: r };
+}
+function Nt(o, i, e, t = new Date().toISOString()) {
+  let n = o.columns.find((a) => a.id === i);
+  if (!n || !(n.options ?? []).some((a) => a.id === e)) return o;
+  let s = { ...n, options: (n.options ?? []).filter((a) => a.id !== e) },
+    r = o.columns.filter((a) => a.type === "lastModifiedTime"),
+    l = o.rows.map((a) => {
+      let c = a.cells[i],
+        d = null;
+      if (n.type === "select") {
+        if (c !== e) return a;
+        ((d = { ...a.cells }), delete d[i]);
+      } else if (n.type === "multiselect" && Array.isArray(c) && c.includes(e)) {
+        let u = c.filter((h) => h !== e);
+        ((d = { ...a.cells }), u.length ? (d[i] = u) : delete d[i]);
+      }
+      if (!d) return a;
+      for (let u of r) d[u.id] = t;
+      return { ...a, cells: d };
+    });
+  return { ...o, columns: o.columns.map((a) => (a.id === i ? s : a)), rows: l };
+}
+function te(o, i) {
+  return W(o, i);
+}
+function hn(o, i, e, t) {
+  if (i == null) return null;
+  if (e === "text") {
+    let r = te(o, i);
+    return r === "" ? null : r;
+  }
+  if (e === "link" || e === "image" || e === "note") {
+    let r = te(o, i).trim();
+    return r === "" ? null : r;
+  }
+  if (e === "progress") {
+    let r = null;
+    if (typeof i == "number") r = i;
+    else if (typeof i == "boolean") r = i ? 100 : 0;
+    else if (typeof i == "string") {
+      let l = i.trim().replace(/%$/, "");
+      if (l) {
+        let a = Number(l);
+        Number.isFinite(a) && (r = a);
+      }
+    }
+    return r === null || !Number.isFinite(r) ? null : $(r);
+  }
+  if (e === "number") {
+    if (typeof i == "number") return Number.isFinite(i) ? i : null;
+    if (typeof i == "string") {
+      let r = i.trim();
+      if (!r) return null;
+      let l = Number(r);
+      return Number.isFinite(l) ? l : null;
+    }
+    return typeof i == "boolean" ? (i ? 1 : 0) : null;
+  }
+  if (e === "checkbox") {
+    if (typeof i == "boolean") return i;
+    let r = String(i).trim().toLowerCase();
+    return r === "true" || r === "\u662F" || r === "1" || r === "yes"
+      ? !0
+      : Array.isArray(i)
+        ? i.length > 0
+        : !1;
+  }
+  if (e === "date") {
+    if (typeof i == "string") {
+      let r = i.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(r)) return r;
+      if (/^\d{4}-\d{2}-\d{2}T/.test(r)) return r.slice(0, 10);
+    }
+    if (Array.isArray(i)) {
+      for (let r of i) if (/^\d{4}-\d{2}-\d{2}$/.test(r)) return r;
+    }
+    return null;
+  }
+  if (e === "select") {
+    if (o.type === "multiselect" && Array.isArray(i)) {
+      for (let l of i) if (t.some((a) => a.id === l)) return l;
+      return null;
+    }
+    if (typeof i == "string") {
+      if (t.some((a) => a.id === i)) return i;
+      let l = t.find((a) => a.name === i.trim());
+      if (l) return l.id;
+    }
+    if (o.type === "select" || o.type === "multiselect") return null;
+    let r = te(o, i).trim();
+    return r ? (t.find((l) => l.name === r)?.id ?? null) : null;
+  }
+  if (o.type === "multiselect" && Array.isArray(i)) {
+    let r = i.filter((l) => t.some((a) => a.id === l));
+    return r.length ? r : null;
+  }
+  if (o.type === "select" && typeof i == "string") return t.some((r) => r.id === i) ? [i] : null;
+  if (o.type === "select" || o.type === "multiselect") {
+    let r = te(o, i).trim();
+    if (!r) return null;
+    let l = t.find((a) => a.name === r);
+    return l ? [l.id] : null;
+  }
+  let n = te(o, i).trim();
+  if (!n) return null;
+  let s = t.find((r) => r.name === n);
+  return s ? [s.id] : null;
+}
+function Ft(o, i, e) {
+  let t = o.columns.findIndex((d) => d.id === i);
+  if (t < 0) return o;
+  let n = o.columns[t];
+  if (n.type === e) return o;
+  if (e === "createdTime" || e === "lastModifiedTime" || e === "autoNumber") {
+    let d = new Date().toISOString(),
+      u = 0,
+      h = o.rows.map((g) => {
+        let f = { ...g.cells };
+        return (e === "autoNumber" ? ((u += 1), (f[i] = u)) : (f[i] = d), { ...g, cells: f });
+      }),
+      p = { ...n, type: e };
+    (n.customWidth || (p.width = P(e)), delete p.options);
+    let m = o.columns.slice();
+    return ((m[t] = p), { ...o, columns: m, rows: h });
+  }
+  let s = e === "select" || e === "multiselect",
+    r;
+  if (s)
+    if (n.type === "select" || n.type === "multiselect")
+      r = (n.options ?? []).map((d) => ({ ...d }));
+    else {
+      let d = new Map();
+      for (let u of o.rows) {
+        let h = te(n, u.cells[i]).trim();
+        if (!(!h || d.has(h))) {
+          if (d.size >= 100) break;
+          d.set(h, Ke(h, d.size));
+        }
+      }
+      r = [...d.values()];
+    }
+  let l = { ...n, type: e, options: r };
+  (n.customWidth || (l.width = P(e)), s || delete l.options);
+  let a = o.rows.map((d) => {
+      if (!(i in d.cells)) return d;
+      let u = d.cells[i],
+        h = hn(n, u, e, r ?? []),
+        p = { ...d.cells };
+      return (h == null ? delete p[i] : (p[i] = h), { ...d, cells: p });
+    }),
+    c = o.columns.slice();
+  return ((c[t] = l), { ...o, columns: c, rows: a });
+}
+function M(o, i) {
+  if (typeof i == "string") return (o.options ?? []).find((e) => e.id === i);
+}
+function W(o, i) {
+  if (i == null) return "";
+  switch (o.type) {
+    case "text":
+      return typeof i == "string" ? i : String(i);
+    case "number":
+      return typeof i == "number" ? String(i) : "";
+    case "progress":
+      return typeof i == "number" ? `${$(i)}%` : "";
+    case "link":
+      return typeof i == "string" ? i : "";
+    case "image":
+    case "note":
+      return typeof i == "string" ? i : "";
+    case "checkbox":
+      return i === !0 ? "\u662F" : "\u5426";
+    case "date":
+      return typeof i == "string" ? i : "";
+    case "autoNumber":
+      return typeof i == "number" ? String(i) : "";
+    case "createdTime":
+    case "lastModifiedTime":
+      return typeof i == "string" ? ue(i) : "";
+    case "select": {
+      let e = M(o, i);
+      return e ? e.name : "";
+    }
+    case "multiselect":
+      return Array.isArray(i)
+        ? i
+            .map((e) => M(o, e)?.name ?? "")
+            .filter(Boolean)
+            .join(" ")
+        : "";
+  }
+}
+function ke(o) {
+  return o == null
+    ? !0
+    : typeof o == "string"
+      ? o.trim() === ""
+      : Array.isArray(o)
+        ? o.length === 0
+        : !1;
+}
+function xe(o, i) {
+  let e = (o.options ?? []).findIndex((t) => t.id === i);
+  return e < 0 ? Number.MAX_SAFE_INTEGER : e;
+}
+function pn(o, i, e) {
+  switch (o.type) {
+    case "number":
+    case "progress":
+    case "autoNumber":
+    case "checkbox":
+      return (
+        (typeof i == "number" ? i : i === !0 ? 1 : 0) -
+        (typeof e == "number" ? e : e === !0 ? 1 : 0)
+      );
+    case "date":
+      return String(i).localeCompare(String(e));
+    case "select":
+      return xe(o, String(i)) - xe(o, String(e));
+    case "multiselect": {
+      let t = Array.isArray(i) ? i : [],
+        n = Array.isArray(e) ? e : [],
+        s = Math.min(t.length, n.length);
+      for (let r = 0; r < s; r++) {
+        let l = xe(o, t[r]) - xe(o, n[r]);
+        if (l !== 0) return l;
+      }
+      return t.length - n.length;
+    }
+    case "text":
+    default: {
+      let t = typeof i == "string" ? i : String(i),
+        n = typeof e == "string" ? e : String(e);
+      try {
+        return t.localeCompare(n, "zh-Hans-CN", { numeric: !0, sensitivity: "base" });
+      } catch {
+        return t.localeCompare(n, void 0, { numeric: !0, sensitivity: "base" });
+      }
+    }
+  }
+}
+function mn(o, i, e) {
+  let t = o.map((s, r) => ({ row: s, i: r })),
+    n = e === "desc" ? -1 : 1;
+  return (
+    t.sort((s, r) => {
+      let l = s.row.cells[i.id],
+        a = r.row.cells[i.id],
+        c = ke(l),
+        d = ke(a);
+      if (c && d) return s.i - r.i;
+      if (c) return 1;
+      if (d) return -1;
+      let u = pn(i, l, a);
+      return u !== 0 ? u * n : s.i - r.i;
+    }),
+    t.map((s) => s.row)
+  );
+}
+function fn(o, i, e) {
+  let t = e.trim().toLowerCase();
+  if (!t) return !0;
+  for (let n of o.columns) if (W(n, i.cells[n.id]).toLowerCase().includes(t)) return !0;
+  return !1;
+}
+function A(o, i, e) {
+  let t = o.rows.find((n) => n.id === i);
+  return t ? t.cells[e] : void 0;
+}
+function Rt(o, i, e, t) {
+  let n = t.trim();
+  if (!n) return o;
+  let s = o.columns.find((l) => l.id === i);
+  if (!s || !(s.options ?? []).some((l) => l.id === e)) return o;
+  let r = (s.options ?? []).map((l) => (l.id === e && l.name !== n ? { ...l, name: n } : l));
+  return { ...o, columns: o.columns.map((l) => (l.id === i ? { ...l, options: r } : l)) };
+}
+function Ht(o, i, e, t) {
+  let n = o.columns.find((r) => r.id === i);
+  if (!n || !(n.options ?? []).some((r) => r.id === e)) return o;
+  let s = (n.options ?? []).map((r) => (r.id === e && r.color !== t ? { ...r, color: t } : r));
+  return { ...o, columns: o.columns.map((r) => (r.id === i ? { ...r, options: s } : r)) };
+}
+function Je(o, i, e) {
+  let t = o.columns.findIndex((l) => l.id === i),
+    n = t + e;
+  if (t < 0 || n < 0 || n >= o.columns.length) return o;
+  let s = o.columns.slice(),
+    [r] = s.splice(t, 1);
+  return (s.splice(n, 0, r), { ...o, columns: s });
+}
+function et(o, i, e) {
+  let t = o.columns.findIndex((a) => a.id === i);
+  if (t < 0) return o;
+  let n = Math.max(0, Math.min(o.columns.length, e));
+  if (n === t || n === t + 1) return o;
+  let s = o.columns.slice(),
+    [r] = s.splice(t, 1),
+    l = t < n ? n - 1 : n;
+  return (s.splice(l, 0, r), { ...o, columns: s });
+}
+function tt(o, i, e) {
+  let t = o.rows.findIndex((l) => l.id === i),
+    n = t + e;
+  if (t < 0 || n < 0 || n >= o.rows.length) return o;
+  let s = o.rows.slice(),
+    [r] = s.splice(t, 1);
+  return (s.splice(n, 0, r), { ...o, rows: s });
+}
+function Bt(o, i, e) {
+  let t = o.rows.findIndex((a) => a.id === i);
+  if (t < 0) return o;
+  let n = Math.max(0, Math.min(o.rows.length, e));
+  if (n === t || n === t + 1) return o;
+  let s = o.rows.slice(),
+    [r] = s.splice(t, 1),
+    l = t < n ? n - 1 : n;
+  return (s.splice(l, 0, r), { ...o, rows: s });
+}
+function Se(o) {
+  let i = [
+    { op: "isEmpty", label: "为空", needsValue: "none" },
+    { op: "notEmpty", label: "不为空", needsValue: "none" },
+  ];
+  switch (o) {
+    case "text":
+    case "link":
+    case "image":
+    case "note":
+    case "createdTime":
+    case "lastModifiedTime":
+      return [
+        { op: "contains", label: "包含", needsValue: "text" },
+        { op: "notContains", label: "不包含", needsValue: "text" },
+        { op: "eq", label: "等于", needsValue: "text" },
+        { op: "ne", label: "不等于", needsValue: "text" },
+        { op: "startsWith", label: "开头是", needsValue: "text" },
+        { op: "endsWith", label: "结尾是", needsValue: "text" },
+        ...i,
+      ];
+    case "number":
+    case "progress":
+    case "autoNumber":
+      return [
+        { op: "eq", label: "等于", needsValue: "number" },
+        { op: "ne", label: "不等于", needsValue: "number" },
+        { op: "gt", label: "大于", needsValue: "number" },
+        { op: "gte", label: "大于等于", needsValue: "number" },
+        { op: "lt", label: "小于", needsValue: "number" },
+        { op: "lte", label: "小于等于", needsValue: "number" },
+        ...i,
+      ];
+    case "date":
+      return [
+        { op: "eq", label: "等于", needsValue: "date" },
+        { op: "ne", label: "不等于", needsValue: "date" },
+        { op: "gt", label: "晚于", needsValue: "date" },
+        { op: "gte", label: "不早于", needsValue: "date" },
+        { op: "lt", label: "早于", needsValue: "date" },
+        { op: "lte", label: "不晚于", needsValue: "date" },
+        ...i,
+      ];
+    case "select":
+      return [
+        { op: "eq", label: "是", needsValue: "option" },
+        { op: "ne", label: "不是", needsValue: "option" },
+        ...i,
+      ];
+    case "multiselect":
+      return [
+        { op: "includes", label: "包含选项", needsValue: "option" },
+        { op: "excludes", label: "不包含选项", needsValue: "option" },
+        ...i,
+      ];
+    case "checkbox":
+      return [
+        { op: "isTrue", label: "已勾选", needsValue: "none" },
+        { op: "isFalse", label: "未勾选", needsValue: "none" },
+      ];
+  }
+}
+function gn(o, i, e) {
+  if (e.op === "isEmpty") return ke(i);
+  if (e.op === "notEmpty") return !ke(i);
+  if (e.op === "isTrue") return i === !0;
+  if (e.op === "isFalse") return i !== !0;
+  if (i == null) return !1;
+  switch (o.type) {
+    case "number":
+    case "progress":
+    case "autoNumber": {
+      let t = typeof i == "number" ? i : Number(i),
+        n = Number(e.value);
+      return !Number.isFinite(t) || !Number.isFinite(n) || String(e.value).trim() === ""
+        ? !1
+        : e.op === "eq"
+          ? t === n
+          : e.op === "ne"
+            ? t !== n
+            : e.op === "gt"
+              ? t > n
+              : e.op === "gte"
+                ? t >= n
+                : e.op === "lt"
+                  ? t < n
+                  : e.op === "lte"
+                    ? t <= n
+                    : !1;
+    }
+    case "date": {
+      let t = String(i),
+        n = String(e.value ?? "").trim();
+      return n === ""
+        ? !1
+        : e.op === "eq"
+          ? t === n
+          : e.op === "ne"
+            ? t !== n
+            : e.op === "gt"
+              ? t > n
+              : e.op === "gte"
+                ? t >= n
+                : e.op === "lt"
+                  ? t < n
+                  : e.op === "lte"
+                    ? t <= n
+                    : !1;
+    }
+    case "select":
+      return e.op === "eq" ? i === e.value : e.op === "ne" ? i !== e.value : !1;
+    case "multiselect":
+      return Array.isArray(i)
+        ? e.op === "includes"
+          ? i.includes(e.value)
+          : e.op === "excludes"
+            ? !i.includes(e.value)
+            : !1
+        : !1;
+    case "text":
+    default: {
+      let t = W(o, i),
+        n = String(e.value ?? "")
+          .trim()
+          .toLowerCase(),
+        s = t.trim().toLowerCase();
+      return e.op === "eq"
+        ? s === n
+        : e.op === "ne"
+          ? s !== n
+          : e.op === "contains"
+            ? t.toLowerCase().includes(n)
+            : e.op === "notContains"
+              ? !t.toLowerCase().includes(n)
+              : e.op === "startsWith"
+                ? s.startsWith(n)
+                : e.op === "endsWith"
+                  ? s.endsWith(n)
+                  : !1;
+    }
+  }
+}
+function _(o, i) {
+  let e = o.rows.filter((t) => fn(o, t, i.query)),
+    a = [];
+  for (let t of i.filters) {
+    let n = o.columns.find((s) => s.id === t.columnId);
+    if (!n) continue;
+    let ops = Se(n.type),
+      op = ops.find((s) => s.op === t.op) ?? ops[0];
+    if (op && op.needsValue !== "none" && (t.value == null || String(t.value).trim() === ""))
+      continue;
+    a.push({ col: n, f: t });
+  }
+  if (a.length) {
+    let any = i.filterMatch === "any";
+    e = e.filter((t) =>
+      any
+        ? a.some(({ col: n, f: s }) => gn(n, t.cells[n.id], s))
+        : a.every(({ col: n, f: s }) => gn(n, t.cells[n.id], s)),
+    );
+  }
+  if (i.sort) {
+    let t = o.columns.find((n) => n.id === i.sort.columnId);
+    t && (e = mn(e, t, i.sort.dir));
+  }
+  return e;
+}
+var R = "__empty__";
+function Ae(o, i, e) {
+  let t = o.columns.find((r) => r.id === e);
+  if (!t) return [];
+  if (t.type === "select") {
+    let r = [];
+    for (let a of t.options ?? []) {
+      let c = i.filter((d) => d.cells[t.id] === a.id);
+      c.length && r.push({ key: `o:${a.id}`, label: a.name, color: a.color, rows: c });
+    }
+    let l = i.filter((a) => !M(t, a.cells[t.id]));
+    return (l.length && r.push({ key: R, label: "\u672A\u8BBE\u7F6E", rows: l }), r);
+  }
+  if (t.type === "multiselect") {
+    let r = t.options ?? [],
+      l = (d) => {
+        let u = r.findIndex((h) => h.id === d);
+        return u < 0 ? Number.MAX_SAFE_INTEGER : u;
+      },
+      a = new Map();
+    for (let d of i) {
+      let u = d.cells[t.id],
+        h = Array.isArray(u)
+          ? u
+              .filter((g) => r.some((f) => f.id === g))
+              .slice()
+              .sort((g, f) => l(g) - l(f))
+          : [],
+        p = h.length ? `m:${h.join(",")}` : R,
+        m = a.get(p);
+      (m || ((m = { ids: h, rows: [] }), a.set(p, m)), m.rows.push(d));
+    }
+    return Array.from(a.keys())
+      .sort((d, u) => {
+        if (d === R) return 1;
+        if (u === R) return -1;
+        let h = a.get(d).ids,
+          p = a.get(u).ids,
+          m = Math.min(h.length, p.length);
+        for (let g = 0; g < m; g++) {
+          let f = l(h[g]) - l(p[g]);
+          if (f !== 0) return f;
+        }
+        return h.length - p.length;
+      })
+      .map((d) => {
+        let u = a.get(d);
+        if (d === R) return { key: d, label: "\u672A\u8BBE\u7F6E", rows: u.rows };
+        let h = u.ids.map((p) => M(t, p)?.name ?? "").filter(Boolean);
+        return { key: d, label: h.join("\u3001"), color: M(t, u.ids[0])?.color, rows: u.rows };
+      });
+  }
+  if (t.type === "checkbox") {
+    let r = i.filter((c) => c.cells[t.id] !== !0),
+      l = i.filter((c) => c.cells[t.id] === !0),
+      a = [];
+    return (
+      r.length && a.push({ key: "b:false", label: "\u672A\u52FE\u9009", rows: r }),
+      l.length && a.push({ key: "b:true", label: "\u5DF2\u52FE\u9009", rows: l }),
+      a
+    );
+  }
+  let n = new Map();
+  for (let r of i) {
+    let l = W(t, r.cells[t.id]).trim(),
+      a = l ? `v:${l}` : R,
+      c = n.get(a);
+    c ? c.push(r) : n.set(a, [r]);
+  }
+  return Array.from(n.keys())
+    .sort((r, l) =>
+      r === R
+        ? 1
+        : l === R
+          ? -1
+          : r
+              .slice(2)
+              .localeCompare(l.slice(2), "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
+    )
+    .map((r) => ({ key: r, label: r === R ? "\u672A\u8BBE\u7F6E" : r.slice(2), rows: n.get(r) }));
+}
+var O = require("obsidian");
+var vn = "http://www.w3.org/2000/svg",
+  bn = {
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    filter: '<path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8L4 5z"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    minusCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+    panelRight:
+      '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/><path d="m8 10 2 2-2 2"/>',
+    expand:
+      '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>',
+    shrink:
+      '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/>',
+    feedback:
+      '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/>',
+    note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    chevronDown: '<path d="m6 9 6 6 6-6"/>',
+    chevronUp: '<path d="m18 15-6-6-6 6"/>',
+    chevronRight: '<path d="m9 6 6 6-6 6"/>',
+    chevronLeft: '<path d="m15 6-6 6 6 6"/>',
+    chevronsLeft: '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>',
+    chevronsRight: '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>',
+    group:
+      '<rect x="3" y="4" width="18" height="6" rx="1.6"/><path d="M3 14h18"/><path d="M3 19h12"/>',
+    moreVertical:
+      '<circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
+    trash:
+      '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    type: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
+    hash: '<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/>',
+    checkbox: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 2.7 2.7L16 9"/>',
+    calendar:
+      '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+    circleDot:
+      '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>',
+    listChecks:
+      '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 18h8"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
+    arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    table:
+      '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M9 4v16"/><path d="M15 4v16"/>',
+    inbox:
+      '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    rows3:
+      '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/>',
+    layoutGrid:
+      '<rect width="7" height="7" x="3" y="3" rx="1.4"/><rect width="7" height="7" x="14" y="3" rx="1.4"/><rect width="7" height="7" x="14" y="14" rx="1.4"/><rect width="7" height="7" x="3" y="14" rx="1.4"/>',
+    eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff:
+      '<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="m2 2 20 20"/>',
+    moreHorizontal:
+      '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    arrowUpDown:
+      '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+    download:
+      '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    gripVertical:
+      '<circle cx="9" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="19" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.2" fill="currentColor" stroke="none"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    externalLink:
+      '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    percent:
+      '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    history:
+      '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    kanban:
+      '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/>',
+    gallery:
+      '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    image:
+      '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    listOrdered:
+      '<path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  };
+function v(o, i) {
+  let e = document.createElementNS(vn, "svg");
+  if (
+    (e.setAttribute("viewBox", "0 0 24 24"),
+    e.setAttribute("fill", "none"),
+    e.setAttribute("stroke", "currentColor"),
+    e.setAttribute("stroke-width", "1.8"),
+    e.setAttribute("stroke-linecap", "round"),
+    e.setAttribute("stroke-linejoin", "round"),
+    e.setAttribute("aria-hidden", "true"),
+    e.setAttribute("focusable", "false"),
+    e.classList.add("og-ic"),
+    i)
+  )
+    for (let t of i.split(" ")) t && e.classList.add(t);
+  let n = bn[o] ?? "";
+  if (n) {
+    try {
+      const r = new DOMParser().parseFromString(`<svg xmlns="${vn}">${n}</svg>`, "image/svg+xml");
+      for (const l of Array.from(r.documentElement.childNodes))
+        e.appendChild(document.importNode(l, !0));
+    } catch {}
+  }
+  return e;
+}
+function B(o) {
+  switch (o) {
+    case "number":
+      return "hash";
+    case "progress":
+      return "percent";
+    case "link":
+      return "link";
+    case "image":
+      return "image";
+    case "note":
+      return "note";
+    case "checkbox":
+      return "checkbox";
+    case "date":
+      return "calendar";
+    case "select":
+      return "circleDot";
+    case "multiselect":
+      return "listChecks";
+    case "autoNumber":
+      return "listOrdered";
+    case "createdTime":
+      return "clock";
+    case "lastModifiedTime":
+      return "history";
+    case "text":
+    default:
+      return "type";
+  }
+}
+var Q = class extends O.Modal {
+  constructor(e, t) {
+    super(e);
+    this.errorEl = null;
+    ((this.opts = t), (this.value = t.value ?? ""));
+  }
+  onOpen() {
+    let { contentEl: e } = this;
+    (this.modalEl.addClass("og-modal-shell"),
+      this.titleEl.setText(this.opts.title),
+      e.empty(),
+      e.addClass("og-modal"));
+    let t = e.createEl("input", {
+      cls: "og-modal-input",
+      type: "text",
+      value: this.value,
+      attr: { placeholder: this.opts.placeholder ?? "" },
+    });
+    (this.opts.label && t.setAttribute("aria-label", this.opts.label),
+      t.addEventListener("input", () => {
+        ((this.value = t.value), this.errorEl && this.errorEl.setText(""));
+      }),
+      (this.errorEl = e.createDiv({ cls: "og-modal-error" })));
+    let n = e.createDiv({ cls: "og-modal-buttons" });
+    n.createEl("button", { text: "\u53D6\u6D88", cls: "og-btn" }).addEventListener("click", () =>
+      this.close(),
+    );
+    let r = n.createEl("button", {
+        text: this.opts.confirmLabel ?? "\u786E\u5B9A",
+        cls: "og-btn mod-cta",
+      }),
+      l = () => {
+        let a = t.value.trim(),
+          c = this.opts.validate ? this.opts.validate(a) : a ? null : "\u4E0D\u80FD\u4E3A\u7A7A";
+        if (c) {
+          (this.errorEl?.setText(c), t.focus());
+          return;
+        }
+        (this.close(), this.opts.onSubmit(a));
+      };
+    (r.addEventListener("click", l),
+      this.scope.register([], "Enter", (a) => (a.preventDefault(), l(), !1)),
+      this.scope.register([], "Escape", (a) => (a.preventDefault(), this.close(), !1)),
+      window.setTimeout(() => {
+        (t.focus(), t.select());
+      }, 0));
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+function yn(o) {
+  return o
+    .split(/[\n,，、;；]+/)
+    .map((i) => i.trim())
+    .filter(Boolean);
+}
+var NotePicker = class extends E.FuzzySuggestModal {
+  constructor(e, t) {
+    super(e);
+    ((this.onPick = t), this.setPlaceholder("搜索要引用的笔记…"));
+  }
+  getItems() {
+    return this.app.vault
+      .getMarkdownFiles()
+      .slice()
+      .sort((e, t) =>
+        e.path.localeCompare(t.path, "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
+      );
+  }
+  getItemText(e) {
+    return e.path;
+  }
+  onChooseItem(e) {
+    this.onPick(e.path);
+  }
+};
+function buildRecordControl(field, col, val, onChange, onFirst, view) {
+  const type = col.type,
+    set = (v) => onChange(col.id, v),
+    first = (el) => onFirst && onFirst(el);
+  if (type === "text") {
+    const ta = field.createEl("textarea", {
+      cls: "og-modal-textarea og-rowedit-textarea",
+      attr: { rows: "2", placeholder: "输入文本" },
+    });
+    ((ta.value = typeof val == "string" ? val : ""),
+      ta.addEventListener("input", () => {
+        const t = ta.value;
+        set(t.trim() === "" ? null : t);
+      }),
+      first(ta));
+  } else if (type === "link") {
+    const input = field.createEl("input", {
+      cls: "og-modal-input og-rowedit-input",
+      type: "text",
+      attr: { placeholder: "https://…" },
+    });
+    ((input.value = typeof val == "string" ? val : ""),
+      input.addEventListener("input", () => {
+        const t = input.value.trim();
+        set(t === "" ? null : t);
+      }),
+      first(input));
+  } else if (type === "note") {
+    const wrap = field.createDiv({ cls: "og-rowedit-note" }),
+      card = wrap.createDiv({ cls: "og-rowedit-note-card" }),
+      actions = wrap.createDiv({ cls: "og-rowedit-image-actions" });
+    let cur = typeof val == "string" ? val.trim() : "";
+    const ic = card.createSpan({ cls: "og-rowedit-note-ic" });
+    ic.appendChild(v("note"));
+    const label = card.createSpan({ cls: "og-rowedit-note-text" });
+    const pickBtn = actions.createEl("button", { cls: "og-rowedit-image-btn", type: "button" }),
+      clearBtn = actions.createEl("button", {
+        cls: "og-rowedit-image-btn is-subtle",
+        type: "button",
+        text: "清除",
+      });
+    const sync = () => {
+      ((label.textContent = cur ? (view ? view.noteDisplayName(cur) : cur) : "未选择笔记"),
+        label.classList.toggle("is-placeholder", !cur),
+        (card.title = cur || "点击选择笔记"),
+        clearBtn.classList.toggle("is-hidden", !cur),
+        (pickBtn.textContent = cur ? "更换笔记" : "选择笔记"));
+    };
+    pickBtn.addEventListener("click", () => {
+      if (!view) return;
+      view.pickNoteReference((dest) => {
+        ((cur = dest), sync(), set(dest));
+      });
+    });
+    clearBtn.addEventListener("click", () => {
+      ((cur = ""), sync(), set(null));
+    });
+    card.addEventListener("click", () => {
+      cur && view ? view.openNoteReference(cur) : pickBtn.click();
+    });
+    (sync(), first(pickBtn));
+  } else if (type === "image") {
+    const wrap = field.createDiv({ cls: "og-rowedit-image" }),
+      preview = wrap.createDiv({ cls: "og-rowedit-image-preview" }),
+      actions = wrap.createDiv({ cls: "og-rowedit-image-actions" });
+    let cur = typeof val == "string" ? val.trim() : "";
+    const pickBtn = actions.createEl("button", { cls: "og-rowedit-image-btn", type: "button" }),
+      clearBtn = actions.createEl("button", {
+        cls: "og-rowedit-image-btn is-subtle",
+        type: "button",
+        text: "清除",
+      }),
+      pathEl = wrap.createSpan({ cls: "og-rowedit-image-path" });
+    const sync = () => {
+      preview.empty();
+      const src = view ? view.imageSrcForValue(cur) : null;
+      if (src) {
+        const img = document.createElement("img");
+        ((img.src = src),
+          (img.alt = ""),
+          img.addEventListener(
+            "error",
+            () => {
+              (preview.empty(),
+                preview.createSpan({ cls: "og-rowedit-image-empty", text: "图片无法预览" }));
+            },
+            { once: !0 },
+          ),
+          preview.appendChild(img));
+      } else preview.createSpan({ cls: "og-rowedit-image-empty", text: "未选择图片" });
+      ((pickBtn.textContent = cur ? "更换图片" : "选择图片"),
+        clearBtn.classList.toggle("is-hidden", !cur),
+        (pathEl.textContent = cur),
+        (pathEl.title = cur),
+        pathEl.classList.toggle("is-hidden", !cur));
+    };
+    pickBtn.addEventListener("click", async () => {
+      if (!view) return;
+      try {
+        const dest = await view.pickAndImportImage();
+        if (!dest) return;
+        ((cur = dest), sync(), set(dest));
+      } catch (err) {
+        new E.Notice(`选择图片失败：${err instanceof Error ? err.message : String(err)}`);
+      }
+    });
+    clearBtn.addEventListener("click", () => {
+      ((cur = ""), sync(), set(null));
+    });
+    (sync(), first(pickBtn));
+  } else if (type === "number" || type === "progress") {
+    const input = field.createEl("input", {
+      cls: "og-modal-input og-rowedit-input",
+      type: "number",
+      attr:
+        type === "progress"
+          ? { min: "0", max: "100", step: "1", placeholder: "0–100" }
+          : { step: "any", placeholder: "数值" },
+    });
+    input.value = typeof val == "number" ? String(val) : "";
+    (input.addEventListener("input", () => {
+      const t = input.value.trim();
+      if (t === "") {
+        set(null);
+        return;
+      }
+      let n = Number(t);
+      if (!Number.isFinite(n)) return;
+      (type === "progress" && (n = Math.max(0, Math.min(100, Math.round(n)))), set(n));
+    }),
+      first(input));
+  } else if (type === "checkbox") {
+    const input = field.createEl("input", {
+      cls: "og-checkbox og-rowedit-check",
+      type: "checkbox",
+    });
+    ((input.checked = val === !0),
+      input.addEventListener("change", () => set(input.checked)),
+      first(input));
+  } else if (type === "date") {
+    const btn = field.createEl("button", { cls: "og-rowedit-date", type: "button" });
+    btn.appendChild(v("calendar", "og-rowedit-date-ic"));
+    const text = btn.createSpan({ cls: "og-rowedit-date-text" });
+    let cur = typeof val == "string" && /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "";
+    const sync = () => {
+      ((text.textContent = cur || "选择日期"), text.classList.toggle("is-placeholder", !cur));
+    };
+    (sync(),
+      btn.addEventListener("click", () => {
+        Be.open({
+          anchor: btn,
+          value: cur || null,
+          onPick: (r) => {
+            ((cur = r ?? ""), sync(), set(r ?? null));
+          },
+        });
+      }),
+      first(btn));
+  } else if (type === "select") {
+    const sel = field.createEl("select", { cls: "og-rowedit-select" });
+    const empty = sel.createEl("option", { text: "未设置" });
+    empty.value = "";
+    for (const opt of col.options ?? []) {
+      const o = sel.createEl("option", { text: opt.name });
+      o.value = opt.id;
+    }
+    ((sel.value = typeof val == "string" ? val : ""),
+      sel.addEventListener("change", () => set(sel.value || null)),
+      first(sel));
+  } else if (type === "multiselect") {
+    const wrap = field.createDiv({ cls: "og-rowedit-options" }),
+      selected = Array.isArray(val) ? val : [],
+      checks = [];
+    for (const opt of col.options ?? []) {
+      const label = wrap.createEl("label", { cls: "og-rowedit-opt" }),
+        cb = label.createEl("input", { cls: "og-checkbox", type: "checkbox" });
+      ((cb.checked = selected.includes(opt.id)),
+        label.appendChild(Ve(opt.name, opt.color)),
+        checks.push({ id: opt.id, cb }),
+        first(cb));
+      cb.addEventListener("change", () => {
+        const list = (col.options ?? [])
+          .filter((o) => checks.some((x) => x.id === o.id && x.cb.checked))
+          .map((o) => o.id);
+        set(list.length ? list : null);
+      });
+    }
+  } else {
+    const text = W(col, val).trim();
+    field.createSpan({ cls: "og-rowedit-readonly", text: text || "—" });
+  }
+}
+var Ne = class extends O.Modal {
+    constructor(e, t, n = []) {
+      super(e);
+      this.errorEl = null;
+      ((this.onSubmit = t), (this.existingNames = n), (this.autoName = ""));
+    }
+    onOpen() {
+      let { contentEl: e } = this;
+      (this.modalEl.addClass("og-modal-shell"),
+        this.titleEl.setText("\u6DFB\u52A0\u5B57\u6BB5"),
+        e.empty(),
+        e.addClass("og-modal"));
+      let t = "text",
+        n = e.createEl("input", {
+          cls: "og-modal-input",
+          type: "text",
+          attr: {
+            placeholder:
+              "\u5B57\u6BB5\u540D\u79F0\uFF0C\u4F8B\u5982\u300C\u72B6\u6001\u300D\u300C\u4F18\u5148\u7EA7\u300D",
+          },
+        });
+      let I = () => {
+        let f = cn(
+          this.existingNames.map((b) => ({ name: b })),
+          se[t],
+        );
+        return ((this.autoName = f), f);
+      };
+      ((this.autoName = I()),
+        (n.value = this.autoName),
+        n.addEventListener("input", () => {
+          this.errorEl && this.errorEl.setText("");
+        }));
+      let s = e.createDiv({ cls: "og-modal-field" });
+      s.createSpan({ cls: "og-modal-label", text: "\u5B57\u6BB5\u7C7B\u578B" });
+      let r = s.createDiv({ cls: "og-type-picker" }),
+        l = new Map();
+      for (let f of ie) {
+        let b = r.createEl("button", {
+          cls: "og-type-option",
+          type: "button",
+          attr: { "aria-pressed": f === t ? "true" : "false", "data-type": f },
+        });
+        (b.appendChild(v(B(f), "og-type-option-ic")),
+          b.createSpan({ text: se[f] }),
+          f === t && b.addClass("is-active"),
+          b.addEventListener("click", () => {
+            let C = n.value.trim();
+            ((C === "" || C === this.autoName) &&
+              ((t = f), (this.autoName = I()), (n.value = this.autoName)),
+              (t = f),
+              l.forEach((T, tt) => {
+                (T.toggleClass("is-active", tt === f),
+                  T.setAttribute("aria-pressed", tt === f ? "true" : "false"));
+              }),
+              u());
+          }),
+          l.set(f, b));
+      }
+      let a = e.createDiv({ cls: "og-modal-field og-modal-options" }),
+        c = a.createSpan({ cls: "og-modal-label", text: "\u53EF\u9009\u9879" }),
+        d = a.createEl("textarea", {
+          cls: "og-modal-textarea",
+          attr: {
+            rows: "3",
+            placeholder:
+              "\u6BCF\u884C\u4E00\u4E2A\u9009\u9879\uFF0C\u6216\u7528\u9017\u53F7\u5206\u9694",
+          },
+        }),
+        u = () => {
+          let f = t === "select" || t === "multiselect";
+          (a.toggleClass("is-visible", f), c.toggleClass("is-visible", f));
+        };
+      (u(), (this.errorEl = e.createDiv({ cls: "og-modal-error" })));
+      let h = e.createDiv({ cls: "og-modal-buttons" });
+      h.createEl("button", { text: "\u53D6\u6D88", cls: "og-btn" }).addEventListener("click", () =>
+        this.close(),
+      );
+      let m = h.createEl("button", { text: "\u6DFB\u52A0", cls: "og-btn mod-cta" }),
+        g = () => {
+          let f = n.value.trim();
+          if (!f) {
+            (this.errorEl?.setText("\u8BF7\u586B\u5199\u5B57\u6BB5\u540D\u79F0"), n.focus());
+            return;
+          }
+          (this.close(),
+            this.onSubmit({
+              name: f,
+              type: t,
+              options: t === "select" || t === "multiselect" ? yn(d.value) : [],
+            }));
+        };
+      (m.addEventListener("click", g),
+        this.scope.register([], "Enter", (f) =>
+          f.target?.tagName === "TEXTAREA" ? !0 : (f.preventDefault(), g(), !1),
+        ),
+        this.scope.register([], "Escape", (f) => (f.preventDefault(), this.close(), !1)),
+        window.setTimeout(() => {
+          (n.focus(), n.select());
+        }, 0));
+    }
+    onClose() {
+      this.contentEl.empty();
+    }
+  },
+  wn = {
+    blue: "\u84DD",
+    green: "\u7EFF",
+    yellow: "\u9EC4",
+    orange: "\u6A59",
+    red: "\u7EA2",
+    purple: "\u7D2B",
+    pink: "\u7C89",
+    teal: "\u9752",
+    gray: "\u7070",
+  },
+  Fe = class extends O.Modal {
+    constructor(i, e, t, n) {
+      (super(i), (this.gridDoc = e), (this.columnId = t), (this.onChange = n));
+    }
+    apply(i) {
+      ((this.gridDoc = i), this.onChange(i), this.renderBody());
+    }
+    onOpen() {
+      (this.modalEl.addClass("og-modal-shell", "og-modal-wide"),
+        this.titleEl.setText("\u7BA1\u7406\u9009\u9879"),
+        this.contentEl.empty(),
+        this.contentEl.addClass("og-modal"),
+        this.renderBody());
+    }
+    renderBody() {
+      let { contentEl: i } = this;
+      i.empty();
+      let e = this.gridDoc.columns.find((d) => d.id === this.columnId);
+      if (!e || (e.type !== "select" && e.type !== "multiselect")) {
+        i.createDiv({
+          text: "\u8FD9\u4E2A\u5B57\u6BB5\u5DF2\u7ECF\u4E0D\u662F\u5355\u9009/\u591A\u9009\u7C7B\u578B\u4E86\u3002",
+        });
+        return;
+      }
+      let t = e.options ?? [];
+      (i.createDiv({
+        cls: "og-modal-hint",
+        text: `\u5B57\u6BB5\u300C${e.name}\u300D\u7684\u9009\u9879\uFF08\u6539\u5B8C\u5373\u751F\u6548\uFF0C\u53EF\u64A4\u9500\uFF09`,
+      }),
+        t.length === 0 &&
+          i.createDiv({
+            cls: "og-empty-hint",
+            text: "\u8FD8\u6CA1\u6709\u9009\u9879\uFF0C\u5728\u4E0B\u9762\u6DFB\u52A0\u3002",
+          }));
+      for (let d of t) this.renderOptionRow(d, e.type);
+      let n = i.createDiv({ cls: "og-modal-add-row" }),
+        s = n.createEl("input", {
+          cls: "og-modal-input",
+          type: "text",
+          attr: { placeholder: "\u65B0\u9009\u9879\u540D\u79F0\uFF0C\u56DE\u8F66\u6DFB\u52A0" },
+        }),
+        r = n.createEl("button", { text: "\u6DFB\u52A0", cls: "og-btn mod-cta" }),
+        l = () => {
+          let d = s.value.trim();
+          if (!d) return;
+          let u = Me(this.gridDoc, e.id, d);
+          ((s.value = ""),
+            u.doc !== this.gridDoc
+              ? this.apply(u.doc)
+              : u.option &&
+                new O.Notice(`\u9009\u9879\u300C${u.option.name}\u300D\u5DF2\u5B58\u5728`));
+        };
+      (r.addEventListener("click", l),
+        s.addEventListener("keydown", (d) => {
+          d.key === "Enter" && (d.preventDefault(), l());
+        }),
+        i
+          .createDiv({ cls: "og-modal-buttons" })
+          .createEl("button", { text: "\u5B8C\u6210", cls: "og-btn mod-cta" })
+          .addEventListener("click", () => this.close()));
+    }
+    renderOptionRow(i, e) {
+      let t = this.contentEl.createDiv({ cls: "og-opt-row" });
+      t.createSpan({ cls: "og-opt-preview" }).createSpan({
+        cls: `og-pill og-opt-${i.color}`,
+        text: i.name || "\u672A\u547D\u540D",
+      });
+      let s = t.createEl("input", {
+          cls: "og-opt-name-input",
+          type: "text",
+          value: i.name,
+          attr: { placeholder: "\u9009\u9879\u540D\u79F0" },
+        }),
+        r = () => {
+          let c = s.value.trim();
+          if (!c || c === i.name) {
+            s.value = i.name;
+            return;
+          }
+          this.apply(Rt(this.gridDoc, this.columnId, i.id, c));
+        };
+      (s.addEventListener("blur", r),
+        s.addEventListener("keydown", (c) => {
+          c.key === "Enter" && (c.preventDefault(), s.blur());
+        }));
+      let l = t.createDiv({ cls: "og-opt-swatches" });
+      for (let c of j)
+        l.createEl("button", {
+          cls: `og-opt-swatch og-swatch-${c}${c === i.color ? " is-active" : ""}`,
+          type: "button",
+          attr: { "aria-label": `\u989C\u8272\uFF1A${wn[c]}` },
+        }).addEventListener("click", () => {
+          c !== i.color && this.apply(Ht(this.gridDoc, this.columnId, i.id, c));
+        });
+      let a = t.createEl("button", {
+        cls: "og-icon-btn og-opt-del",
+        type: "button",
+        attr: { "aria-label": "\u5220\u9664\u9009\u9879" },
+      });
+      (a.appendChild(v("trash")),
+        a.addEventListener("click", () => {
+          (new O.Notice(
+            `\u5DF2\u5220\u9664\u9009\u9879\u300C${i.name}\u300D\uFF08\u53EF\u64A4\u9500\uFF09`,
+          ),
+            this.apply(Nt(this.gridDoc, this.columnId, i.id)));
+        }));
+    }
+    onClose() {
+      this.contentEl.empty();
+    }
+  };
+function Ot(o) {
+  return /\.grid$/i.test(o) ? o : `${o}.grid`;
+}
+function nt(o, i) {
+  let e = o.trim() ? (0, O.normalizePath)(o.trim()) : "",
+    t = Ot(i.trim());
+  return e ? (0, O.normalizePath)(`${e}/${t}`) : t;
+}
+var fe = null;
+function x() {
+  fe && fe.close();
+}
+var Re = class o {
+  constructor(i) {
+    this.query = "";
+    this.activeIndex = 0;
+    this.createCandidate = null;
+    this.cleanup = [];
+    this.closed = !1;
+    ((this.params = i),
+      (this.multi = i.column.type === "multiselect"),
+      (this.options = (i.column.options ?? []).map((c) => ({ ...c }))));
+    let e = i.selected;
+    ((this.selectedIds = Array.isArray(e) ? e.slice() : typeof e == "string" ? [e] : []),
+      (this.el = document.createElement("div")),
+      (this.el.className = "og-popover"),
+      this.el.setAttribute("role", "listbox"));
+    let t = document.createElement("div");
+    if (
+      ((t.className = "og-pop-search-wrap"),
+      t.appendChild(v("search")),
+      (this.searchEl = document.createElement("input")),
+      (this.searchEl.className = "og-pop-search"),
+      (this.searchEl.type = "text"),
+      (this.searchEl.placeholder = this.multi
+        ? "\u641C\u7D22\u6216\u6DFB\u52A0\u9009\u9879\u2026"
+        : "\u641C\u7D22\u6216\u8F93\u5165\u65B0\u9009\u9879\u2026"),
+      t.appendChild(this.searchEl),
+      this.el.appendChild(t),
+      (this.listEl = document.createElement("div")),
+      (this.listEl.className = "og-pop-list"),
+      this.el.appendChild(this.listEl),
+      !this.multi && i.onClear)
+    ) {
+      let c = document.createElement("div");
+      c.className = "og-pop-footer";
+      let d = document.createElement("button");
+      ((d.className = "og-pop-clear"),
+        (d.type = "button"),
+        (d.textContent = "\u6E05\u7A7A"),
+        d.addEventListener("click", () => {
+          (i.onClear?.(), this.close());
+        }),
+        c.appendChild(d),
+        this.el.appendChild(c));
+    }
+    (document.body.appendChild(this.el),
+      this.searchEl.addEventListener("input", () => {
+        ((this.query = this.searchEl.value), (this.activeIndex = 0), this.renderList());
+      }),
+      this.searchEl.addEventListener("keydown", (c) => this.onSearchKeydown(c)));
+    let n = (c) => {
+        let d = c.target;
+        this.el.contains(d) || this.params.anchor.contains(d) || this.close();
+      },
+      s = (c) => {
+        c.key === "Escape" && (c.preventDefault(), c.stopPropagation(), this.close());
+      },
+      r = () => this.close(),
+      l = () => this.close();
+    (document.addEventListener("mousedown", n, !0),
+      document.addEventListener("keydown", s, !0),
+      window.addEventListener("resize", r),
+      window.addEventListener("blur", l));
+    let a = (c) => {
+      this.el.contains(c.target) || this.close();
+    };
+    (document.addEventListener("scroll", a, !0),
+      this.cleanup.push(
+        () => document.removeEventListener("mousedown", n, !0),
+        () => document.removeEventListener("keydown", s, !0),
+        () => window.removeEventListener("resize", r),
+        () => window.removeEventListener("blur", l),
+        () => document.removeEventListener("scroll", a, !0),
+      ),
+      this.renderList(),
+      this.position(),
+      this.searchEl.focus());
+  }
+  position() {
+    let e = this.params.anchor.getBoundingClientRect(),
+      t = 8,
+      n = this.el.offsetWidth,
+      s = this.el.offsetHeight,
+      r = Math.min(e.left, window.innerWidth - n - t);
+    r = Math.max(t, r);
+    let l = e.bottom + 4;
+    (l + s > window.innerHeight - t && (l = Math.max(t, e.top - s - 4)),
+      (this.el.style.left = `${Math.round(r)}px`),
+      (this.el.style.top = `${Math.round(l)}px`));
+  }
+  visibleOptions() {
+    let i = this.query.trim().toLowerCase();
+    if (!i) return this.options;
+    let e = this.options.some((t) => t.name.toLowerCase() === i);
+    return (
+      (this.createCandidate = e ? null : this.query.trim()),
+      this.options.filter((t) => t.name.toLowerCase().includes(i))
+    );
+  }
+  renderList() {
+    this.createCandidate = null;
+    let i = this.visibleOptions(),
+      e = this.query.trim();
+    if (
+      (e &&
+        this.createCandidate === null &&
+        (i.find((s) => s.name.toLowerCase() === e.toLowerCase()) || (this.createCandidate = e)),
+      this.listEl.empty(),
+      i.length === 0 && !this.createCandidate)
+    ) {
+      let n = document.createElement("div");
+      ((n.className = "og-pop-empty"),
+        (n.textContent = "\u6CA1\u6709\u9009\u9879"),
+        this.listEl.appendChild(n));
+    }
+    if (
+      (i.forEach((n, s) => {
+        let r = document.createElement("div");
+        if (
+          ((r.className = "og-pop-item"),
+          (r.dataset.optionId = n.id),
+          s === this.activeIndex && r.classList.add("is-active"),
+          this.multi)
+        ) {
+          let a = document.createElement("input");
+          ((a.type = "checkbox"),
+            (a.className = "og-pop-check"),
+            (a.checked = this.selectedIds.includes(n.id)),
+            (a.tabIndex = -1),
+            r.appendChild(a));
+        }
+        let l = document.createElement("span");
+        if (
+          ((l.className = `og-pill og-opt-${n.color}`),
+          (l.textContent = n.name),
+          r.appendChild(l),
+          !this.multi && this.selectedIds.includes(n.id))
+        ) {
+          let a = document.createElement("span");
+          ((a.className = "og-pop-checkmark"), a.appendChild(v("check")), r.appendChild(a));
+        }
+        (r.addEventListener("mousedown", (a) => a.preventDefault()),
+          r.addEventListener("click", () => this.pickOption(n)),
+          this.listEl.appendChild(r));
+      }),
+      this.createCandidate)
+    ) {
+      let n = i.length,
+        s = document.createElement("div");
+      ((s.className = "og-pop-item og-pop-create"),
+        n === this.activeIndex && s.classList.add("is-active"),
+        (s.dataset.create = "1"));
+      let r = document.createElement("span");
+      ((r.className = "og-pop-create-ic"), r.appendChild(v("plus")), s.appendChild(r));
+      let l = document.createElement("span");
+      ((l.textContent = `\u521B\u5EFA\u9009\u9879\u300C${this.createCandidate}\u300D`),
+        s.appendChild(l),
+        s.addEventListener("mousedown", (a) => a.preventDefault()),
+        s.addEventListener("click", () => this.createAndPick(this.createCandidate)),
+        this.listEl.appendChild(s));
+    }
+    let t = this.listEl.querySelector(".og-pop-item.is-active");
+    t && t.scrollIntoView({ block: "nearest" });
+  }
+  itemCount() {
+    return Array.from(this.listEl.querySelectorAll(".og-pop-item")).length;
+  }
+  setActive(i) {
+    let e = this.itemCount();
+    if (e === 0) return;
+    this.activeIndex = Math.max(0, Math.min(e - 1, i));
+    let t = this.listEl.querySelectorAll(".og-pop-item");
+    (t.forEach((n, s) => n.classList.toggle("is-active", s === this.activeIndex)),
+      t[this.activeIndex].scrollIntoView({ block: "nearest" }));
+  }
+  onSearchKeydown(i) {
+    (i.key === "ArrowDown"
+      ? (i.preventDefault(), this.setActive(this.activeIndex + 1))
+      : i.key === "ArrowUp"
+        ? (i.preventDefault(), this.setActive(this.activeIndex - 1))
+        : i.key === "Enter"
+          ? (i.preventDefault(), this.pickActive())
+          : i.key === "Tab" && this.close(),
+      i.stopPropagation());
+  }
+  pickActive() {
+    let e = this.listEl.querySelectorAll(".og-pop-item")[this.activeIndex];
+    if (!e) {
+      let s = this.query.trim();
+      s && this.createAndPick(s);
+      return;
+    }
+    if (e.dataset.create) {
+      this.createAndPick(this.createCandidate ?? this.query.trim());
+      return;
+    }
+    let t = e.dataset.optionId,
+      n = t ? this.options.find((s) => s.id === t) : void 0;
+    n && this.pickOption(n);
+  }
+  pickOption(i) {
+    let e = !this.selectedIds.includes(i.id);
+    (this.multi
+      ? e
+        ? this.selectedIds.push(i.id)
+        : (this.selectedIds = this.selectedIds.filter((t) => t !== i.id))
+      : (this.selectedIds = e ? [i.id] : []),
+      this.params.onToggle(i.id, e),
+      this.multi
+        ? ((this.options = [...this.options]), this.renderList(), this.searchEl.focus())
+        : this.close());
+  }
+  createAndPick(i) {
+    let e = i.trim();
+    if (!e) return;
+    let t = this.options.find((s) => s.name.toLowerCase() === e.toLowerCase());
+    if (t) {
+      this.pickOption(t);
+      return;
+    }
+    let n = this.params.onCreate(e);
+    n &&
+      ((this.options = [...this.options, n]),
+      (this.query = ""),
+      (this.searchEl.value = ""),
+      (this.selectedIds = this.multi ? [...this.selectedIds, n.id] : [n.id]),
+      this.params.onToggle(n.id, !0),
+      this.multi ? (this.renderList(), this.searchEl.focus()) : this.close());
+  }
+  close() {
+    if (!this.closed) {
+      this.closed = !0;
+      for (let i of this.cleanup) i();
+      ((this.cleanup = []), this.el.remove(), fe === this && (fe = null));
+    }
+  }
+  static open(i) {
+    x();
+    let e = new o(i);
+    return ((fe = e), e);
+  }
+};
+var En = /^(\d{4})-(\d{2})-(\d{2})$/;
+function it(o) {
+  if (typeof o != "string") return null;
+  let i = En.exec(o.trim());
+  if (!i) return null;
+  let e = Number(i[1]),
+    t = Number(i[2]),
+    n = Number(i[3]);
+  if (t < 1 || t > 12 || n < 1 || n > 31) return null;
+  let s = new Date(e, t - 1, n);
+  return s.getFullYear() !== e || s.getMonth() !== t - 1 || s.getDate() !== n
+    ? null
+    : { y: e, m: t, d: n };
+}
+function Gt(o) {
+  return o < 10 ? `0${o}` : String(o);
+}
+function re(o, i, e) {
+  return `${String(o).padStart(4, "0")}-${Gt(i)}-${Gt(e)}`;
+}
+function He(o = new Date()) {
+  return { y: o.getFullYear(), m: o.getMonth() + 1, d: o.getDate() };
+}
+function It(o, i) {
+  let t = new Date(o, i - 1, 1).getDay(),
+    n = [],
+    s = new Date(o, i - 1, 1 - t);
+  for (let r = 0; r < 42; r++) {
+    let l = new Date(s.getFullYear(), s.getMonth(), s.getDate() + r),
+      a = l.getFullYear(),
+      c = l.getMonth() + 1,
+      d = l.getDate();
+    n.push({ iso: re(a, c, d), day: d, inMonth: a === o && c === i });
+  }
+  return n;
+}
+function ge(o, i, e) {
+  let t = o * 12 + (i - 1) + e,
+    n = Math.floor(t / 12),
+    s = (((t % 12) + 12) % 12) + 1;
+  return { y: n, m: s };
+}
+function ve(o, i) {
+  let e = new Date(o.y, o.m - 1, o.d + i);
+  return { y: e.getFullYear(), m: e.getMonth() + 1, d: e.getDate() };
+}
+function Vt() {
+  return ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"];
+}
+var be = null;
+function k() {
+  be && be.close();
+}
+var Be = class o {
+  constructor(i) {
+    this.cleanup = [];
+    this.closed = !1;
+    this.params = i;
+    let e = He(),
+      t = it(i.value) ?? e;
+    ((this.selectedISO = it(i.value) ? i.value : null),
+      (this.cursor = t),
+      (this.viewY = t.y),
+      (this.viewM = t.m),
+      (this.el = document.createElement("div")),
+      (this.el.className = "og-popover og-datepop"),
+      this.el.setAttribute("role", "dialog"),
+      this.el.setAttribute("aria-label", "\u9009\u62E9\u65E5\u671F"),
+      (this.el.tabIndex = -1),
+      document.body.appendChild(this.el),
+      this.render(),
+      this.position(),
+      this.el.addEventListener("keydown", (c) => this.onKeydown(c)));
+    let n = (c) => {
+        let d = c.target;
+        this.el.contains(d) || this.params.anchor.contains(d) || this.close();
+      },
+      s = (c) => {
+        c.key === "Escape" && (c.preventDefault(), c.stopPropagation(), this.close());
+      },
+      r = () => this.close(),
+      l = () => this.close(),
+      a = (c) => {
+        this.el.contains(c.target) || this.close();
+      };
+    (document.addEventListener("mousedown", n, !0),
+      document.addEventListener("keydown", s, !0),
+      window.addEventListener("resize", r),
+      window.addEventListener("blur", l),
+      document.addEventListener("scroll", a, !0),
+      this.cleanup.push(
+        () => document.removeEventListener("mousedown", n, !0),
+        () => document.removeEventListener("keydown", s, !0),
+        () => window.removeEventListener("resize", r),
+        () => window.removeEventListener("blur", l),
+        () => document.removeEventListener("scroll", a, !0),
+      ),
+      this.el.focus({ preventScroll: !0 }));
+  }
+  position() {
+    let i = this.params.anchor.getBoundingClientRect(),
+      e = 8,
+      t = this.el.offsetWidth,
+      n = this.el.offsetHeight,
+      s = Math.min(i.left, window.innerWidth - t - e);
+    s = Math.max(e, s);
+    let r = i.bottom + 4;
+    (r + n > window.innerHeight - e && (r = Math.max(e, i.top - n - 4)),
+      (this.el.style.left = `${Math.round(s)}px`),
+      (this.el.style.top = `${Math.round(r)}px`));
+  }
+  navButton(i, e, t, n) {
+    let s = document.createElement("button");
+    ((s.type = "button"),
+      (s.className = "og-dp-nav"),
+      s.setAttribute("aria-label", t),
+      (s.tabIndex = -1),
+      s.appendChild(v(e)),
+      s.addEventListener("click", (r) => {
+        (r.preventDefault(), n());
+      }),
+      i.appendChild(s));
+  }
+  render() {
+    let i = He(),
+      e = re(i.y, i.m, i.d),
+      t = re(this.cursor.y, this.cursor.m, this.cursor.d);
+    this.el.empty();
+    let n = document.createElement("div");
+    ((n.className = "og-dp-head"),
+      this.navButton(n, "chevronsLeft", "\u4E0A\u4E00\u5E74", () => {
+        ((this.viewY -= 1), this.render());
+      }),
+      this.navButton(n, "chevronLeft", "\u4E0A\u4E2A\u6708", () => {
+        let u = ge(this.viewY, this.viewM, -1);
+        ((this.viewY = u.y), (this.viewM = u.m), this.render());
+      }));
+    let s = document.createElement("div");
+    ((s.className = "og-dp-title"),
+      (s.textContent = `${this.viewY}\u5E74${this.viewM}\u6708`),
+      n.appendChild(s),
+      this.navButton(n, "chevronRight", "\u4E0B\u4E2A\u6708", () => {
+        let u = ge(this.viewY, this.viewM, 1);
+        ((this.viewY = u.y), (this.viewM = u.m), this.render());
+      }),
+      this.navButton(n, "chevronsRight", "\u4E0B\u4E00\u5E74", () => {
+        ((this.viewY += 1), this.render());
+      }),
+      this.el.appendChild(n));
+    let r = document.createElement("div");
+    r.className = "og-dp-week";
+    for (let u of Vt()) {
+      let h = document.createElement("span");
+      ((h.className = "og-dp-weekday"), (h.textContent = u), r.appendChild(h));
+    }
+    this.el.appendChild(r);
+    let l = document.createElement("div");
+    l.className = "og-dp-grid";
+    for (let u of It(this.viewY, this.viewM)) {
+      let h = document.createElement("button");
+      ((h.type = "button"),
+        (h.className = "og-dp-day"),
+        (h.textContent = String(u.day)),
+        (h.dataset.iso = u.iso),
+        (h.tabIndex = -1),
+        u.inMonth || h.classList.add("is-out"),
+        u.iso === e && h.classList.add("is-today"),
+        u.iso === this.selectedISO && h.classList.add("is-selected"),
+        u.iso === t && h.classList.add("is-cursor"),
+        h.setAttribute("aria-label", u.iso),
+        u.iso === this.selectedISO && h.setAttribute("aria-pressed", "true"),
+        h.addEventListener("mousedown", (p) => p.preventDefault()),
+        h.addEventListener("click", () => this.pick(u.iso)),
+        l.appendChild(h));
+    }
+    this.el.appendChild(l);
+    let a = document.createElement("div");
+    a.className = "og-dp-foot";
+    let c = document.createElement("button");
+    ((c.type = "button"),
+      (c.className = "og-dp-action"),
+      (c.textContent = "\u6E05\u9664"),
+      (c.tabIndex = -1),
+      c.addEventListener("click", () => {
+        let u = this.params.value;
+        (this.close(), u && this.params.onPick(null));
+      }));
+    let d = document.createElement("button");
+    ((d.type = "button"),
+      (d.className = "og-dp-action is-primary"),
+      (d.textContent = "\u4ECA\u5929"),
+      (d.tabIndex = -1),
+      d.addEventListener("click", () => this.pick(e)),
+      a.appendChild(c),
+      a.appendChild(d),
+      this.el.appendChild(a));
+  }
+  syncViewToCursor() {
+    (this.cursor.y !== this.viewY || this.cursor.m !== this.viewM) &&
+      ((this.viewY = this.cursor.y), (this.viewM = this.cursor.m));
+  }
+  pick(i) {
+    ((this.selectedISO = i), this.close(), this.params.onPick(i));
+  }
+  onKeydown(i) {
+    let e = !0;
+    switch (i.key) {
+      case "ArrowLeft":
+        this.cursor = ve(this.cursor, -1);
+        break;
+      case "ArrowRight":
+        this.cursor = ve(this.cursor, 1);
+        break;
+      case "ArrowUp":
+        this.cursor = ve(this.cursor, -7);
+        break;
+      case "ArrowDown":
+        this.cursor = ve(this.cursor, 7);
+        break;
+      case "PageUp": {
+        let t = ge(this.cursor.y, this.cursor.m, -1),
+          n = new Date(t.y, t.m, 0).getDate();
+        this.cursor = { y: t.y, m: t.m, d: Math.min(this.cursor.d, n) };
+        break;
+      }
+      case "PageDown": {
+        let t = ge(this.cursor.y, this.cursor.m, 1),
+          n = new Date(t.y, t.m, 0).getDate();
+        this.cursor = { y: t.y, m: t.m, d: Math.min(this.cursor.d, n) };
+        break;
+      }
+      case "Enter":
+      case " ":
+        (i.preventDefault(), this.pick(re(this.cursor.y, this.cursor.m, this.cursor.d)));
+        return;
+      case "t":
+      case "T": {
+        let t = He();
+        this.pick(re(t.y, t.m, t.d));
+        return;
+      }
+      default:
+        e = !1;
+    }
+    e && (i.preventDefault(), i.stopPropagation(), this.syncViewToCursor(), this.render());
+  }
+  close() {
+    if (!this.closed) {
+      this.closed = !0;
+      for (let i of this.cleanup) i();
+      ((this.cleanup = []), this.el.remove(), be === this && (be = null));
+    }
+  }
+  static open(i) {
+    k();
+    let e = new o(i);
+    return ((be = e), e);
+  }
+};
+var ye = null;
+function U() {
+  ye && ye.close();
+}
+var Oe = class {
+  constructor(i) {
+    this.presetItems = [];
+    this.cleanup = [];
+    this.closed = !1;
+    ((this.params = i),
+      (this.currentHeight = i.rowHeight || H),
+      (this.el = document.createElement("div")),
+      (this.el.className = "og-popover og-rowheight-menu"),
+      this.el.setAttribute("role", "menu"),
+      this.el.setAttribute("aria-label", "行高"),
+      (this.el.tabIndex = -1),
+      document.body.appendChild(this.el),
+      this.render(),
+      this.position());
+    let e = (l) => {
+        let a = l.target;
+        this.el.contains(a) || this.params.anchor.contains(a) || this.close();
+      },
+      t = (l) => {
+        l.key === "Escape" && (l.preventDefault(), l.stopPropagation(), this.close());
+      },
+      n = () => this.close(),
+      s = () => this.close(),
+      r = (l) => {
+        this.el.contains(l.target) || this.close();
+      };
+    (document.addEventListener("mousedown", e, !0),
+      document.addEventListener("keydown", t, !0),
+      window.addEventListener("resize", n),
+      window.addEventListener("blur", s),
+      document.addEventListener("scroll", r, !0),
+      this.cleanup.push(
+        () => document.removeEventListener("mousedown", e, !0),
+        () => document.removeEventListener("keydown", t, !0),
+        () => window.removeEventListener("resize", n),
+        () => window.removeEventListener("blur", s),
+        () => document.removeEventListener("scroll", r, !0),
+      ),
+      (ye = this),
+      this.el.focus({ preventScroll: !0 }));
+  }
+  close() {
+    if (!this.closed) {
+      this.closed = !0;
+      for (let i of this.cleanup) i();
+      ((this.cleanup = []), this.el.remove(), ye === this && (ye = null), this.params.onClose?.());
+    }
+  }
+  position() {
+    let i = this.params.anchor.getBoundingClientRect(),
+      e = 8,
+      t = this.el.offsetWidth,
+      n = this.el.offsetHeight,
+      s = Math.min(i.left, window.innerWidth - t - e);
+    s = Math.max(e, s);
+    let r = i.bottom + 6;
+    (r + n > window.innerHeight - e && (r = Math.max(e, i.top - n - 6)),
+      (this.el.style.left = `${Math.round(s)}px`),
+      (this.el.style.top = `${Math.round(r)}px`));
+  }
+  makeCheckSlot() {
+    let i = document.createElement("span");
+    return ((i.className = "og-rh-check"), i.appendChild(v("check")), i);
+  }
+  render() {
+    this.el.empty();
+    for (let c of gt) {
+      let d = document.createElement("button");
+      ((d.type = "button"),
+        (d.className = "og-rh-item"),
+        d.setAttribute("role", "menuitemradio"),
+        (d.dataset.height = String(c.height)));
+      let u = this.makeCheckSlot();
+      (d.appendChild(u), d.appendChild(v("rows3", "og-rh-ic")));
+      let h = document.createElement("span");
+      ((h.className = "og-rh-label"),
+        (h.textContent = c.label),
+        d.appendChild(h),
+        d.addEventListener("click", () => {
+          (this.setHeight(c.height), this.close());
+        }),
+        this.el.appendChild(d),
+        this.presetItems.push({ el: d, checkEl: u, height: c.height }));
+    }
+    this.updateActive();
+  }
+  updateActive() {
+    for (let t of this.presetItems) {
+      let n = t.height === this.currentHeight;
+      (t.el.classList.toggle("is-active", n),
+        t.el.setAttribute("aria-checked", n ? "true" : "false"),
+        t.checkEl.classList.toggle("is-visible", n));
+    }
+  }
+  setHeight(i) {
+    let e = Le(i);
+    e !== this.currentHeight && ((this.currentHeight = e), this.params.onSelectHeight(e));
+  }
+};
+var we = null;
+function q() {
+  we && we.close();
+}
+var Ge = class {
+  constructor(i) {
+    this.query = "";
+    this.dragColId = null;
+    this.dropTarget = null;
+    this.cleanup = [];
+    this.closed = !1;
+    ((this.params = i),
+      (this.el = document.createElement("div")),
+      (this.el.className = "og-popover og-field-manager"),
+      this.el.setAttribute("role", "dialog"),
+      this.el.setAttribute("aria-label", "\u5B57\u6BB5\u7BA1\u7406"));
+    let e = document.createElement("div");
+    ((e.className = "og-fm-search-wrap"),
+      e.appendChild(v("search", "og-fm-search-ic")),
+      (this.searchEl = document.createElement("input")),
+      (this.searchEl.type = "text"),
+      (this.searchEl.className = "og-fm-search"),
+      (this.searchEl.placeholder = "\u641C\u7D22\u5B57\u6BB5\u2026"),
+      this.searchEl.setAttribute("aria-label", "\u641C\u7D22\u5B57\u6BB5"),
+      (this.searchEl.spellcheck = !1),
+      e.appendChild(this.searchEl),
+      this.el.appendChild(e),
+      (this.listEl = document.createElement("div")),
+      (this.listEl.className = "og-fm-list"),
+      this.el.appendChild(this.listEl));
+    let t = document.createElement("div");
+    t.className = "og-fm-footer";
+    let n = document.createElement("button");
+    ((n.type = "button"), (n.className = "og-fm-add"), n.appendChild(v("plus", "og-fm-add-ic")));
+    let s = document.createElement("span");
+    ((s.textContent = "\u6DFB\u52A0\u5B57\u6BB5"),
+      n.appendChild(s),
+      n.addEventListener("click", () => {
+        (this.close(), this.params.onAddField());
+      }),
+      t.appendChild(n),
+      this.el.appendChild(t),
+      document.body.appendChild(this.el),
+      this.renderList(),
+      this.position(),
+      this.searchEl.addEventListener("input", () => {
+        ((this.query = this.searchEl.value), this.renderList());
+      }));
+    let r = (u) => {
+        let h = u.target;
+        this.el.contains(h) ||
+          this.params.anchor.contains(h) ||
+          (h instanceof Element && h.closest(".og-colmenu,.og-cm-submenu")) ||
+          this.close();
+      },
+      l = (u) => {
+        u.key === "Escape" && (u.preventDefault(), u.stopPropagation(), this.close());
+      },
+      a = () => this.close(),
+      c = () => this.close(),
+      d = (u) => {
+        this.el.contains(u.target) || this.close();
+      };
+    (document.addEventListener("mousedown", r, !0),
+      document.addEventListener("keydown", l, !0),
+      window.addEventListener("resize", a),
+      window.addEventListener("blur", c),
+      document.addEventListener("scroll", d, !0),
+      this.cleanup.push(
+        () => document.removeEventListener("mousedown", r, !0),
+        () => document.removeEventListener("keydown", l, !0),
+        () => window.removeEventListener("resize", a),
+        () => window.removeEventListener("blur", c),
+        () => document.removeEventListener("scroll", d, !0),
+      ),
+      (we = this),
+      this.searchEl.focus({ preventScroll: !0 }));
+  }
+  close() {
+    if (!this.closed) {
+      (this.endDrag(), (this.closed = !0));
+      for (let i of this.cleanup) i();
+      ((this.cleanup = []), this.el.remove(), we === this && (we = null), this.params.onClose?.());
+    }
+  }
+  position() {
+    let i = this.params.anchor.getBoundingClientRect(),
+      e = 8,
+      t = this.el.offsetWidth,
+      n = this.el.offsetHeight,
+      s = Math.min(i.left, window.innerWidth - t - e);
+    s = Math.max(e, s);
+    let r = i.bottom + 6;
+    (r + n > window.innerHeight - e && (r = Math.max(e, window.innerHeight - n - e)),
+      (this.el.style.left = `${Math.round(s)}px`),
+      (this.el.style.top = `${Math.round(r)}px`));
+  }
+  filteredColumns() {
+    let i = this.query.trim().toLowerCase(),
+      e = this.params.getColumns();
+    return i ? e.filter((t) => t.name.toLowerCase().includes(i)) : e;
+  }
+  renderList() {
+    let i = this.listEl;
+    i.empty();
+    let e = this.filteredColumns(),
+      t = this.params.getHidden(),
+      n = this.query.trim() === "" && this.params.getColumns().length > 1;
+    if (e.length === 0) {
+      let s = document.createElement("div");
+      ((s.className = "og-fm-empty"),
+        (s.textContent = "\u6CA1\u6709\u5339\u914D\u7684\u5B57\u6BB5"),
+        i.appendChild(s));
+      return;
+    }
+    for (let s of e) {
+      let r = t.has(s.id),
+        l = document.createElement("div");
+      ((l.className = `og-fm-row${r ? " is-hidden-field" : ""}`), (l.dataset.colId = s.id));
+      let a = document.createElement("span");
+      ((a.className = `og-fm-grip${n ? "" : " is-static"}`),
+        (a.draggable = n),
+        a.setAttribute("aria-label", "\u62D6\u52A8\u8C03\u6574\u5B57\u6BB5\u987A\u5E8F"),
+        a.appendChild(v("gripVertical")),
+        n &&
+          (a.addEventListener("dragstart", (p) => this.onDragStart(p, s.id, l)),
+          a.addEventListener("dragend", () => this.endDrag())),
+        l.appendChild(a));
+      let c = document.createElement("span");
+      ((c.className = "og-fm-type"), c.appendChild(v(B(s.type))), l.appendChild(c));
+      let d = document.createElement("span");
+      ((d.className = "og-fm-name"), (d.textContent = s.name), l.appendChild(d));
+      let u = document.createElement("button");
+      ((u.type = "button"),
+        (u.className = "og-fm-icon og-fm-eye"),
+        u.appendChild(v(r ? "eyeOff" : "eye")),
+        u.setAttribute(
+          "aria-label",
+          r
+            ? `\u663E\u793A\u5B57\u6BB5\u300C${s.name}\u300D`
+            : `\u9690\u85CF\u5B57\u6BB5\u300C${s.name}\u300D`,
+        ),
+        u.setAttribute("aria-pressed", r ? "true" : "false"),
+        u.addEventListener("click", (p) => {
+          (p.stopPropagation(), this.params.onToggleHidden(s.id), this.renderList());
+        }),
+        l.appendChild(u));
+      let h = document.createElement("button");
+      ((h.type = "button"),
+        (h.className = "og-fm-icon og-fm-more"),
+        h.appendChild(v("moreHorizontal")),
+        h.setAttribute("aria-label", `\u5B57\u6BB5\u64CD\u4F5C\u300C${s.name}\u300D`),
+        h.addEventListener("click", (p) => {
+          (p.stopPropagation(), this.params.onOpenColumnMenu(p, s.id));
+        }),
+        l.appendChild(h),
+        n &&
+          (l.addEventListener("dragover", (p) => this.onDragOver(p, s.id, l)),
+          l.addEventListener("dragleave", (p) => this.onDragLeave(p, l)),
+          l.addEventListener("drop", (p) => this.onDrop(p, s.id))),
+        i.appendChild(l));
+    }
+  }
+  onDragStart(i, e, t) {
+    i.dataTransfer &&
+      (i.stopPropagation(),
+      (this.dragColId = e),
+      (this.dropTarget = null),
+      (i.dataTransfer.effectAllowed = "move"),
+      i.dataTransfer.setData("text/plain", e),
+      window.setTimeout(() => {
+        this.dragColId === e && t.classList.add("is-dragging");
+      }, 0),
+      document.body.classList.add("og-fm-dragging"));
+  }
+  onDragOver(i, e, t) {
+    if (!this.dragColId) return;
+    if (
+      (i.preventDefault(),
+      i.dataTransfer && (i.dataTransfer.dropEffect = "move"),
+      e === this.dragColId)
+    ) {
+      this.setDropIndicator(null);
+      return;
+    }
+    let n = t.getBoundingClientRect(),
+      s = i.clientY < n.top + n.height / 2;
+    (this.dropTarget && this.dropTarget.columnId === e && this.dropTarget.before === s) ||
+      this.setDropIndicator({ columnId: e, before: s });
+  }
+  onDragLeave(i, e) {
+    if (!this.dragColId) return;
+    let t = i.relatedTarget;
+    (t && e.contains(t)) ||
+      (this.dropTarget &&
+        this.dropTarget.columnId === e.dataset.colId &&
+        this.setDropIndicator(null));
+  }
+  onDrop(i, e) {
+    if (!this.dragColId) return;
+    i.preventDefault();
+    let t = this.dragColId,
+      n = this.dropTarget;
+    if ((this.endDrag(), t === e || !n)) return;
+    let r = this.params.getColumns().findIndex((a) => a.id === e);
+    if (r < 0) return;
+    let l = n.before ? r : r + 1;
+    (this.params.onReorder(t, l), this.renderList());
+  }
+  setDropIndicator(i) {
+    if (
+      (this.listEl
+        .querySelectorAll(".og-fm-row.is-drop-before, .og-fm-row.is-drop-after")
+        .forEach((t) => t.classList.remove("is-drop-before", "is-drop-after")),
+      (this.dropTarget = i),
+      !i)
+    )
+      return;
+    let e = this.listEl.querySelector(`.og-fm-row[data-col-id="${Cn(i.columnId)}"]`);
+    e && e.classList.add(i.before ? "is-drop-before" : "is-drop-after");
+  }
+  endDrag() {
+    (this.setDropIndicator(null),
+      (this.dragColId = null),
+      document.body.classList.remove("og-fm-dragging"),
+      this.listEl &&
+        this.listEl
+          .querySelectorAll(".og-fm-row.is-dragging")
+          .forEach((i) => i.classList.remove("is-dragging")));
+  }
+};
+function Cn(o) {
+  return typeof CSS < "u" && typeof CSS.escape == "function"
+    ? CSS.escape(o)
+    : o.replace(/["\\]/g, "\\$&");
+}
+var I = null;
+function z() {
+  I && I.close();
+}
+function Ie(o) {
+  return !!I && !!o && I.anchor() === o;
+}
+var oe = class {
+  constructor(i) {
+    this.subEl = null;
+    this.submenuParent = null;
+    this.cleanup = [];
+    this.closed = !1;
+    (I && I.close(),
+      (this.params = i),
+      (this.el = document.createElement("div")),
+      (this.el.className = "og-popover og-colmenu"),
+      this.el.setAttribute("role", "menu"),
+      this.el.setAttribute("aria-label", "\u5B57\u6BB5\u64CD\u4F5C"),
+      (this.el.tabIndex = -1),
+      document.body.appendChild(this.el),
+      this.renderItems(this.el, i.entries, !1));
+    let e = (a) => {
+        let c = a.target;
+        this.el.contains(c) ||
+          this.subEl?.contains(c) ||
+          (this.params.anchor && this.params.anchor.contains(c)) ||
+          this.close();
+      },
+      t = (a) => {
+        if (a.key === "Escape")
+          if ((a.preventDefault(), a.stopPropagation(), this.subEl)) {
+            let c = this.submenuParent;
+            (this.closeSubmenu(), c?.focus());
+          } else this.close();
+      },
+      n = () => this.close(),
+      s = () => this.close(),
+      r = (a) => {
+        let c = a.target;
+        this.el.contains(c) || this.subEl?.contains(c) || this.close();
+      };
+    (document.addEventListener("mousedown", e, !0),
+      document.addEventListener("keydown", t, !0),
+      window.addEventListener("resize", n),
+      window.addEventListener("blur", s),
+      document.addEventListener("scroll", r, !0),
+      this.cleanup.push(
+        () => document.removeEventListener("mousedown", e, !0),
+        () => document.removeEventListener("keydown", t, !0),
+        () => window.removeEventListener("resize", n),
+        () => window.removeEventListener("blur", s),
+        () => document.removeEventListener("scroll", r, !0),
+      ));
+    let l = (a) => this.onNavKey(a);
+    (this.el.addEventListener("keydown", l),
+      (I = this),
+      this.positionMenu(),
+      this.el.focus({ preventScroll: !0 }));
+  }
+  anchor() {
+    return this.params.anchor ?? null;
+  }
+  close() {
+    if (!this.closed) {
+      (this.closeSubmenu(), (this.closed = !0));
+      for (let i of this.cleanup) i();
+      ((this.cleanup = []), this.el.remove(), I === this && (I = null), this.params.onClose?.());
+    }
+  }
+  positionMenu() {
+    let e = this.el.offsetWidth,
+      t = this.el.offsetHeight,
+      n = this.params.x;
+    (n + e > window.innerWidth - 8 && (n = this.params.x - e),
+      (n = Math.max(8, Math.min(window.innerWidth - e - 8, n))));
+    let s = this.params.y + 2;
+    (s + t > window.innerHeight - 8 && (s = Math.max(8, window.innerHeight - t - 8)),
+      (this.el.style.left = `${Math.round(n)}px`),
+      (this.el.style.top = `${Math.round(s)}px`));
+  }
+  renderItems(i, e, t) {
+    for (let n of e) {
+      if (n.separator) {
+        let a = document.createElement("div");
+        ((a.className = "og-cm-sep"), i.appendChild(a));
+        continue;
+      }
+      let s = document.createElement("button");
+      ((s.type = "button"),
+        (s.className = "og-cm-item"),
+        s.setAttribute("role", "menuitem"),
+        n.checked && s.classList.add("is-checked"),
+        n.danger && s.classList.add("is-danger"),
+        n.disabled && (s.disabled = !0),
+        n.submenu &&
+          (s.classList.add("has-submenu"),
+          s.setAttribute("aria-haspopup", "menu"),
+          s.setAttribute("aria-expanded", "false")));
+      let r = document.createElement("span");
+      ((r.className = "og-cm-ic"), n.icon && r.appendChild(v(n.icon)), s.appendChild(r));
+      let l = document.createElement("span");
+      if (
+        ((l.className = "og-cm-label"),
+        (l.textContent = n.label ?? ""),
+        s.appendChild(l),
+        n.checked)
+      ) {
+        let a = document.createElement("span");
+        ((a.className = "og-cm-check"), a.appendChild(v("check")), s.appendChild(a));
+      }
+      if (n.submenu) {
+        let a = document.createElement("span");
+        ((a.className = "og-cm-chevron"),
+          a.appendChild(v("chevronRight")),
+          s.appendChild(a),
+          s.addEventListener("mouseenter", () => {
+            n.disabled || this.openSubmenu(s, n);
+          }),
+          s.addEventListener("click", (c) => {
+            (c.stopPropagation(), !n.disabled && this.openSubmenu(s, n));
+          }));
+      } else
+        (t || s.addEventListener("mouseenter", () => this.closeSubmenu()),
+          s.addEventListener("click", (a) => {
+            (a.stopPropagation(), !n.disabled && (this.close(), n.onSelect?.()));
+          }));
+      i.appendChild(s);
+    }
+  }
+  openSubmenu(i, e) {
+    if (!e.submenu || e.submenu.length === 0 || (this.submenuParent === i && this.subEl)) return;
+    this.closeSubmenu();
+    let t = document.createElement("div");
+    ((t.className = "og-popover og-cm-submenu"),
+      t.setAttribute("role", "menu"),
+      (t.tabIndex = -1),
+      document.body.appendChild(t),
+      this.renderItems(t, e.submenu, !0),
+      t.addEventListener("keydown", (d) => this.onNavKey(d)),
+      (this.subEl = t),
+      (this.submenuParent = i),
+      i.classList.add("is-open"),
+      i.setAttribute("aria-expanded", "true"));
+    let n = 8,
+      s = i.getBoundingClientRect(),
+      r = t.offsetWidth,
+      l = t.offsetHeight,
+      a = s.right - 4;
+    (a + r > window.innerWidth - n && (a = s.left - r + 4),
+      (a = Math.max(n, Math.min(window.innerWidth - r - n, a))));
+    let c = s.top - 6;
+    (c + l > window.innerHeight - n && (c = Math.max(n, window.innerHeight - l - n)),
+      (c = Math.max(n, c)),
+      (t.style.left = `${Math.round(a)}px`),
+      (t.style.top = `${Math.round(c)}px`));
+  }
+  closeSubmenu() {
+    (this.subEl && (this.subEl.remove(), (this.subEl = null)),
+      this.submenuParent &&
+        (this.submenuParent.classList.remove("is-open"),
+        this.submenuParent.setAttribute("aria-expanded", "false"),
+        (this.submenuParent = null)));
+  }
+  activeContainer() {
+    let i = document.activeElement;
+    return this.subEl && i && this.subEl.contains(i) ? this.subEl : this.el;
+  }
+  onNavKey(i) {
+    let e = this.activeContainer(),
+      t = Array.from(e.querySelectorAll(".og-cm-item:not(:disabled)"));
+    if (i.key === "ArrowDown" || i.key === "ArrowUp") {
+      if ((i.preventDefault(), i.stopPropagation(), t.length === 0)) return;
+      let n = t.indexOf(document.activeElement),
+        s;
+      (n < 0
+        ? (s = i.key === "ArrowDown" ? 0 : t.length - 1)
+        : (s = (n + (i.key === "ArrowDown" ? 1 : -1) + t.length) % t.length),
+        t[s].focus());
+      return;
+    }
+    if (i.key === "ArrowRight") {
+      let n = document.activeElement;
+      n &&
+        n.classList.contains("has-submenu") &&
+        e === this.el &&
+        (i.preventDefault(),
+        i.stopPropagation(),
+        n.click(),
+        this.subEl?.querySelector(".og-cm-item:not(:disabled)")?.focus());
+      return;
+    }
+    if (i.key === "ArrowLeft" && this.subEl && e === this.subEl) {
+      (i.preventDefault(), i.stopPropagation());
+      let n = this.submenuParent;
+      (this.closeSubmenu(), n?.focus());
+    }
+  }
+};
+var rt = 5 * 1024 * 1024,
+  xn = 1048575,
+  V = new TextEncoder(),
+  kn = (() => {
+    let o = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let e = i;
+      for (let t = 0; t < 8; t++) e = e & 1 ? 3988292384 ^ (e >>> 1) : e >>> 1;
+      o[i] = e >>> 0;
+    }
+    return o;
+  })();
+function $t(o) {
+  let i = 4294967295;
+  for (let e = 0; e < o.length; e++) i = kn[(i ^ o[e]) & 255] ^ (i >>> 8);
+  return (i ^ 4294967295) >>> 0;
+}
+function Tn(o) {
+  let i = Math.max(1980, o.getFullYear()),
+    e = (o.getHours() << 11) | (o.getMinutes() << 5) | (o.getSeconds() >>> 1),
+    t = ((i - 1980) << 9) | ((o.getMonth() + 1) << 5) | o.getDate();
+  return { time: e, date: t };
+}
+function Wt(o) {
+  let { time: i, date: e } = Tn(new Date()),
+    t = [],
+    n = [],
+    s = 0;
+  for (let h of o) {
+    let p = new Uint8Array(30 + h.nameBytes.length),
+      m = new DataView(p.buffer);
+    (m.setUint32(0, 67324752, !0),
+      m.setUint16(4, 20, !0),
+      m.setUint16(6, 2048, !0),
+      m.setUint16(8, h.method, !0),
+      m.setUint16(10, i, !0),
+      m.setUint16(12, e, !0),
+      m.setUint32(14, h.crc, !0),
+      m.setUint32(18, h.data.length, !0),
+      m.setUint32(22, h.data.byteLength, !0),
+      m.setUint16(26, h.nameBytes.length, !0),
+      m.setUint16(28, 0, !0),
+      p.set(h.nameBytes, 30),
+      t.push(p, h.data));
+    let g = new Uint8Array(46 + h.nameBytes.length),
+      f = new DataView(g.buffer);
+    (f.setUint32(0, 33639248, !0),
+      f.setUint16(4, 20, !0),
+      f.setUint16(6, 20, !0),
+      f.setUint16(8, 2048, !0),
+      f.setUint16(10, h.method, !0),
+      f.setUint16(12, i, !0),
+      f.setUint16(14, e, !0),
+      f.setUint32(16, h.crc, !0),
+      f.setUint32(20, h.data.length, !0),
+      f.setUint32(24, h.data.byteLength, !0),
+      f.setUint16(28, h.nameBytes.length, !0),
+      f.setUint32(38, 0, !0),
+      f.setUint32(42, s, !0),
+      g.set(h.nameBytes, 46),
+      n.push(g),
+      (s += p.length + h.data.length));
+  }
+  let r = 0;
+  for (let h of n) r += h.length;
+  let l = new Uint8Array(22),
+    a = new DataView(l.buffer);
+  (a.setUint32(0, 101010256, !0),
+    a.setUint16(8, o.length, !0),
+    a.setUint16(10, o.length, !0),
+    a.setUint32(12, r, !0),
+    a.setUint32(16, s, !0));
+  let c = s + r + l.length,
+    d = new Uint8Array(c),
+    u = 0;
+  for (let h of t) (d.set(h, u), (u += h.length));
+  for (let h of n) (d.set(h, u), (u += h.length));
+  return (d.set(l, u), d);
+}
+function Ln(o) {
+  return Wt(
+    o.map((i) => ({ nameBytes: V.encode(i.name), data: i.data, method: 0, crc: $t(i.data) })),
+  );
+}
+async function Dn(o) {
+  let i = globalThis.CompressionStream;
+  if (!i) return null;
+  try {
+    let e = new Blob([o.slice()]).stream().pipeThrough(new i("deflate-raw")),
+      t = await new Response(e).arrayBuffer();
+    return new Uint8Array(t);
+  } catch {
+    return null;
+  }
+}
+async function Mn(o, i) {
+  let e = [];
+  for (let t of o) {
+    let n = $t(t.data);
+    if (i) {
+      let s = await Dn(t.data);
+      if (s && s.length < t.data.length) {
+        e.push({ nameBytes: V.encode(t.name), data: s, method: 8, crc: n });
+        continue;
+      }
+    }
+    e.push({ nameBytes: V.encode(t.name), data: t.data, method: 0, crc: n });
+  }
+  return Wt(e);
+}
+function Sn(o) {
+  let i = o
+    .replace(/[[\]:*?/\\]/g, " ")
+    .replace(/[\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return ((i = i.replace(/^'+|'+$/g, "").trim()), i || (i = "Sheet1"), i.slice(0, 31));
+}
+function _t(o) {
+  return o
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+function st(o) {
+  let i = o,
+    e = "";
+  for (; i > 0;) {
+    let t = (i - 1) % 26;
+    ((e = String.fromCharCode(65 + t) + e), (i = Math.floor((i - 1) / 26)));
+  }
+  return e;
+}
+function An(o) {
+  return Math.max(8, Math.min(80, Math.round(((o - 5) / 7) * 10) / 10));
+}
+function Nn(o, i) {
+  switch (o.type) {
+    case "number":
+      return typeof i != "number" || !Number.isFinite(i) ? null : { kind: "number", value: i };
+    case "checkbox":
+      return { kind: "boolean", value: i === !0 };
+    case "date":
+      return typeof i != "string" || !i ? null : { kind: "string", value: i };
+    case "progress":
+      return typeof i != "number" || !Number.isFinite(i) ? null : { kind: "number", value: $(i) };
+    case "link":
+      return typeof i == "string" && i ? { kind: "string", value: i } : null;
+    case "autoNumber":
+      return typeof i == "number" && Number.isFinite(i) ? { kind: "number", value: i } : null;
+    case "createdTime":
+    case "lastModifiedTime":
+      return typeof i == "string" && i ? { kind: "string", value: ue(i) } : null;
+    case "select": {
+      let e = M(o, i);
+      return e ? { kind: "string", value: e.name } : null;
+    }
+    case "multiselect": {
+      if (!Array.isArray(i)) return null;
+      let e = i.map((t) => M(o, t)?.name ?? "").filter(Boolean);
+      return e.length ? { kind: "string", value: e.join("\u3001") } : null;
+    }
+    case "text":
+    default:
+      return typeof i == "string"
+        ? i
+          ? { kind: "string", value: i }
+          : null
+        : typeof i == "number" || typeof i == "boolean"
+          ? { kind: "string", value: String(i) }
+          : null;
+  }
+}
+function Pt(o, i, e = 0) {
+  if (!i) return "";
+  let t = e ? ` s="${e}"` : "";
+  if (i.kind === "number") {
+    let n = Object.is(i.value, -0) ? 0 : i.value;
+    return `<c r="${o}"${t}><v>${String(n)}</v></c>`;
+  }
+  return i.kind === "boolean"
+    ? `<c r="${o}" t="b"${t}><v>${i.value ? 1 : 0}</v></c>`
+    : `<c r="${o}" t="inlineStr"${t}><is><t xml:space="preserve">${_t(String(i.value))}</t></is></c>`;
+}
+function Fn(o, i) {
+  let e = [];
+  (e.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'),
+    e.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'));
+  let t = o.length > 0,
+    n = st(o.length),
+    s = i.length + 1;
+  if (
+    (e.push(`<dimension ref="${t ? `A1:${n}${s}` : "A1"}"/>`),
+    e.push(
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>',
+    ),
+    e.push('<sheetFormatPr defaultRowHeight="16"/>'),
+    t)
+  ) {
+    e.push("<cols>");
+    for (let r = 0; r < o.length; r++) {
+      let l = An(o[r].width);
+      e.push(`<col min="${r + 1}" max="${r + 1}" width="${l}" customWidth="1"/>`);
+    }
+    (e.push("</cols>"), e.push("<sheetData>"), e.push('<row r="1" ht="22" customHeight="1">'));
+    for (let r = 0; r < o.length; r++)
+      e.push(Pt(`${st(r + 1)}1`, { kind: "string", value: o[r].name }, 1));
+    e.push("</row>");
+    for (let r = 0; r < i.length; r++) {
+      let l = i[r],
+        a = r + 2,
+        c = [];
+      for (let d = 0; d < o.length; d++) {
+        let u = o[d],
+          h = Pt(`${st(d + 1)}${a}`, Nn(u, l.cells[u.id]));
+        h && c.push(h);
+      }
+      e.push(`<row r="${a}">${c.join("")}</row>`);
+    }
+    (e.push("</sheetData>"), e.push(`<autoFilter ref="A1:${n}${s}"/>`));
+  } else e.push("<sheetData/>");
+  return (e.push("</worksheet>"), e.join(""));
+}
+var Rn =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8E8F0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
+function Ut(o, i, e = {}) {
+  let t = o.columns,
+    n = Math.max(1, Math.floor(e.maxRowsPerSheet ?? xn)),
+    s = Sn(i || "\u8868\u683C"),
+    r = [];
+  if (o.rows.length === 0) r.push([]);
+  else for (let b = 0; b < o.rows.length; b += n) r.push(o.rows.slice(b, b + n));
+  let l = r.length > 1,
+    a = r.map((b, C) => {
+      let T;
+      if (!l) T = s;
+      else {
+        let w = ` ${C + 1}`;
+        T = `${s.slice(0, 31 - w.length)}${w}`;
+      }
+      return { name: T, xml: Fn(t, b) };
+    }),
+    d = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${a.map((b, C) => `<sheet name="${_t(b.name)}" sheetId="${C + 1}" r:id="rId${C + 1}"/>`).join("")}</sheets></workbook>`,
+    u = [];
+  for (let b = 0; b < a.length; b++)
+    u.push(
+      `<Relationship Id="rId${b + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${b + 1}.xml"/>`,
+    );
+  u.push(
+    `<Relationship Id="rId${a.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`,
+  );
+  let h = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${u.join("")}</Relationships>`,
+    m = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${a.map((b, C) => `<Override PartName="/xl/worksheets/sheet${C + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    f = [
+      { name: "[Content_Types].xml", data: V.encode(m) },
+      {
+        name: "_rels/.rels",
+        data: V.encode(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        ),
+      },
+      { name: "xl/workbook.xml", data: V.encode(d) },
+      { name: "xl/_rels/workbook.xml.rels", data: V.encode(h) },
+      { name: "xl/styles.xml", data: V.encode(Rn) },
+    ];
+  for (let b = 0; b < a.length; b++)
+    f.push({ name: `xl/worksheets/sheet${b + 1}.xml`, data: V.encode(a[b].xml) });
+  return Ln(f);
+}
+async function qt(o, i, e = {}) {
+  let t = e.threshold ?? rt;
+  return o.byteLength <= t
+    ? { data: o, zipped: !1 }
+    : { data: await Mn([{ name: i, data: o }], e.compress !== !1), zipped: !0 };
+}
+var FEEDBACK_FORM_URL =
+    "https://docs.qq.com/smartsheet/form/AdcPaBcltOKC%2Ft00i2h%2FvJ4raj?tab=t00i2h",
+  Ee = "obsidian-grid-view",
+  Pe = "grid",
+  Hn = 250,
+  Bn = 600,
+  ot = 80,
+  lt = 46,
+  On = 260,
+  K = class extends E.FileView {
+    constructor(e, t) {
+      super(e);
+      this.doc = { format: "obsidian-grid", version: 1, columns: [], rows: [] };
+      this.undoStack = [];
+      this.redoStack = [];
+      this.lastCommitToken = "";
+      this.lastCommitTime = 0;
+      this.query = "";
+      this.filters = [];
+      this.filterMatch = "all";
+      this.hiddenColumns = new Set();
+      this.activeViewId = null;
+      this.sort = null;
+      this.groupBy = null;
+      this.groupSort = "asc";
+      this.collapsedGroups = new Set();
+      this.selectedRows = new Set();
+      this.expandedRowId = null;
+      this.rowDrawerEl = null;
+      this.rowDrawerKeyHandler = null;
+      this.rowDrawerOutsideHandler = null;
+      this.lastCheckedRowId = null;
+      this.dragColId = null;
+      this.dropTarget = null;
+      this.resizingColumn = !1;
+      this.dragRowId = null;
+      this.rowDropTarget = null;
+      this.displayedRowIds = [];
+      this.checkAllEl = null;
+      this.cornerEl = null;
+      this.editing = null;
+      this.focused = null;
+      this.loadError = null;
+      this.loadedOnce = !1;
+      this.dirty = !1;
+      this.lastSavedText = "";
+      this.writing = !1;
+      this.saveTimer = null;
+      this.noticeTimer = null;
+      this.viewBtnKey = "";
+      this.rowHeightMenuOpen = !1;
+      this.rowHeightSession = 0;
+      this.focusOutBound = !1;
+      this.fieldManagerOpen = !1;
+      this.exporting = !1;
+      this.announcementEditing = !1;
+      this.announcementTextarea = null;
+      this.announcementExpanded = !1;
+      this.colGroupEl = null;
+      ((this.plugin = t), (this.navigation = !0));
+    }
+    getViewType() {
+      return Ee;
+    }
+    getDisplayText() {
+      return this.file?.basename ?? "\u591A\u7EF4\u8868\u683C";
+    }
+    getIcon() {
+      return "table";
+    }
+    canAcceptExtension(e) {
+      return e.toLowerCase() === Pe;
+    }
+    async onClose() {
+      (x(),
+        k(),
+        U(),
+        q(),
+        z(),
+        this.closeFilterPanel(),
+        this.closeGroupPanel(),
+        this.closeSortPanel(),
+        this.closeRowDrawer(!0),
+        this.finishAnnouncementEdit(),
+        this.noticeTimer && window.clearTimeout(this.noticeTimer),
+        await this.flushSave());
+    }
+    async onRename(e) {
+      this.plugin.updateViewHeader?.();
+      let t = this._lastPath,
+        n = e?.path;
+      if (t && n && t !== n) {
+        let r = this.plugin.settings.lastViews || {};
+        if (t in r) {
+          let l = { ...r };
+          ((l[n] = l[t]),
+            delete l[t],
+            (this.plugin.settings.lastViews = l),
+            this.plugin.saveSettings());
+        }
+        this._lastPath = n;
+      }
+    }
+    async onUnloadFile(e) {
+      (x(),
+        k(),
+        U(),
+        q(),
+        z(),
+        this.closeFilterPanel(),
+        this.closeGroupPanel(),
+        this.closeSortPanel(),
+        this.closeRowDrawer(!0),
+        this.endColumnDrag(),
+        this.endRowDrag(),
+        this.selectedRows.clear(),
+        this.finishAnnouncementEdit(),
+        await this.flushSave(),
+        this.saveTimer && (window.clearTimeout(this.saveTimer), (this.saveTimer = null)),
+        (this.loadedOnce = !1),
+        (this.editing = null),
+        (this.focused = null),
+        (this.announcementEditing = !1),
+        (this.announcementTextarea = null),
+        (this.announcementExpanded = !1));
+    }
+    async onLoadFile(e) {
+      (this.closeFilterPanel(),
+        this.closeGroupPanel(),
+        this.closeSortPanel(),
+        this.closeRowDrawer(!0),
+        U(),
+        q(),
+        z(),
+        this.contentEl.empty(),
+        this.contentEl.addClass("og-root"),
+        (this.loadError = null),
+        (this.loadedOnce = !1),
+        (this._lastPath = this.file?.path || null),
+        (this.editing = null),
+        (this.focused = null),
+        (this.announcementEditing = !1),
+        (this.announcementTextarea = null),
+        (this.announcementExpanded = !1),
+        (this.fieldManagerOpen = !1),
+        (this.rowHeightMenuOpen = !1),
+        (this.undoStack = []),
+        (this.redoStack = []),
+        (this.lastCommitToken = ""),
+        (this.filters = []),
+        (this.filterMatch = "all"),
+        this.hiddenColumns.clear(),
+        (this.activeViewId = null),
+        (this.calendarCursor = null),
+        (this.sort = null),
+        (this.query = ""),
+        (this.groupBy = null),
+        (this.groupSort = "asc"),
+        this.collapsedGroups.clear(),
+        this.selectedRows.clear(),
+        (this.expandedRowId = null),
+        (this.lastCheckedRowId = null),
+        (this.dragColId = null),
+        (this.dropTarget = null),
+        (this.dragRowId = null),
+        (this.rowDropTarget = null),
+        (this.displayedRowIds = []),
+        (this.checkAllEl = null),
+        (this.cornerEl = null));
+      let t = "";
+      try {
+        if (!this.file) throw new Error("\u6CA1\u6709\u5173\u8054\u6587\u4EF6");
+        t = await this.app.vault.read(this.file);
+      } catch (s) {
+        ((this.loadError = `\u8BFB\u53D6\u6587\u4EF6\u5931\u8D25\uFF1A${s instanceof Error ? s.message : String(s)}`),
+          this.renderAll());
+        return;
+      }
+      this.lastSavedText = t;
+      let n;
+      try {
+        n = De(t);
+      } catch (s) {
+        ((this.loadError =
+          s instanceof Z
+            ? `\u6587\u4EF6\u89E3\u6790\u5931\u8D25\uFF1A${s.message}`
+            : `\u6587\u4EF6\u89E3\u6790\u5931\u8D25\uFF1A${s instanceof Error ? s.message : String(s)}`),
+          this.renderAll());
+        return;
+      }
+      (n.blank
+        ? this.plugin.settings.applyTemplateToBlank
+          ? ((this.doc = n.doc), (this.dirty = !0), this.scheduleSave())
+          : (this.doc = { format: "obsidian-grid", version: 1, columns: [], rows: [] })
+        : (this.doc = n.doc),
+        (this.loadedOnce = !0),
+        this.restoreActiveView(),
+        this.applyViewState(this.currentView()),
+        this.renderAll());
+    }
+    commit(e, t, n) {
+      if (e === this.doc) return;
+      let s = Date.now();
+      ((!!t && t === this.lastCommitToken && s - this.lastCommitTime < Bn) ||
+        (this.undoStack.push(this.doc), this.undoStack.length > ft && this.undoStack.shift()),
+        (this.lastCommitToken = t ?? ""),
+        (this.lastCommitTime = s),
+        (this.redoStack = []),
+        (this.doc = e),
+        (this.dirty = !0),
+        this.scheduleSave(),
+        n?.renderTable !== !1 && (this.renderTable(), this.renderAnnouncementBar()),
+        this.renderToolbarState(),
+        this.renderFooter());
+    }
+    scheduleSave() {
+      (this.saveTimer && window.clearTimeout(this.saveTimer),
+        (this.saveTimer = window.setTimeout(() => {
+          ((this.saveTimer = null), this.flushSave());
+        }, Hn)));
+    }
+    async flushSave() {
+      if (!this.dirty || !this.file || !this.loadedOnce) return;
+      (this.saveTimer && (window.clearTimeout(this.saveTimer), (this.saveTimer = null)),
+        this.syncViewStateToDoc());
+      let e = this.file,
+        t = Ye(this.doc);
+      ((this.dirty = !1), (this.lastSavedText = t), (this.writing = !0));
+      try {
+        await this.app.vault.modify(e, t);
+      } catch (n) {
+        ((this.dirty = !0),
+          new E.Notice(
+            `\u4FDD\u5B58\u5931\u8D25\uFF1A${n instanceof Error ? n.message : String(n)}`,
+          ));
+      } finally {
+        this.writing = !1;
+      }
+    }
+    undo() {
+      this.undoStack.length !== 0 &&
+        (this.redoStack.push(this.doc),
+        (this.doc = this.undoStack.pop()),
+        !je(this.doc).some((e) => e.id === this.activeViewId) &&
+          ((this.activeViewId = null), this.applyViewState(this.currentView())),
+        (this.editing = null),
+        (this.announcementEditing = !1),
+        (this.announcementTextarea = null),
+        (this.dirty = !0),
+        (this.lastCommitToken = ""),
+        this.scheduleSave(),
+        this.renderTable(),
+        this.renderAnnouncementBar(),
+        this.renderToolbarState(),
+        this.renderFooter());
+    }
+    redo() {
+      this.redoStack.length !== 0 &&
+        (this.undoStack.push(this.doc),
+        (this.doc = this.redoStack.pop()),
+        !je(this.doc).some((e) => e.id === this.activeViewId) &&
+          ((this.activeViewId = null), this.applyViewState(this.currentView())),
+        (this.editing = null),
+        (this.announcementEditing = !1),
+        (this.announcementTextarea = null),
+        (this.dirty = !0),
+        (this.lastCommitToken = ""),
+        this.scheduleSave(),
+        this.renderTable(),
+        this.renderAnnouncementBar(),
+        this.renderToolbarState(),
+        this.renderFooter());
+    }
+    async reloadFromDisk() {
+      if (!this.file) return;
+      let e = await this.app.vault.read(this.file);
+      if (e !== this.lastSavedText) {
+        (U(),
+          q(),
+          z(),
+          this.closeFilterPanel(),
+          this.closeGroupPanel(),
+          this.closeSortPanel(),
+          this.closeRowDrawer(!0),
+          (this.lastSavedText = e));
+        try {
+          let t = De(e);
+          ((this.doc = t.doc),
+            (this.loadError = null),
+            (this.undoStack = []),
+            (this.redoStack = []),
+            this.selectedRows.clear(),
+            (this.announcementEditing = !1),
+            (this.announcementTextarea = null),
+            (this.announcementExpanded = !1),
+            !je(this.doc).some((n) => n.id === this.activeViewId) && (this.activeViewId = null),
+            this.applyViewState(this.currentView()),
+            (this.loadedOnce = !0),
+            this.renderAll(),
+            this.notice(
+              "\u6587\u4EF6\u5728\u5916\u90E8\u88AB\u4FEE\u6539\uFF0C\u5DF2\u91CD\u65B0\u8F7D\u5165",
+            ));
+        } catch (t) {
+          this.notice(
+            `\u5916\u90E8\u4FEE\u6539\u65E0\u6CD5\u89E3\u6790\uFF1A${t instanceof Error ? t.message : String(t)}`,
+          );
+        }
+      }
+    }
+    handleExternalModify() {
+      if (!(this.writing || !this.file)) {
+        if (!this.loadedOnce) {
+          (this.loadError || !this.loadedOnce) && this.reloadFromDisk();
+          return;
+        }
+        if (this.dirty || this.saveTimer || this.announcementEditing) {
+          (this.finishAnnouncementEdit(), this.flushSave());
+          return;
+        }
+        this.reloadFromDisk();
+      }
+    }
+    notice(e) {
+      (this.noticeTimer && window.clearTimeout(this.noticeTimer),
+        this.statusEl?.setText(e),
+        (this.noticeTimer = window.setTimeout(() => {
+          this.renderFooter();
+        }, 4e3)));
+    }
+    renderAll() {
+      if (this.loadError) {
+        this.renderError();
+        return;
+      }
+      (this.buildShell(),
+        this.renderAnnouncementBar(),
+        this.renderFilterBar(),
+        this.renderTable(),
+        this.renderToolbarState(),
+        this.renderFooter());
+    }
+    renderError() {
+      this.contentEl.empty();
+      let e = this.contentEl.createDiv({ cls: "og-error" });
+      (e.createDiv({
+        cls: "og-error-title",
+        text: "\u65E0\u6CD5\u6253\u5F00\u8FD9\u4E2A .grid \u6587\u4EF6",
+      }),
+        e.createDiv({ cls: "og-error-msg", text: this.loadError ?? "\u672A\u77E5\u9519\u8BEF" }));
+      let t = e.createDiv({ cls: "og-error-buttons" });
+      (t
+        .createEl("button", { cls: "og-btn", text: "\u91CD\u65B0\u8BFB\u53D6" })
+        .addEventListener("click", () => {
+          this.file && this.reloadFile();
+        }),
+        t
+          .createEl("button", {
+            cls: "og-btn mod-warning",
+            text: "\u7528\u9ED8\u8BA4\u6A21\u677F\u8986\u76D6",
+          })
+          .addEventListener("click", () => {
+            new Q(this.app, {
+              title: "\u8986\u76D6\u6587\u4EF6",
+              label: "\u786E\u8BA4",
+              placeholder: "\u8F93\u5165 \u8986\u76D6 \u786E\u8BA4",
+              confirmLabel: "\u8986\u76D6\u5E76\u91CD\u8F7D",
+              validate: (r) =>
+                r === "\u8986\u76D6"
+                  ? null
+                  : "\u8BF7\u8F93\u5165\u300C\u8986\u76D6\u300D\u786E\u8BA4",
+              onSubmit: async () => {
+                if (!this.file) return;
+                let r = De("").doc;
+                ((this.dirty = !1), (this.lastSavedText = Ye(r)), (this.writing = !0));
+                try {
+                  if (!this.file) return;
+                  await this.app.vault.modify(this.file, this.lastSavedText);
+                } finally {
+                  this.writing = !1;
+                }
+                ((this.loadError = null),
+                  (this.doc = r),
+                  (this.loadedOnce = !0),
+                  (this.undoStack = []),
+                  (this.redoStack = []),
+                  this.renderAll());
+              },
+            }).open();
+          }));
+    }
+    async reloadFile() {
+      this.file && (await this.onLoadFile(this.file));
+    }
+    buildShell() {
+      (this.contentEl.empty(),
+        this.contentEl.addClass("og-root"),
+        (this.toolbarEl = this.contentEl.createDiv({ cls: "og-toolbar" })));
+      let e = this.toolbarEl.createDiv({ cls: "og-tb-group og-tb-views" });
+      ((this.viewBtn = e.createEl("button", {
+        cls: "og-btn og-tb-btn og-view-btn",
+        attr: { type: "button", "aria-haspopup": "menu" },
+      })),
+        (this.viewBtnKey = ""),
+        this.viewBtn.addEventListener("click", (p) => this.openViewMenu(p)));
+      let t = this.toolbarEl.createDiv({ cls: "og-tb-group" });
+      this.makeButton(t, "plus", "\u6DFB\u52A0\u884C", () => this.onAddRow(), !0).addClass(
+        "mod-cta",
+      );
+      let s = this.makeButton(t, "layoutGrid", "\u5B57\u6BB5\u7BA1\u7406", () =>
+        this.onFieldManagerButton(),
+      );
+      (s.addClass("og-tb-fields"), (this.fieldManagerBtn = s));
+      let r = this.makeButton(t, "filter", "\u7B5B\u9009", () => this.toggleFilterPanel());
+      (r.addClass("og-tb-filter"), (this.filterBtn = r));
+      let l = this.makeButton(t, "group", "\u5206\u7EC4", () => this.toggleGroupPanel());
+      (l.addClass("og-tb-groupby"), (this.groupBtn = l));
+      let sortButton = this.makeButton(t, "arrowUpDown", "\u6392\u5E8F", () =>
+        this.toggleSortPanel(),
+      );
+      (sortButton.addClass("og-tb-sort"), (this.sortBtn = sortButton));
+      let a = this.makeButton(t, "rows3", "\u884C\u9AD8", () => this.onRowHeightButton());
+      (a.addClass("og-tb-rowheight"), (this.rowHeightBtn = a));
+      let c = this.makeButton(t, "megaphone", "\u516C\u544A", () => this.onAnnouncementButton());
+      (c.addClass("og-tb-announce"),
+        c.addEventListener("mousedown", (p) => {
+          this.announcementEditing && p.preventDefault();
+        }),
+        (this.announcementBtn = c),
+        this.makeButton(t, "download", "\u5BFC\u51FA", () => {
+          this.exportXlsx();
+        }).addClass("og-tb-export"),
+        this.toolbarEl.createDiv({ cls: "og-toolbar-spacer" }));
+      let u = this.toolbarEl.createDiv({ cls: "og-search-wrap" });
+      (u.appendChild(v("search", "og-search-icon")),
+        (this.searchEl = u.createEl("input", {
+          cls: "og-search",
+          type: "search",
+          attr: {
+            placeholder: "\u641C\u7D22\u8868\u683C\u2026",
+            "aria-label": "\u641C\u7D22\u8868\u683C",
+          },
+        })),
+        this.searchEl.addEventListener("input", () => {
+          ((this.query = this.searchEl.value), this.renderTable(), this.renderFooter());
+        }),
+        this.focusOutBound ||
+          ((this.focusOutBound = !0),
+          this.contentEl.addEventListener("focusout", (p) => {
+            let m = p.relatedTarget;
+            (m && this.contentEl.contains(m)) ||
+              window.setTimeout(() => {
+                this.contentEl.contains(document.activeElement) || this.clearFocused();
+              }, 0);
+          })));
+      let h = this.toolbarEl.createDiv({ cls: "og-tb-history" });
+      ((this.undoBtn = this.makeButton(h, "undo", "\u64A4\u9500", () => this.undo(), !1, !0)),
+        (this.redoBtn = this.makeButton(h, "redo", "\u91CD\u505A", () => this.redo(), !1, !0)));
+      let feedbackGroup = this.toolbarEl.createDiv({ cls: "og-tb-group" });
+      ((this.feedbackBtn = this.makeButton(
+        feedbackGroup,
+        "feedback",
+        "\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE",
+        () => this.openFeedbackForm(),
+        !1,
+        !0,
+      )),
+        this.feedbackBtn.addClass("og-tb-feedback"),
+        this.feedbackBtn.setAttribute("title", "\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE"),
+        (this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
+        (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
+        (this.footerEl = this.contentEl.createDiv({ cls: "og-footer" })),
+        (this.statusEl = this.footerEl.createSpan({ cls: "og-status" })));
+    }
+    makeButton(e, t, n, s, r = !0, l = !1) {
+      let a = e.createEl("button", {
+        cls: `og-btn og-tb-btn${l ? " is-icon-only" : ""}${r ? "" : " no-label"}`,
+        attr: { "aria-label": n, type: "button" },
+      });
+      return (
+        a.appendChild(v(t, "og-tb-icon")),
+        r && a.createSpan({ cls: "og-tb-label", text: n }),
+        a.addEventListener("click", s),
+        a
+      );
+    }
+    renderToolbarState() {
+      if (!this.loadedOnce) return;
+      ((this.undoBtn.disabled = this.undoStack.length === 0),
+        (this.redoBtn.disabled = this.redoStack.length === 0));
+      let e = this.filters.length > 0;
+      this.filterBtn.toggleClass("is-active", e);
+      let fl = this.filterBtn.querySelector(".og-tb-label");
+      fl && (fl.textContent = e ? `筛选(${this.filters.length})` : "筛选");
+      let t = this.currentView();
+      (this.updateViewButton(t), this.rememberView(t.id));
+      let n = t.type === "kanban" ? !!this.kanbanGroupColumn(t) : !!this.groupBy;
+      (this.groupBtn.toggleClass("is-active", n),
+        this.groupBtn.toggleClass("is-hidden", t.type === "gallery" || t.type === "calendar"));
+      let gl = this.groupBtn.querySelector(".og-tb-label");
+      gl && (gl.textContent = n ? "1 分组" : "分组");
+      let so = !!this.sort;
+      this.sortBtn?.toggleClass("is-active", so);
+      let sl = this.sortBtn?.querySelector(".og-tb-label");
+      sl && (sl.textContent = so ? "1 排序" : "排序");
+      (this.rowHeightBtn.toggleClass("is-hidden", t.type !== "table"),
+        this.announcementBtn?.toggleClass(
+          "is-active",
+          !!this.doc.announcement || this.announcementEditing,
+        ));
+    }
+    currentView() {
+      let e = je(this.doc),
+        t = this.activeViewId ? e.find((s) => s.id === this.activeViewId) : void 0;
+      if (t) return t;
+      let n = e[0];
+      return ((this.activeViewId = n.id), n);
+    }
+    restoreActiveView() {
+      let e = this.plugin.settings.lastViews || {},
+        t = this.file?.path ? e[this.file.path] : null;
+      this.activeViewId = t && je(this.doc).some((n) => n.id === t) ? t : null;
+    }
+    rememberView(e) {
+      if (!this.file?.path) return;
+      let t = this.plugin.settings;
+      if ((t.lastViews || {})[this.file.path] === e) return;
+      ((t.lastViews = { ...(t.lastViews || {}), [this.file.path]: e }), this.plugin.saveSettings());
+    }
+    viewStatePatch() {
+      let e = this.currentView(),
+        t = {
+          filters: this.filters.map((n) => ({ columnId: n.columnId, op: n.op, value: n.value })),
+          filterMatch: this.filterMatch === "any" ? "any" : null,
+          sort: this.sort ? { columnId: this.sort.columnId, dir: this.sort.dir } : null,
+          hiddenColumns: Array.from(this.hiddenColumns),
+        };
+      return (
+        (t.groupBy = this.groupBy || null),
+        (t.groupSort = this.groupSort === "desc" ? "desc" : null),
+        t
+      );
+    }
+    syncViewStateToDoc() {
+      if (!this.doc) return;
+      let e = this.currentView();
+      this.doc = updateViewConfig(this.doc, e.id, this.viewStatePatch());
+    }
+    persistViewState() {
+      if (!this.loadedOnce || !this.file) return;
+      let e = this.doc;
+      (this.syncViewStateToDoc(), this.doc !== e && ((this.dirty = !0), this.scheduleSave()));
+    }
+    applyViewState(e) {
+      e = e || this.currentView();
+      let t = this.doc.columns || [],
+        n = (s) => t.some((r) => r.id === s);
+      ((this.filters = Array.isArray(e?.filters)
+        ? e.filters
+            .filter((s) => s && n(s.columnId))
+            .map((s) => ({ columnId: s.columnId, op: s.op, value: s.value }))
+        : []),
+        (this.filterMatch = e?.filterMatch === "any" ? "any" : "all"),
+        (this.sort =
+          e?.sort && n(e.sort.columnId) ? { columnId: e.sort.columnId, dir: e.sort.dir } : null),
+        (this.groupBy = typeof e?.groupBy == "string" && n(e.groupBy) ? e.groupBy : null),
+        (this.groupSort = e?.groupSort === "desc" ? "desc" : "asc"),
+        (this.hiddenColumns = new Set(
+          Array.isArray(e?.hiddenColumns) ? e.hiddenColumns.filter((s) => n(s)) : [],
+        )));
+      if (t.length > 0 && this.hiddenColumns.size >= t.length)
+        for (let s of t)
+          if (this.hiddenColumns.has(s.id)) {
+            this.hiddenColumns.delete(s.id);
+            break;
+          }
+    }
+    patchCurrentView(e, t) {
+      let n = this.currentView(),
+        s = updateViewConfig(this.doc, n.id, e);
+      s !== this.doc && this.commit(s, t);
+    }
+    viewTypeIcon(e) {
+      return e === "kanban"
+        ? "kanban"
+        : e === "gallery"
+          ? "gallery"
+          : e === "calendar"
+            ? "calendar"
+            : "table";
+    }
+    updateViewButton(e = this.currentView()) {
+      let t = this.viewBtn;
+      if (!t) return;
+      let n = `${e.id}|${e.name}|${e.type}`;
+      if (n === this.viewBtnKey && t.childElementCount > 0) return;
+      ((this.viewBtnKey = n), t.empty(), t.appendChild(v(this.viewTypeIcon(e.type), "og-tb-icon")));
+      let s = document.createElement("span");
+      ((s.className = "og-view-name"),
+        (s.textContent = e.name),
+        t.appendChild(s),
+        t.appendChild(v("chevronDown", "og-view-caret")),
+        t.setAttribute("aria-label", `\u5207\u6362\u89C6\u56FE\uFF1A${e.name}`));
+    }
+    openViewMenu(e) {
+      if (!this.loadedOnce || this.loadError) return;
+      let t = this.viewBtn;
+      if (Ie(t)) {
+        z();
+        return;
+      }
+      (x(), k(), U(), q());
+      let n = this.currentView(),
+        s = je(this.doc),
+        r = s.map((a) => ({
+          label: a.name,
+          icon: this.viewTypeIcon(a.type),
+          checked: a.id === n.id,
+          onSelect: () => this.switchView(a.id),
+        }));
+      r.push(
+        { separator: !0 },
+        {
+          label: "\u65B0\u5EFA\u89C6\u56FE",
+          icon: "plus",
+          submenu: [
+            {
+              label: "\u8868\u683C\u89C6\u56FE",
+              icon: "table",
+              onSelect: () => this.createView("table"),
+            },
+            {
+              label: "\u770B\u677F\u89C6\u56FE",
+              icon: "kanban",
+              onSelect: () => this.createView("kanban"),
+            },
+            {
+              label: "\u753B\u518C\u89C6\u56FE",
+              icon: "gallery",
+              onSelect: () => this.createView("gallery"),
+            },
+            {
+              label: "\u65E5\u5386\u89C6\u56FE",
+              icon: "calendar",
+              onSelect: () => this.createView("calendar"),
+            },
+          ],
+        },
+      );
+      let l = this.visibleColumns();
+      if (n.type === "kanban") {
+        let a = this.kanbanGroupColumn(n);
+        r.push({
+          label: "\u770B\u677F\u5206\u7EC4",
+          icon: "group",
+          submenu: l.length
+            ? l.map((c) => ({
+                label: c.name,
+                icon: B(c.type),
+                checked: a?.id === c.id,
+                onSelect: () => this.updateCurrentView({ groupBy: c.id }),
+              }))
+            : [{ label: "\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5", icon: "type", disabled: !0 }],
+        });
+      } else if (n.type === "gallery") {
+        let a = this.galleryCoverColumn(n, l),
+          c = l.map((h) => ({
+            label: h.name,
+            icon: B(h.type),
+            checked: a?.id === h.id,
+            onSelect: () => this.updateCurrentView({ coverField: h.id }),
+          }));
+        r.push({
+          label: "\u5C01\u9762\u5B57\u6BB5",
+          icon: "image",
+          submenu: c.length
+            ? c
+            : [{ label: "\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5", icon: "type", disabled: !0 }],
+        });
+        let d = this.galleryTitleColumn(n, l, a),
+          u = l.map((h) => ({
+            label: h.name,
+            icon: B(h.type),
+            checked: d?.id === h.id,
+            onSelect: () => this.updateCurrentView({ titleField: h.id }),
+          }));
+        r.push({
+          label: "\u6807\u9898\u5B57\u6BB5",
+          icon: "type",
+          submenu: u.length
+            ? u
+            : [{ label: "\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5", icon: "type", disabled: !0 }],
+        });
+      } else if (n.type === "calendar") {
+        let a = l.filter((c) => c.type === "date"),
+          c = a.map((h) => ({
+            label: h.name,
+            icon: B(h.type),
+            checked: this.calendarDateColumn(n, l)?.id === h.id,
+            onSelect: () => this.updateCurrentView({ dateField: h.id }),
+          }));
+        r.push({
+          label: "\u65E5\u671F\u5B57\u6BB5",
+          icon: "calendar",
+          submenu: c.length
+            ? c
+            : [
+                {
+                  label: "\u6CA1\u6709\u53EF\u7528\u65E5\u671F\u5B57\u6BB5",
+                  icon: "type",
+                  disabled: !0,
+                },
+              ],
+        });
+        let d = l.map((h) => ({
+          label: h.name,
+          icon: B(h.type),
+          checked: this.calendarTitleColumn(n, l)?.id === h.id,
+          onSelect: () => this.updateCurrentView({ titleField: h.id }),
+        }));
+        r.push({
+          label: "\u6807\u9898\u5B57\u6BB5",
+          icon: "type",
+          submenu: d.length
+            ? d
+            : [{ label: "\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5", icon: "type", disabled: !0 }],
+        });
+      }
+      (r.push(
+        { separator: !0 },
+        {
+          label: "\u91CD\u547D\u540D\u89C6\u56FE",
+          icon: "pencil",
+          onSelect: () => this.promptRenameView(),
+        },
+        {
+          label: "\u5220\u9664\u5F53\u524D\u89C6\u56FE",
+          icon: "trash",
+          danger: !0,
+          disabled: s.length <= 1,
+          onSelect: () => this.deleteCurrentView(),
+        },
+      ),
+        new oe({ x: e.clientX, y: e.clientY, anchor: t, entries: r }));
+    }
+    switchView(e) {
+      e !== this.currentView().id &&
+        (this.closeFilterPanel(),
+        this.closeGroupPanel(),
+        this.closeSortPanel(),
+        this.closeRowDrawer(!0),
+        this.persistViewState(),
+        (this.activeViewId = e),
+        (this.calendarCursor = null),
+        this.applyViewState(this.currentView()),
+        (this.editing = null),
+        (this.focused = null),
+        this.selectedRows.clear(),
+        x(),
+        k(),
+        this.renderFilterBar(),
+        this.renderTable(),
+        this.renderToolbarState(),
+        this.renderFooter());
+    }
+    createView(e) {
+      (this.closeFilterPanel(),
+        this.closeGroupPanel(),
+        this.closeSortPanel(),
+        this.closeRowDrawer(!0),
+        this.persistViewState());
+      let t = wt(this.doc, e);
+      ((this.activeViewId = t.view.id),
+        (this.calendarCursor = null),
+        this.applyViewState(t.view),
+        (this.editing = null),
+        this.selectedRows.clear(),
+        x(),
+        k(),
+        this.commit(t.doc),
+        this.renderFilterBar(),
+        this.renderFooter());
+    }
+    promptRenameView() {
+      let e = this.currentView();
+      new Q(this.app, {
+        title: "\u91CD\u547D\u540D\u89C6\u56FE",
+        label: "\u89C6\u56FE\u540D\u79F0",
+        value: e.name,
+        onSubmit: (t) => {
+          let n = Et(this.doc, e.id, t);
+          n !== this.doc && this.commit(n);
+        },
+      }).open();
+    }
+    deleteCurrentView() {
+      let e = this.currentView(),
+        t = Ct(this.doc, e.id);
+      if (t !== this.doc) {
+        (this.closeFilterPanel(),
+          this.closeGroupPanel(),
+          this.closeSortPanel(),
+          this.closeRowDrawer(!0));
+        let n = je(t)[0];
+        ((this.activeViewId = n ? n.id : null),
+          (this.calendarCursor = null),
+          this.applyViewState(n),
+          (this.editing = null),
+          this.selectedRows.clear(),
+          this.commit(t),
+          this.renderFilterBar(),
+          this.renderFooter());
+      }
+    }
+    updateCurrentView(e) {
+      let t = this.currentView(),
+        n = xt(this.doc, t.id, e);
+      ("groupBy" in e && (this.groupBy = e.groupBy ?? null), n !== this.doc && this.commit(n));
+    }
+    kanbanGroupColumn(e = this.currentView()) {
+      let t = this.visibleColumns();
+      if (e.groupBy) {
+        let n = t.find((s) => s.id === e.groupBy);
+        if (n) return n;
+      }
+      return t.find((n) => n.type === "select" || n.type === "multiselect") ?? null;
+    }
+    galleryCoverColumn(e, t = this.visibleColumns()) {
+      if (e.coverField) {
+        let n = t.find((s) => s.id === e.coverField);
+        if (n) return n;
+      }
+      return (
+        t.find((n) => n.type === "image") ??
+        t.find((n) => n.type === "link") ??
+        t.find((n) => n.type === "text") ??
+        t[0] ??
+        null
+      );
+    }
+    galleryTitleColumn(e, t = this.visibleColumns(), n = this.galleryCoverColumn(e, t)) {
+      if (e.titleField) {
+        let s = t.find((r) => r.id === e.titleField);
+        if (s) return s;
+      }
+      return (
+        t.find((s) => s.id !== n?.id && (s.type === "text" || s.type === "link")) ??
+        t.find((s) => s.id !== n?.id) ??
+        n
+      );
+    }
+    calendarDateColumn(e, t = this.visibleColumns()) {
+      if (e.dateField) {
+        let n = t.find((s) => s.id === e.dateField);
+        if (n && n.type === "date") return n;
+      }
+      return t.find((n) => n.type === "date") ?? null;
+    }
+    calendarTitleColumn(e, t = this.visibleColumns(), n = this.calendarDateColumn(e, t)) {
+      if (e.titleField) {
+        let s = t.find((r) => r.id === e.titleField);
+        if (s) return s;
+      }
+      return (
+        t.find((s) => s.id !== n?.id && (s.type === "text" || s.type === "link")) ??
+        t.find((s) => s.id !== n?.id) ??
+        n
+      );
+    }
+    onFieldManagerButton() {
+      if (!(!this.loadedOnce || this.loadError)) {
+        if (this.fieldManagerOpen) {
+          q();
+          return;
+        }
+        (x(),
+          k(),
+          U(),
+          (this.fieldManagerOpen = !0),
+          this.fieldManagerBtn.classList.add("is-active"),
+          new Ge({
+            anchor: this.fieldManagerBtn,
+            getColumns: () => this.doc.columns,
+            getHidden: () => this.hiddenColumns,
+            onToggleHidden: (e) => this.toggleColumnHidden(e),
+            onReorder: (e, t) => {
+              let n = et(this.doc, e, t);
+              n !== this.doc && this.commit(n);
+            },
+            onOpenColumnMenu: (e, t) => {
+              this.openColumnMenu(e, t);
+            },
+            onAddField: () => this.onAddColumn(),
+            onClose: () => {
+              ((this.fieldManagerOpen = !1), this.fieldManagerBtn?.classList.remove("is-active"));
+            },
+          }));
+      }
+    }
+    visibleColumns() {
+      return this.doc.columns.filter((e) => !this.hiddenColumns.has(e.id));
+    }
+    firstVisibleColumn() {
+      return this.doc.columns.find((e) => !this.hiddenColumns.has(e.id));
+    }
+    pruneHiddenColumns() {
+      if (this.hiddenColumns.size === 0) return;
+      let e = new Set(this.doc.columns.map((t) => t.id));
+      for (let t of Array.from(this.hiddenColumns)) e.has(t) || this.hiddenColumns.delete(t);
+    }
+    toggleColumnHidden(e) {
+      if (this.doc.columns.find((n) => n.id === e)) {
+        if (this.hiddenColumns.has(e)) this.hiddenColumns.delete(e);
+        else {
+          if (this.visibleColumns().length <= 1) {
+            new E.Notice("\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u53EF\u89C1\u5B57\u6BB5");
+            return;
+          }
+          (this.hiddenColumns.add(e),
+            this.focused?.colId === e && this.clearFocused(),
+            this.editing?.colId === e && (this.editing = null));
+        }
+        (this.persistViewState(), this.renderTable(), this.renderFooter());
+      }
+    }
+    onRowHeightButton() {
+      if (!this.loadedOnce || this.loadError) return;
+      if (this.rowHeightMenuOpen) {
+        U();
+        return;
+      }
+      (x(), k(), (this.rowHeightMenuOpen = !0), this.rowHeightBtn.classList.add("is-active"));
+      let e = `rowHeight:${++this.rowHeightSession}`,
+        t = this.currentView();
+      new Oe({
+        anchor: this.rowHeightBtn,
+        rowHeight: t.rowHeight ?? H,
+        onSelectHeight: (n) => {
+          let s = this.currentView(),
+            r = Le(n);
+          if (!Number.isFinite(r) || r === (s.rowHeight ?? H)) return;
+          this.patchCurrentView({ rowHeight: r === H ? null : r }, e);
+        },
+        onClose: () => {
+          ((this.rowHeightMenuOpen = !1), this.rowHeightBtn?.classList.remove("is-active"));
+        },
+      });
+    }
+    applyViewPreferences() {
+      let e = this.currentView().rowHeight ?? H;
+      this.contentEl.style.setProperty("--og-row-h", `${e}px`);
+    }
+    onAnnouncementButton() {
+      if (!(!this.loadedOnce || this.loadError)) {
+        if (this.announcementEditing) {
+          this.finishAnnouncementEdit();
+          return;
+        }
+        this.startAnnouncementEdit();
+      }
+    }
+    startAnnouncementEdit() {
+      if (!this.loadedOnce || this.loadError || !this.announcementEl) return;
+      ((this.editing = null),
+        x(),
+        k(),
+        this.clearFocused(),
+        (this.announcementEditing = !0),
+        this.renderAnnouncementBar(),
+        this.renderToolbarState());
+      let e = this.announcementTextarea;
+      if (e) {
+        e.focus();
+        let t = e.value.length;
+        try {
+          e.setSelectionRange(t, t);
+        } catch {}
+      }
+    }
+    finishAnnouncementEdit() {
+      if (!this.announcementEditing) return;
+      let e = this.announcementTextarea,
+        t = e ? e.value : (this.doc.announcement ?? "");
+      ((this.announcementEditing = !1),
+        (this.announcementTextarea = null),
+        (this.announcementExpanded = !1));
+      let n = Xe(this.doc, t);
+      if (n === this.doc) {
+        (this.renderAnnouncementBar(), this.renderToolbarState());
+        return;
+      }
+      this.commit(n, "announcement");
+    }
+    renderAnnouncementBar() {
+      let e = this.announcementEl;
+      if (!e) return;
+      (e.empty(), e.classList.remove("is-collapsed"));
+      let t = this.doc.announcement ?? "",
+        n = this.announcementEditing;
+      if (
+        (e.toggleClass("is-visible", n || t !== ""), e.toggleClass("is-editing", n), !n && t === "")
+      ) {
+        this.announcementTextarea = null;
+        return;
+      }
+      if ((e.appendChild(v("megaphone", "og-announce-ic")), n)) {
+        let c = e.createEl("textarea", {
+          cls: "og-announce-input",
+          attr: {
+            placeholder: "\u70B9\u51FB\u7F16\u8F91\u516C\u544A\u2026",
+            "aria-label": "\u516C\u544A\u5185\u5BB9",
+            rows: "1",
+            spellcheck: "false",
+          },
+        });
+        ((c.value = t), (this.announcementTextarea = c));
+        let d = () => {
+          ((c.style.height = "auto"), (c.style.height = `${Math.min(c.scrollHeight, 220)}px`));
+        };
+        (d(),
+          c.addEventListener("input", d),
+          c.addEventListener("keydown", (h) => {
+            h.key === "Escape" &&
+              (h.preventDefault(), h.stopPropagation(), this.finishAnnouncementEdit());
+          }),
+          c.addEventListener("blur", (h) => {
+            let p = h.relatedTarget;
+            (p && e.contains(p)) || this.finishAnnouncementEdit();
+          }));
+        let u = e.createEl("button", {
+          cls: "og-announce-btn og-announce-done",
+          type: "button",
+          attr: { "aria-label": "\u5B8C\u6210\u7F16\u8F91" },
+        });
+        (u.appendChild(v("check")),
+          u.createSpan({ text: "\u5B8C\u6210" }),
+          u.addEventListener("mousedown", (h) => h.preventDefault()),
+          u.addEventListener("click", () => this.finishAnnouncementEdit()));
+        return;
+      }
+      let s = e.createDiv({
+        cls: "og-announce-text",
+        text: t,
+        attr: { role: "button", tabindex: "0", "aria-label": "\u7F16\u8F91\u516C\u544A" },
+      });
+      (s.addEventListener("click", () => this.startAnnouncementEdit()),
+        s.addEventListener("keydown", (c) => {
+          (c.key === "Enter" || c.key === " ") &&
+            (c.preventDefault(), this.startAnnouncementEdit());
+        }));
+      let r = e.createEl("button", {
+        cls: "og-announce-btn",
+        type: "button",
+        attr: { "aria-label": "\u7F16\u8F91\u516C\u544A" },
+      });
+      (r.appendChild(v("pencil")), r.addEventListener("click", () => this.startAnnouncementEdit()));
+      let l = e.createEl("button", {
+        cls: "og-announce-btn og-announce-remove",
+        type: "button",
+        attr: { "aria-label": "\u6E05\u9664\u516C\u544A" },
+      });
+      if (
+        (l.appendChild(v("x")),
+        l.addEventListener("click", () => {
+          ((this.announcementEditing = !1),
+            (this.announcementTextarea = null),
+            (this.announcementExpanded = !1));
+          let c = Xe(this.doc, "");
+          if (c === this.doc) {
+            (this.renderAnnouncementBar(), this.renderToolbarState());
+            return;
+          }
+          (this.commit(c, "announcement"),
+            new E.Notice("\u5DF2\u6E05\u9664\u516C\u544A\uFF08\u53EF\u64A4\u9500\uFF09", 1800));
+        }),
+        this.isAnnouncementLong(s, t))
+      ) {
+        let c = this.announcementExpanded,
+          d = document.createElement("button");
+        ((d.type = "button"),
+          (d.className = "og-announce-toggle"),
+          d.setAttribute("aria-expanded", c ? "true" : "false"),
+          d.setAttribute("aria-label", c ? "\u6536\u8D77\u516C\u544A" : "\u5C55\u5F00\u516C\u544A"),
+          d.appendChild(v(c ? "chevronUp" : "chevronDown")));
+        let u = document.createElement("span");
+        ((u.textContent = c ? "\u6536\u8D77" : "\u5C55\u5F00"),
+          d.appendChild(u),
+          d.addEventListener("click", (h) => {
+            (h.stopPropagation(),
+              (this.announcementExpanded = !this.announcementExpanded),
+              this.renderAnnouncementBar(),
+              e.querySelector(".og-announce-toggle")?.focus({ preventScroll: !0 }));
+          }),
+          e.insertBefore(d, r),
+          e.classList.toggle("is-collapsed", !c));
+      } else this.announcementExpanded && (this.announcementExpanded = !1);
+    }
+    isAnnouncementLong(e, t) {
+      if (e.scrollHeight <= 0)
+        return (
+          t.split(`
+`).length > 2 || t.length > 120
+        );
+      let n = getComputedStyle(e),
+        s = parseFloat(n.lineHeight) || 20.15,
+        r = (parseFloat(n.paddingTop) || 0) + (parseFloat(n.paddingBottom) || 0),
+        l = s * 2 + r + 1;
+      return e.scrollHeight > l;
+    }
+    renderFilterBar() {}
+    toggleFilterPanel() {
+      this.filterPopEl ? this.closeFilterPanel() : this.openFilterPanel();
+    }
+    openFilterPanel() {
+      if (!this.loadedOnce || this.loadError) return;
+      if (this.filterPopEl) return;
+      (x(), k(), U(), q(), z(), this.closeGroupPanel(), this.closeSortPanel());
+      const anchor = this.filterBtn;
+      if (!anchor) return;
+      const el = document.createElement("div");
+      ((el.className = "og-popover og-filterpop"),
+        el.setAttribute("role", "dialog"),
+        el.setAttribute("aria-label", "设置筛选条件"),
+        (el.tabIndex = -1));
+      (document.body.appendChild(el), (this.filterPopEl = el), (this.filterPopCleanup = []));
+      const onDown = (ev) => {
+        const t = ev.target;
+        if (!(t instanceof Node)) return;
+        if (
+          el.contains(t) ||
+          anchor.contains(t) ||
+          (t instanceof Element && t.closest(".og-colmenu,.og-cm-submenu"))
+        )
+          return;
+        this.closeFilterPanel();
+      };
+      const onKey = (ev) => {
+        if (ev.key === "Escape") {
+          if (I) return;
+          (ev.preventDefault(), ev.stopPropagation(), this.closeFilterPanel());
+        }
+      };
+      const onResize = () => this.closeFilterPanel(),
+        onBlur = () => this.closeFilterPanel();
+      (document.addEventListener("mousedown", onDown, !0),
+        document.addEventListener("keydown", onKey, !0),
+        window.addEventListener("resize", onResize),
+        window.addEventListener("blur", onBlur));
+      this.filterPopCleanup.push(
+        () => document.removeEventListener("mousedown", onDown, !0),
+        () => document.removeEventListener("keydown", onKey, !0),
+        () => window.removeEventListener("resize", onResize),
+        () => window.removeEventListener("blur", onBlur),
+      );
+      (this.renderFilterPanel(), this.positionFilterPanel());
+      el.focus({ preventScroll: !0 });
+    }
+    closeFilterPanel() {
+      const e = this.filterPopEl;
+      if (!e) return;
+      for (const t of this.filterPopCleanup || []) t();
+      ((this.filterPopCleanup = []), (this.filterPopEl = null), e.remove(), z());
+    }
+    positionFilterPanel() {
+      const e = this.filterPopEl,
+        a = this.filterBtn;
+      if (!e || !a) return;
+      const t = a.getBoundingClientRect(),
+        n = 8,
+        s = e.offsetWidth,
+        r = e.offsetHeight;
+      let l = Math.min(t.left, window.innerWidth - s - n);
+      l = Math.max(n, l);
+      let c = t.bottom + 8;
+      (c + r > window.innerHeight - n && (c = Math.max(n, t.top - r - 8)),
+        (e.style.left = `${Math.round(l)}px`),
+        (e.style.top = `${Math.round(c)}px`));
+    }
+    renderFilterPanel() {
+      const el = this.filterPopEl;
+      if (!el) return;
+      el.empty();
+      const head = el.createDiv({ cls: "og-fp-head" });
+      head.createDiv({ cls: "og-fp-title", text: "设置筛选条件" });
+      const matchBtn = head.createEl("button", { cls: "og-fp-match", type: "button" });
+      (matchBtn.createSpan({ text: this.filterMatch === "any" ? "满足任一条件" : "满足所有条件" }),
+        matchBtn.appendChild(v("chevronDown", "og-fp-match-ic")),
+        matchBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const rc = matchBtn.getBoundingClientRect();
+          new oe({
+            x: Math.round(rc.left),
+            y: Math.round(rc.bottom + 4),
+            anchor: matchBtn,
+            entries: [
+              {
+                label: "满足所有条件",
+                checked: this.filterMatch !== "any",
+                onSelect: () => this.setFilterMatch("all"),
+              },
+              {
+                label: "满足任一条件",
+                checked: this.filterMatch === "any",
+                onSelect: () => this.setFilterMatch("any"),
+              },
+            ],
+          });
+        }));
+      const body = el.createDiv({ cls: "og-fp-body" });
+      if (this.doc.columns.length === 0) {
+        body.createDiv({ cls: "og-fp-empty", text: "先添加字段，再设置筛选条件。" });
+        return;
+      }
+      if (this.filters.length === 0) body.createDiv({ cls: "og-fp-empty", text: "还没有筛选条件" });
+      for (const filter of this.filters) body.appendChild(this.buildFilterPanelRow(filter));
+      const actions = body.createDiv({ cls: "og-fp-actions" }),
+        empty = this.filters.length === 0;
+      const addBtn = actions.createEl("button", {
+        cls: empty ? "og-gp-add" : "og-fp-add",
+        type: "button",
+      });
+      if (empty) {
+        (addBtn.appendChild(v("plus", "og-gp-add-ic")),
+          addBtn.createSpan({ text: "选择条件" }),
+          addBtn.appendChild(v("chevronDown", "og-gp-add-chevron")),
+          addBtn.addEventListener("click", () => this.openFilterFieldMenu(addBtn)));
+      } else {
+        (addBtn.appendChild(v("plus", "og-fp-add-ic")),
+          addBtn.createSpan({ text: "筛选条件" }),
+          addBtn.addEventListener("click", () => this.addFilterFromPanel()));
+        const clear = actions.createEl("button", {
+          cls: "og-fp-clear",
+          type: "button",
+          text: "清除筛选",
+        });
+        clear.addEventListener("click", () => {
+          ((this.filters = []), this.applyFilterPanelChange(!0));
+        });
+      }
+    }
+    buildFilterPanelRow(filter) {
+      const row = ct("og-fp-row"),
+        col = this.doc.columns.find((c) => c.id === filter.columnId);
+      if (!col) return row;
+      const ops = Se(col.type),
+        curOp = ops.find((o) => o.op === filter.op) ?? ops[0];
+      const fieldWrap = row.createDiv({ cls: "og-fp-control og-fp-field" });
+      (fieldWrap.appendChild(v(B(col.type), "og-fp-ic")),
+        fieldWrap.createSpan({ cls: "og-fp-label", text: col.name }),
+        fieldWrap.createSpan({ cls: "og-fp-caret" }).appendChild(v("chevronDown")));
+      fieldWrap.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const rc = fieldWrap.getBoundingClientRect();
+        new oe({
+          x: Math.round(rc.left),
+          y: Math.round(rc.bottom + 4),
+          anchor: fieldWrap,
+          entries: this.doc.columns.map((c) => ({
+            label: c.name,
+            icon: B(c.type),
+            checked: c.id === filter.columnId,
+            onSelect: () => this.changeFilterField(filter, c.id),
+          })),
+        });
+      });
+      const opWrap = row.createDiv({ cls: "og-fp-control og-fp-op" });
+      (opWrap.createSpan({ cls: "og-fp-label", text: curOp.label }),
+        opWrap.createSpan({ cls: "og-fp-caret" }).appendChild(v("chevronDown")));
+      opWrap.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const rc = opWrap.getBoundingClientRect();
+        new oe({
+          x: Math.round(rc.left),
+          y: Math.round(rc.bottom + 4),
+          anchor: opWrap,
+          entries: ops.map((o) => ({
+            label: o.label,
+            checked: o.op === curOp.op,
+            onSelect: () => this.changeFilterOp(filter, o.op),
+          })),
+        });
+      });
+      const valWrap = row.createDiv({ cls: "og-fp-val" }),
+        needs = curOp.needsValue;
+      if (needs === "none") valWrap.createSpan({ cls: "og-fp-noval", text: "—" });
+      else if (needs === "option") {
+        const cur = (col.options ?? []).find((o) => o.id === filter.value),
+          btn = valWrap.createEl("button", {
+            cls: "og-fp-control og-fp-value-btn",
+            type: "button",
+          });
+        (btn.createSpan({
+          cls: cur ? "og-fp-label" : "og-fp-label is-placeholder",
+          text: cur ? cur.name : "选择选项…",
+        }),
+          btn.createSpan({ cls: "og-fp-caret" }).appendChild(v("chevronDown")));
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const rc = btn.getBoundingClientRect(),
+            entries = (col.options ?? []).map((o) => ({
+              label: o.name,
+              icon: "circleDot",
+              checked: o.id === filter.value,
+              onSelect: () => {
+                ((filter.value = o.id), this.applyFilterPanelChange(true));
+              },
+            }));
+          (entries.length || entries.push({ label: "没有可选选项", disabled: !0 }),
+            filter.value &&
+              entries.push(
+                { separator: !0 },
+                {
+                  label: "清除选项",
+                  icon: "x",
+                  onSelect: () => {
+                    ((filter.value = ""), this.applyFilterPanelChange(true));
+                  },
+                },
+              ));
+          new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor: btn, entries });
+        });
+      } else {
+        const input = valWrap.createEl("input", {
+          cls: "og-fp-input",
+          type: needs === "number" ? "number" : needs === "date" ? "date" : "text",
+          value: filter.value ?? "",
+          attr: {
+            placeholder: needs === "number" ? "数值" : needs === "date" ? "YYYY-MM-DD" : "关键词",
+          },
+        });
+        input.addEventListener("input", () => {
+          ((filter.value = input.value), this.applyFilterPanelChange(!1));
+        });
+      }
+      const rm = row.createEl("button", {
+        cls: "og-fp-remove",
+        type: "button",
+        attr: { "aria-label": "移除此筛选条件", title: "移除" },
+      });
+      (rm.appendChild(v("minusCircle", "og-fp-remove-ic")),
+        rm.addEventListener("click", (ev) => {
+          (ev.stopPropagation(),
+            (this.filters = this.filters.filter((f) => f !== filter)),
+            this.applyFilterPanelChange(!0));
+        }));
+      return row;
+    }
+    changeFilterField(filter, colId) {
+      const col = this.doc.columns.find((c) => c.id === colId);
+      if (!col) return;
+      const idx = this.filters.indexOf(filter);
+      if (idx < 0) return;
+      const op = Se(col.type)[0];
+      ((this.filters[idx] = { columnId: colId, op: op ? op.op : "contains", value: "" }),
+        this.applyFilterPanelChange(!0));
+    }
+    changeFilterOp(filter, op) {
+      const idx = this.filters.indexOf(filter);
+      if (idx < 0) return;
+      ((this.filters[idx] = { columnId: filter.columnId, op, value: filter.value ?? "" }),
+        this.applyFilterPanelChange(!0));
+    }
+    openFilterFieldMenu(anchor) {
+      const rc = anchor.getBoundingClientRect(),
+        entries = this.doc.columns.map((c) => ({
+          label: c.name,
+          icon: B(c.type),
+          onSelect: () => {
+            const op = Se(c.type)[0];
+            (this.filters.push({ columnId: c.id, op: op ? op.op : "contains", value: "" }),
+              this.applyFilterPanelChange(!0));
+          },
+        }));
+      entries.length || entries.push({ label: "没有可用字段", icon: "type", disabled: !0 });
+      new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
+    }
+    addDefaultFilter() {
+      if (this.doc.columns.length === 0) return null;
+      const used = new Set(this.filters.map((f) => f.columnId)),
+        col = this.doc.columns.find((c) => !used.has(c.id)) ?? this.doc.columns[0],
+        op = Se(col.type)[0];
+      const filter = { columnId: col.id, op: op ? op.op : "contains", value: "" };
+      return (this.filters.push(filter), filter);
+    }
+    addFilterFromPanel() {
+      if (this.doc.columns.length === 0) {
+        new E.Notice("先添加字段，再筛选");
+        return;
+      }
+      (this.addDefaultFilter(), this.applyFilterPanelChange(!0));
+    }
+    setFilterMatch(e) {
+      const t = e === "any" ? "any" : "all";
+      t !== this.filterMatch &&
+        ((this.filterMatch = t),
+        this.persistViewState(),
+        this.renderFilterPanel(),
+        this.renderTable(),
+        this.renderFooter());
+    }
+    applyFilterPanelChange(rebuildPanel) {
+      (this.persistViewState(),
+        rebuildPanel && this.renderFilterPanel(),
+        this.renderFilterBar(),
+        this.renderToolbarState(),
+        this.renderTable(),
+        this.renderFooter());
+    }
+    toggleGroupPanel() {
+      this.groupPopEl ? this.closeGroupPanel() : this.openGroupPanel();
+    }
+    openGroupPanel() {
+      if (!this.loadedOnce || this.loadError) return;
+      if (this.groupPopEl) return;
+      const view = this.currentView();
+      if (view.type === "gallery") {
+        new E.Notice("画册视图不需要分组");
+        return;
+      }
+      (x(), k(), U(), q(), z(), this.closeFilterPanel(), this.closeSortPanel());
+      const anchor = this.groupBtn;
+      if (!anchor) return;
+      const el = document.createElement("div");
+      ((el.className = "og-popover og-grouppop"),
+        el.setAttribute("role", "dialog"),
+        el.setAttribute("aria-label", "设置分组条件"),
+        (el.tabIndex = -1));
+      (document.body.appendChild(el), (this.groupPopEl = el), (this.groupPopCleanup = []));
+      const onDown = (ev) => {
+        const t = ev.target;
+        if (!(t instanceof Node)) return;
+        if (
+          el.contains(t) ||
+          anchor.contains(t) ||
+          (t instanceof Element && t.closest(".og-colmenu,.og-cm-submenu"))
+        )
+          return;
+        this.closeGroupPanel();
+      };
+      const onKey = (ev) => {
+        if (ev.key === "Escape") {
+          if (I || this.filterPopEl) return;
+          (ev.preventDefault(), ev.stopPropagation(), this.closeGroupPanel());
+        }
+      };
+      const onResize = () => this.closeGroupPanel(),
+        onBlur = () => this.closeGroupPanel();
+      (document.addEventListener("mousedown", onDown, !0),
+        document.addEventListener("keydown", onKey, !0),
+        window.addEventListener("resize", onResize),
+        window.addEventListener("blur", onBlur));
+      this.groupPopCleanup.push(
+        () => document.removeEventListener("mousedown", onDown, !0),
+        () => document.removeEventListener("keydown", onKey, !0),
+        () => window.removeEventListener("resize", onResize),
+        () => window.removeEventListener("blur", onBlur),
+      );
+      (this.renderGroupPanel(), this.positionGroupPanel());
+      el.focus({ preventScroll: !0 });
+    }
+    closeGroupPanel() {
+      const e = this.groupPopEl;
+      if (!e) return;
+      for (const t of this.groupPopCleanup || []) t();
+      ((this.groupPopCleanup = []), (this.groupPopEl = null), e.remove(), z());
+    }
+    positionGroupPanel() {
+      const e = this.groupPopEl,
+        a = this.groupBtn;
+      if (!e || !a) return;
+      const t = a.getBoundingClientRect(),
+        n = 8,
+        s = e.offsetWidth,
+        r = e.offsetHeight;
+      let l = Math.min(t.left, window.innerWidth - s - n);
+      l = Math.max(n, l);
+      let c = t.bottom + 8;
+      (c + r > window.innerHeight - n && (c = Math.max(n, t.top - r - 8)),
+        (e.style.left = `${Math.round(l)}px`),
+        (e.style.top = `${Math.round(c)}px`));
+    }
+    effectiveGroupField() {
+      const view = this.currentView();
+      if (view.type === "kanban" && !this.groupBy) return this.kanbanGroupColumn(view)?.id ?? null;
+      return this.groupBy || null;
+    }
+    renderGroupPanel() {
+      const el = this.groupPopEl;
+      if (!el) return;
+      el.empty();
+      const head = el.createDiv({ cls: "og-gp-head" });
+      head.createDiv({ cls: "og-gp-title", text: "设置分组条件" });
+      const body = el.createDiv({ cls: "og-gp-body" });
+      if (this.doc.columns.length === 0) {
+        body.createDiv({ cls: "og-gp-empty", text: "先添加字段，再设置分组条件。" });
+        return;
+      }
+      const view = this.currentView(),
+        colId = this.effectiveGroupField(),
+        col = this.doc.columns.find((c) => c.id === colId);
+      if (!col) {
+        body.createDiv({ cls: "og-gp-empty", text: "还没有分组条件" });
+        const add = body.createEl("button", { cls: "og-gp-add", type: "button" });
+        (add.appendChild(v("plus", "og-gp-add-ic")),
+          add.createSpan({ text: "选择条件" }),
+          add.appendChild(v("chevronDown", "og-gp-add-chevron")));
+        add.addEventListener("click", () => this.openGroupFieldMenu(add));
+        return;
+      }
+      const row = body.createDiv({ cls: "og-gp-row" });
+      const field = row.createEl("button", { cls: "og-gp-field", type: "button" });
+      (field.appendChild(v(B(col.type), "og-gp-ic")),
+        field.createSpan({ cls: "og-gp-label", text: col.name }),
+        field.createSpan({ cls: "og-gp-caret" }).appendChild(v("chevronDown")));
+      field.addEventListener("click", () => this.openGroupFieldMenu(field));
+      const sortWrap = row.createDiv({ cls: "og-gp-sort" });
+      const asc = sortWrap.createEl("button", {
+        cls: "og-gp-sortbtn" + (this.groupSort !== "desc" ? " is-active" : ""),
+        type: "button",
+        text: "A → Z",
+        attr: { "aria-pressed": this.groupSort !== "desc" ? "true" : "false" },
+      });
+      const desc = sortWrap.createEl("button", {
+        cls: "og-gp-sortbtn" + (this.groupSort === "desc" ? " is-active" : ""),
+        type: "button",
+        text: "Z → A",
+        attr: { "aria-pressed": this.groupSort === "desc" ? "true" : "false" },
+      });
+      asc.addEventListener("click", () => {
+        this.groupSort !== "desc" &&
+          ((this.groupSort = "asc"),
+          this.persistViewState(),
+          this.renderGroupPanel(),
+          this.renderTable(),
+          this.renderFooter());
+      });
+      desc.addEventListener("click", () => {
+        this.groupSort !== "desc" &&
+          ((this.groupSort = "desc"),
+          this.persistViewState(),
+          this.renderGroupPanel(),
+          this.renderTable(),
+          this.renderFooter());
+      });
+      if (view.type === "table") {
+        const rm = row.createEl("button", {
+          cls: "og-gp-remove",
+          type: "button",
+          attr: { "aria-label": "取消分组", title: "取消分组" },
+        });
+        (rm.appendChild(v("x", "og-gp-remove-ic")),
+          rm.addEventListener("click", () => {
+            (this.setGroupBy(null), this.renderGroupPanel());
+          }));
+      }
+    }
+    openGroupFieldMenu(anchor) {
+      const rc = anchor.getBoundingClientRect(),
+        current = this.effectiveGroupField();
+      const entries = this.doc.columns.map((c) => ({
+        label: c.name,
+        icon: B(c.type),
+        checked: c.id === current,
+        onSelect: () => {
+          (this.setGroupBy(c.id), this.renderGroupPanel());
+        },
+      }));
+      entries.length || entries.push({ label: "没有可用字段", icon: "type", disabled: !0 });
+      new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
+    }
+    toggleSortPanel() {
+      this.sortPopEl ? this.closeSortPanel() : this.openSortPanel();
+    }
+    openSortPanel() {
+      if (!this.loadedOnce || this.loadError) return;
+      if (this.sortPopEl) return;
+      (x(), k(), U(), q(), z(), this.closeFilterPanel(), this.closeGroupPanel());
+      const anchor = this.sortBtn;
+      if (!anchor) return;
+      const el = document.createElement("div");
+      ((el.className = "og-popover og-sortpop"),
+        el.setAttribute("role", "dialog"),
+        el.setAttribute("aria-label", "设置排序条件"),
+        (el.tabIndex = -1));
+      (document.body.appendChild(el), (this.sortPopEl = el), (this.sortPopCleanup = []));
+      const onDown = (ev) => {
+        const t = ev.target;
+        if (!(t instanceof Node)) return;
+        if (
+          el.contains(t) ||
+          anchor.contains(t) ||
+          (t instanceof Element && t.closest(".og-colmenu,.og-cm-submenu"))
+        )
+          return;
+        this.closeSortPanel();
+      };
+      const onKey = (ev) => {
+        if (ev.key === "Escape") {
+          if (I || this.filterPopEl || this.groupPopEl) return;
+          (ev.preventDefault(), ev.stopPropagation(), this.closeSortPanel());
+        }
+      };
+      const onResize = () => this.closeSortPanel(),
+        onBlur = () => this.closeSortPanel();
+      (document.addEventListener("mousedown", onDown, !0),
+        document.addEventListener("keydown", onKey, !0),
+        window.addEventListener("resize", onResize),
+        window.addEventListener("blur", onBlur));
+      this.sortPopCleanup.push(
+        () => document.removeEventListener("mousedown", onDown, !0),
+        () => document.removeEventListener("keydown", onKey, !0),
+        () => window.removeEventListener("resize", onResize),
+        () => window.removeEventListener("blur", onBlur),
+      );
+      (this.renderSortPanel(), this.positionSortPanel());
+      el.focus({ preventScroll: !0 });
+    }
+    closeSortPanel() {
+      const e = this.sortPopEl;
+      if (!e) return;
+      for (const t of this.sortPopCleanup || []) t();
+      ((this.sortPopCleanup = []), (this.sortPopEl = null), e.remove(), z());
+    }
+    positionSortPanel() {
+      const e = this.sortPopEl,
+        a = this.sortBtn;
+      if (!e || !a) return;
+      const t = a.getBoundingClientRect(),
+        n = 8,
+        s = e.offsetWidth,
+        r = e.offsetHeight;
+      let l = Math.min(t.left, window.innerWidth - s - n);
+      l = Math.max(n, l);
+      let c = t.bottom + 8;
+      (c + r > window.innerHeight - n && (c = Math.max(n, t.top - r - 8)),
+        (e.style.left = `${Math.round(l)}px`),
+        (e.style.top = `${Math.round(c)}px`));
+    }
+    applySortChange(e) {
+      (this.persistViewState(),
+        e && this.renderSortPanel(),
+        this.renderTable(),
+        this.renderFooter(),
+        this.renderToolbarState());
+    }
+    renderSortPanel() {
+      const el = this.sortPopEl;
+      if (!el) return;
+      el.empty();
+      const head = el.createDiv({ cls: "og-gp-head" });
+      head.createDiv({ cls: "og-gp-title", text: "设置排序条件" });
+      const body = el.createDiv({ cls: "og-gp-body" });
+      if (this.doc.columns.length === 0) {
+        body.createDiv({ cls: "og-gp-empty", text: "先添加字段，再设置排序条件。" });
+        return;
+      }
+      const col = this.sort ? this.doc.columns.find((c) => c.id === this.sort.columnId) : null;
+      if (!col) {
+        body.createDiv({ cls: "og-gp-empty", text: "还没有排序条件" });
+        const add = body.createEl("button", { cls: "og-gp-add", type: "button" });
+        (add.appendChild(v("plus", "og-gp-add-ic")),
+          add.createSpan({ text: "选择条件" }),
+          add.appendChild(v("chevronDown", "og-gp-add-chevron")));
+        add.addEventListener("click", () => this.openSortFieldMenu(add));
+        return;
+      }
+      const row = body.createDiv({ cls: "og-gp-row" });
+      const field = row.createEl("button", { cls: "og-gp-field", type: "button" });
+      (field.appendChild(v(B(col.type), "og-gp-ic")),
+        field.createSpan({ cls: "og-gp-label", text: col.name }),
+        field.createSpan({ cls: "og-gp-caret" }).appendChild(v("chevronDown")));
+      field.addEventListener("click", () => this.openSortFieldMenu(field));
+      const dir = this.sort.dir === "desc" ? "desc" : "asc",
+        sortWrap = row.createDiv({ cls: "og-gp-sort" });
+      const asc = sortWrap.createEl("button", {
+        cls: "og-gp-sortbtn" + (dir === "asc" ? " is-active" : ""),
+        type: "button",
+        text: "升序",
+        attr: { "aria-pressed": dir === "asc" ? "true" : "false" },
+      });
+      const desc = sortWrap.createEl("button", {
+        cls: "og-gp-sortbtn" + (dir === "desc" ? " is-active" : ""),
+        type: "button",
+        text: "降序",
+        attr: { "aria-pressed": dir === "desc" ? "true" : "false" },
+      });
+      asc.addEventListener("click", () => {
+        dir !== "asc" && ((this.sort = { columnId: col.id, dir: "asc" }), this.applySortChange(!0));
+      });
+      desc.addEventListener("click", () => {
+        dir !== "desc" &&
+          ((this.sort = { columnId: col.id, dir: "desc" }), this.applySortChange(!0));
+      });
+      const rm = row.createEl("button", {
+        cls: "og-gp-remove",
+        type: "button",
+        attr: { "aria-label": "清除排序", title: "清除排序" },
+      });
+      (rm.appendChild(v("x", "og-gp-remove-ic")),
+        rm.addEventListener("click", () => {
+          ((this.sort = null), this.applySortChange(!0));
+        }));
+    }
+    openSortFieldMenu(anchor) {
+      const rc = anchor.getBoundingClientRect(),
+        current = this.sort?.columnId;
+      const entries = this.doc.columns.map((c) => ({
+        label: c.name,
+        icon: B(c.type),
+        checked: c.id === current,
+        onSelect: () => {
+          ((this.sort = { columnId: c.id, dir: this.sort?.dir ?? "asc" }),
+            this.applySortChange(!0));
+        },
+      }));
+      entries.length || entries.push({ label: "没有可用字段", icon: "type", disabled: !0 });
+      new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
+    }
+    currentQueryState() {
+      return {
+        query: this.query,
+        filters: this.filters,
+        sort: this.sort,
+        filterMatch: this.filterMatch,
+      };
+    }
+    renderFooter() {
+      if (!this.footerEl) return;
+      let e = this.doc.rows.length,
+        t = this.currentView(),
+        n = t.type === "table" ? this.computeGroups() : null,
+        s = _(this.doc, this.currentQueryState()).length,
+        r = n ? this.displayedOrder().length : s,
+        a = [
+          s !== e || r !== s || this.query.trim() !== "" || this.filters.length > 0
+            ? `\u5171 ${e} \u884C \xB7 \u663E\u793A ${r} \u884C`
+            : `\u5171 ${e} \u884C`,
+        ];
+      if (n) a.push(`${n.groups.length} \u4E2A\u5206\u7EC4`);
+      else if (t.type === "kanban") {
+        let d = this.kanbanGroupColumn(t);
+        d && a.push(`\u770B\u677F\u5206\u7EC4 \xB7 ${d.name}`);
+      } else if (t.type === "calendar") {
+        let d = this.calendarDateColumn(t);
+        d && a.push(`\u65E5\u5386\u5B57\u6BB5 \xB7 ${d.name}`);
+      }
+      let c = this.doc.columns.length;
+      (a.push(`${c} \u4E2A\u5B57\u6BB5`),
+        (this.dirty || this.saveTimer) && a.push("\u4FDD\u5B58\u4E2D\u2026"),
+        this.statusEl?.setText(a.join(" \xB7 ")));
+    }
+    collapseKey(e, t) {
+      return `${e}|${t}`;
+    }
+    computeGroups() {
+      if (!this.groupBy) return null;
+      let e = this.doc.columns.find((n) => n.id === this.groupBy);
+      if (!e) return ((this.groupBy = null), null);
+      let t = _(this.doc, this.currentQueryState()),
+        s = Ae(this.doc, t, e.id);
+      if (this.groupSort === "desc") {
+        s = s
+          .filter((a) => a.key !== R)
+          .reverse()
+          .concat(s.filter((a) => a.key === R));
+      }
+      return { col: e, groups: s };
+    }
+    displayedOrder() {
+      let e = this.computeGroups();
+      if (!e) return _(this.doc, this.currentQueryState());
+      let t = [];
+      for (let n of e.groups)
+        this.collapsedGroups.has(this.collapseKey(e.col.id, n.key)) || t.push(...n.rows);
+      return t;
+    }
+    toggleGroupCollapsed(e, t) {
+      let n = this.collapseKey(e, t);
+      (this.collapsedGroups.has(n) ? this.collapsedGroups.delete(n) : this.collapsedGroups.add(n),
+        this.renderTable(),
+        this.renderFooter());
+    }
+    setGroupBy(e) {
+      ((this.groupBy = e),
+        this.persistViewState(),
+        (this.editing = null),
+        x(),
+        this.renderToolbarState(),
+        this.renderFilterBar(),
+        this.renderTable(),
+        this.renderFooter());
+    }
+    expandGroupForRow(e, t) {
+      if (!this.groupBy) return;
+      let n = e.columns.find((r) => r.id === this.groupBy);
+      if (!n) return;
+      let s = _(e, this.currentQueryState());
+      for (let r of Ae(e, s, n.id))
+        if (r.rows.some((l) => l.id === t)) {
+          this.collapsedGroups.delete(this.collapseKey(n.id, r.key));
+          break;
+        }
+    }
+    updateHeaderCheckbox() {
+      let e = this.checkAllEl,
+        t = this.displayedRowIds.length,
+        n = this.displayedRowIds.reduce((r, l) => r + (this.selectedRows.has(l) ? 1 : 0), 0);
+      e &&
+        ((e.disabled = t === 0),
+        (e.checked = t > 0 && n === t),
+        (e.indeterminate = n > 0 && n < t));
+      let sc = this.selCheckEl;
+      sc &&
+        ((sc.disabled = t === 0),
+        (sc.checked = t > 0 && n === t),
+        (sc.indeterminate = n > 0 && n < t));
+      let s = this.cornerEl;
+      s && (s.classList.toggle("has-rows", t > 0), s.classList.toggle("has-selection", n > 0));
+    }
+    applySelectionToDom() {
+      let e = this.gridWrapEl;
+      e &&
+        e.querySelectorAll("tr.og-row").forEach((t) => {
+          let n = t,
+            s = n.dataset.rowId ?? "",
+            r = this.selectedRows.has(s);
+          n.classList.toggle("is-selected", r);
+          let l = n.querySelector("input.og-row-check");
+          l && (l.checked = r);
+        });
+    }
+    setRowSelected(e, t, n = !1) {
+      let s = this.displayedRowIds,
+        r = s.indexOf(e),
+        l = this.lastCheckedRowId ? s.indexOf(this.lastCheckedRowId) : -1;
+      if (n && r >= 0 && l >= 0 && l !== r) {
+        let [a, c] = l < r ? [l, r] : [r, l];
+        for (let d = a; d <= c; d++)
+          t ? this.selectedRows.add(s[d]) : this.selectedRows.delete(s[d]);
+      } else
+        (t ? this.selectedRows.add(e) : this.selectedRows.delete(e), (this.lastCheckedRowId = e));
+      (this.applySelectionToDom(), this.updateHeaderCheckbox(), this.renderSelectionBar());
+    }
+    toggleSelectAll(e) {
+      for (let t of this.displayedRowIds)
+        e ? this.selectedRows.add(t) : this.selectedRows.delete(t);
+      ((this.lastCheckedRowId = null),
+        this.applySelectionToDom(),
+        this.updateHeaderCheckbox(),
+        this.renderSelectionBar());
+    }
+    clearSelection() {
+      this.selectedRows.size !== 0 &&
+        (this.selectedRows.clear(),
+        (this.lastCheckedRowId = null),
+        this.applySelectionToDom(),
+        this.updateHeaderCheckbox(),
+        this.renderSelectionBar());
+    }
+    renderSelectionBar() {
+      let e = this.selHeaderEl;
+      if (!e) return;
+      let t = this.selectedRows.size;
+      (e.empty(), e.toggleClass("is-visible", t > 0), (this.selCheckEl = null));
+      if (t === 0) return;
+      let total = this.displayedRowIds.length,
+        sel = this.displayedRowIds.reduce((r, l) => r + (this.selectedRows.has(l) ? 1 : 0), 0);
+      let ck = document.createElement("input");
+      ((ck.type = "checkbox"),
+        (ck.className = "og-checkbox og-sel-check"),
+        (ck.disabled = total === 0),
+        (ck.checked = total > 0 && sel === total),
+        (ck.indeterminate = sel > 0 && sel < total),
+        ck.setAttribute("aria-label", "全选或取消全选已显示行"));
+      (ck.addEventListener("change", () => this.toggleSelectAll(ck.checked)),
+        (this.selCheckEl = ck),
+        e.appendChild(ck));
+      (e.appendChild(v("listChecks", "og-selbar-ic")),
+        e.createSpan({ cls: "og-sel-count", text: `已选 ${t} 行` }),
+        e.createSpan({ cls: "og-selbar-tip", text: "按住 Shift 可连选一段" }),
+        e.createDiv({ cls: "og-selbar-spacer" }));
+      let n = e.createEl("button", {
+        cls: "og-selbar-btn is-danger",
+        type: "button",
+        attr: { "aria-label": "删除所选行" },
+      });
+      (n.appendChild(v("trash")),
+        n.createSpan({ text: "删除所选" }),
+        n.addEventListener("click", () => this.deleteSelectedRows()));
+      let s = e.createEl("button", {
+        cls: "og-selbar-btn",
+        type: "button",
+        attr: { "aria-label": "清空选择" },
+      });
+      (s.appendChild(v("x")),
+        s.createSpan({ text: "清空选择" }),
+        s.addEventListener("click", () => this.clearSelection()));
+    }
+    deleteSelectedRows() {
+      let e = Array.from(this.selectedRows);
+      e.length !== 0 &&
+        (x(),
+        (this.editing = null),
+        this.selectedRows.clear(),
+        this.commit(Dt(this.doc, e)),
+        new E.Notice(`\u5DF2\u5220\u9664 ${e.length} \u884C\uFF08\u53EF\u64A4\u9500\uFF09`, 2e3));
+    }
+    renderTable() {
+      let e = this.gridWrapEl;
+      if (!e) return;
+      let n = e.scrollTop,
+        s = e.scrollLeft;
+      we && we.renderList();
+      (this.expandedRowId &&
+        !this.doc.rows.some((t) => t.id === this.expandedRowId) &&
+        this.closeRowDrawer(!0),
+        this.applyViewPreferences(),
+        this.pruneHiddenColumns());
+      let t = this.currentView();
+      if (
+        (e.classList.toggle("is-kanban-view", t.type === "kanban"),
+        e.classList.toggle("is-gallery-view", t.type === "gallery"),
+        e.classList.toggle("is-calendar-view", t.type === "calendar"),
+        t.type !== "table")
+      ) {
+        (this.endColumnDrag(),
+          this.endRowDrag(),
+          x(),
+          k(),
+          (this.colGroupEl = null),
+          (this.checkAllEl = null),
+          (this.selHeaderEl = null),
+          (this.selCheckEl = null),
+          (this.cornerEl = null),
+          (this.displayedRowIds = []),
+          this.selectedRows.clear(),
+          (this.lastCheckedRowId = null),
+          (this.editing = null),
+          (this.focused = null),
+          this.renderSelectionBar(),
+          t.type === "kanban"
+            ? this.renderKanbanView(e, t)
+            : t.type === "calendar"
+              ? this.renderCalendarView(e, t)
+              : this.renderGalleryView(e, t));
+        ((e.scrollTop = n), (e.scrollLeft = s));
+        return;
+      }
+      e.empty();
+      let r = this.visibleColumns(),
+        l = this.computeGroups(),
+        a = l ? l.groups.flatMap((y) => y.rows) : _(this.doc, this.currentQueryState()),
+        c = l
+          ? l.groups
+              .filter((y) => !this.collapsedGroups.has(this.collapseKey(l.col.id, y.key)))
+              .flatMap((y) => y.rows)
+          : a,
+        d = new Set(c.map((y) => y.id));
+      (this.selectedRows.forEach((y) => {
+        d.has(y) || this.selectedRows.delete(y);
+      }),
+        this.lastCheckedRowId && !d.has(this.lastCheckedRowId) && (this.lastCheckedRowId = null),
+        (this.displayedRowIds = c.map((y) => y.id)));
+      let u = document.createElement("table");
+      u.className = "og-table";
+      let h = ot + lt + r.reduce((y, L) => y + L.width, 0);
+      ((u.style.width = `${h}px`), r.length === 0 && (u.style.minWidth = "100%"));
+      let p = document.createElement("colgroup");
+      p.appendChild(at(ot));
+      for (let y of r) p.appendChild(at(y.width));
+      (p.appendChild(at(lt)), u.appendChild(p), (this.colGroupEl = p));
+      let m = document.createElement("thead"),
+        g = document.createElement("tr"),
+        f = document.createElement("th");
+      ((f.className = "og-th og-th-index"), (f.textContent = ""));
+      let b = document.createElement("button");
+      ((b.className = "og-icon-btn og-th-add"),
+        (b.type = "button"),
+        b.appendChild(v("plus")),
+        b.setAttribute("aria-label", "\u6DFB\u52A0\u884C"),
+        b.addEventListener("click", () => this.onAddRow()),
+        f.appendChild(b));
+      let C = document.createElement("input");
+      ((C.type = "checkbox"),
+        (C.className = "og-checkbox og-check-all"),
+        C.setAttribute("aria-label", "\u5168\u9009\u884C"),
+        C.addEventListener("click", (y) => y.stopPropagation()),
+        C.addEventListener("change", () => this.toggleSelectAll(C.checked)),
+        f.appendChild(C),
+        (this.checkAllEl = C),
+        (this.cornerEl = f),
+        g.appendChild(f));
+      for (let y of r) g.appendChild(this.buildHeaderCell(y));
+      let T = document.createElement("th");
+      T.className = "og-th og-th-actions";
+      let w = document.createElement("button");
+      ((w.className = "og-icon-btn og-th-add og-th-add-col"),
+        (w.type = "button"),
+        w.appendChild(v("plus")),
+        w.setAttribute("aria-label", "\u6DFB\u52A0\u5B57\u6BB5"),
+        w.addEventListener("click", () => this.onAddColumn()),
+        T.appendChild(w),
+        g.appendChild(T),
+        m.appendChild(g),
+        u.appendChild(m));
+      let G = document.createElement("tbody");
+      if (a.length === 0) {
+        let y = document.createElement("tr"),
+          L = document.createElement("td");
+        ((L.colSpan = r.length + 2), (L.className = "og-empty-cell"));
+        let le = document.createElement("div");
+        le.className = "og-empty-box";
+        let We = document.createElement("div");
+        ((We.className = "og-empty-art"),
+          We.appendChild(
+            v(r.length === 0 ? "table" : this.doc.rows.length === 0 ? "inbox" : "search"),
+          ),
+          le.appendChild(We));
+        let ae = document.createElement("div");
+        ae.className = "og-empty-title";
+        let ce = document.createElement("div");
+        ((ce.className = "og-empty-sub"),
+          r.length === 0
+            ? ((ae.textContent = "\u8FD8\u6CA1\u6709\u5B57\u6BB5"),
+              (ce.textContent =
+                "\u70B9\u53F3\u4E0A\u89D2\u7684 + \u6DFB\u52A0\u7B2C\u4E00\u4E2A\u5B57\u6BB5\uFF1A\u6587\u672C\u3001\u6570\u5B57\u3001\u65E5\u671F\u3001\u5355\u9009\u3001\u591A\u9009\u90FD\u53EF\u4EE5\u3002"))
+            : this.doc.rows.length === 0
+              ? ((ae.textContent = "\u8868\u683C\u8FD8\u662F\u7A7A\u7684"),
+                (ce.textContent =
+                  "\u70B9\u5DE6\u4E0A\u89D2\u7684 + \u6216\u5DE5\u5177\u680F\u300C\u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u8BB0\u5F55\u7B2C\u4E00\u6761\u3002"))
+              : ((ae.textContent = "\u6CA1\u6709\u5339\u914D\u7684\u884C"),
+                (ce.textContent =
+                  "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u7A7A\u641C\u7D22\u548C\u7B5B\u9009\u6761\u4EF6\u3002")),
+          le.appendChild(ae),
+          le.appendChild(ce),
+          L.appendChild(le),
+          y.appendChild(L),
+          G.appendChild(y));
+      }
+      let X = 0;
+      if (l) {
+        for (const grp of l.groups) {
+          if (
+            (G.appendChild(this.buildGroupHeaderRow(l.col, grp, r)),
+            !this.collapsedGroups.has(this.collapseKey(l.col.id, grp.key)))
+          ) {
+            for (const rowItem of grp.rows)
+              ((X += 1), G.appendChild(this.buildDataRow(rowItem, X, r)));
+            G.appendChild(this.buildGroupAddRow(l.col, grp, r));
+          }
+        }
+      } else for (let y of a) ((X += 1), G.appendChild(this.buildDataRow(y, X, r)));
+      let Y = document.createElement("tr");
+      Y.className = "og-add-row";
+      let Ce = document.createElement("td");
+      ((Ce.className = "og-add-cell"), (Ce.colSpan = r.length + 2));
+      let J = document.createElement("button");
+      ((J.type = "button"),
+        (J.className = "og-add-row-btn"),
+        J.appendChild(v("plus", "og-add-row-ic")));
+      let ut = document.createElement("span");
+      if (
+        ((ut.textContent =
+          r.length === 0
+            ? "\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C"
+            : "\u6DFB\u52A0\u884C"),
+        J.appendChild(ut),
+        J.addEventListener("click", () => this.onAddRow()),
+        Ce.appendChild(J),
+        Y.appendChild(Ce),
+        l && l.groups.length > 0 ? u.appendChild(G) : (G.appendChild(Y), u.appendChild(G)),
+        (this.selHeaderEl = document.createElement("div")),
+        (this.selHeaderEl.className = "og-sel-header"),
+        e.appendChild(this.selHeaderEl),
+        e.appendChild(u),
+        (e.scrollTop = n),
+        (e.scrollLeft = s),
+        this.updateHeaderCheckbox(),
+        this.renderSelectionBar(),
+        this.editing)
+      ) {
+        let y = `input.og-cell-input[data-row-id="${F(this.editing.rowId)}"][data-col-id="${F(this.editing.colId)}"]`,
+          L = e.querySelector(y);
+        L ? (L.focus(), L.dataset.selectOnFocus === "1" && L.select()) : (this.editing = null);
+      }
+    }
+    renderViewEmpty(e, t, n, s, r) {
+      e.empty();
+      let l = e.createDiv({ cls: "og-view-empty" });
+      (l.createDiv({ cls: "og-view-empty-art" }).appendChild(v(t)),
+        l.createDiv({ cls: "og-view-empty-title", text: n }),
+        l.createDiv({ cls: "og-view-empty-sub", text: s }),
+        r &&
+          l
+            .createEl("button", { cls: "og-btn", type: "button", text: r.label })
+            .addEventListener("click", (d) => r.onClick(d)));
+    }
+    renderCalendarView(container, view) {
+      container.empty();
+      const cols = this.visibleColumns();
+      if (cols.length === 0) {
+        this.renderViewEmpty(
+          container,
+          "calendar",
+          "还没有字段",
+          "先在「字段管理」里添加字段，日历就能按日期字段铺排记录。",
+          { label: "添加字段", onClick: () => this.onAddColumn() },
+        );
+        return;
+      }
+      const dateCol = this.calendarDateColumn(view, cols);
+      if (!dateCol) {
+        this.renderViewEmpty(
+          container,
+          "calendar",
+          "日历视图需要日期字段",
+          "添加一个「日期」字段，或在视图菜单的「日期字段」里选择。",
+          { label: "添加字段", onClick: () => this.onAddColumn() },
+        );
+        return;
+      }
+      const titleCol = this.calendarTitleColumn(view, cols, dateCol);
+      const rows = _(this.doc, this.currentQueryState());
+      if (rows.length === 0) {
+        if (this.doc.rows.length === 0)
+          this.renderViewEmpty(
+            container,
+            "calendar",
+            "还没有记录",
+            "点工具栏「添加行」开始记录第一条。",
+            { label: "添加行", onClick: () => this.onAddRow() },
+          );
+        else
+          this.renderViewEmpty(
+            container,
+            "search",
+            "没有匹配的记录",
+            "换个关键词，或清空搜索和筛选条件。",
+          );
+        return;
+      }
+      if (!this.calendarCursor) {
+        const now = He();
+        this.calendarCursor = { y: now.y, m: now.m };
+      }
+      const curY = this.calendarCursor.y,
+        curM = this.calendarCursor.m;
+      const today = He(),
+        todayIso = re(today.y, today.m, today.d);
+      const byDate = new Map();
+      let undated = 0;
+      for (const row of rows) {
+        const raw = row.cells[dateCol.id];
+        const parsed = typeof raw === "string" ? it(raw.trim().slice(0, 10)) : null;
+        if (!parsed) {
+          undated += 1;
+          continue;
+        }
+        const key = re(parsed.y, parsed.m, parsed.d);
+        if (!byDate.has(key)) byDate.set(key, []);
+        byDate.get(key).push(row);
+      }
+      const root = container.createDiv({ cls: "og-calendar" });
+      const head = root.createDiv({ cls: "og-cal-head" });
+      head.createDiv({ cls: "og-cal-title", text: `${curY}年${curM}月` });
+      const nav = head.createDiv({ cls: "og-cal-nav" });
+      const makeNav = (label, icon, delta) => {
+        const btn = nav.createEl("button", {
+          cls: "og-cal-navbtn",
+          type: "button",
+          attr: { "aria-label": label, title: label },
+        });
+        btn.appendChild(v(icon));
+        btn.addEventListener("click", () => {
+          const next = ge(this.calendarCursor.y, this.calendarCursor.m, delta);
+          this.calendarCursor = { y: next.y, m: next.m };
+          (this.renderTable(), this.renderFooter());
+        });
+      };
+      makeNav("上个月", "chevronLeft", -1);
+      const todayBtn = nav.createEl("button", {
+        cls: "og-cal-today",
+        type: "button",
+        text: "今天",
+      });
+      todayBtn.addEventListener("click", () => {
+        const now = He();
+        this.calendarCursor = { y: now.y, m: now.m };
+        (this.renderTable(), this.renderFooter());
+      });
+      makeNav("下个月", "chevronRight", 1);
+      const week = root.createDiv({ cls: "og-cal-week" });
+      for (const label of Vt()) week.createEl("span", { cls: "og-cal-weekday", text: label });
+      const grid = root.createDiv({ cls: "og-cal-grid" });
+      for (const day of It(curY, curM)) {
+        const cell = grid.createDiv({ cls: "og-cal-cell" });
+        if (!day.inMonth) cell.classList.add("is-out");
+        if (day.iso === todayIso) cell.classList.add("is-today");
+        const dayHead = cell.createDiv({ cls: "og-cal-day" });
+        const num = dayHead.createEl("span", { cls: "og-cal-daynum", text: String(day.day) });
+        if (day.iso === todayIso) num.classList.add("is-today");
+        const addBtn = dayHead.createEl("button", {
+          cls: "og-cal-add",
+          type: "button",
+          attr: { "aria-label": `在 ${day.iso} 添加一行`, title: "在这一天添加一行" },
+        });
+        addBtn.appendChild(v("plus"));
+        addBtn.addEventListener("click", (ev) => {
+          (ev.stopPropagation(), this.addRowWithDate(dateCol.id, day.iso));
+        });
+        const items = cell.createDiv({ cls: "og-cal-items" });
+        const dayRows = byDate.get(day.iso) || [];
+        for (const row of dayRows) {
+          const chip = items.createDiv({ cls: "og-cal-chip" });
+          chip.dataset.rowId = row.id;
+          const title = titleCol ? W(titleCol, row.cells[titleCol.id]).trim() : "";
+          chip.createSpan({ cls: "og-cal-chip-dot" });
+          chip.createSpan({ cls: "og-cal-chip-text", text: title || "未命名" });
+          chip.setAttribute("title", title || "未命名");
+          chip.addEventListener("click", (ev) => {
+            (ev.stopPropagation(), x(), k(), this.openRowDrawer(row.id));
+          });
+          chip.addEventListener("contextmenu", (ev) => {
+            (ev.preventDefault(), x(), k(), this.openRowMenu(ev, row.id));
+          });
+        }
+      }
+      if (undated > 0) {
+        const note = root.createDiv({ cls: "og-cal-note" });
+        note.createSpan({ text: `有 ${undated} 条记录未设置「${dateCol.name}」，未显示在日历中` });
+      }
+    }
+    addRowWithDate(colId, iso) {
+      const added = me(this.doc);
+      const next = S(added.doc, added.row.id, colId, iso);
+      this.commit(next);
+    }
+    renderKanbanView(e, t) {
+      e.empty();
+      let n = this.visibleColumns();
+      if (n.length === 0) {
+        this.renderViewEmpty(
+          e,
+          "kanban",
+          "\u8FD8\u6CA1\u6709\u5B57\u6BB5",
+          "\u5148\u5728\u300C\u5B57\u6BB5\u7BA1\u7406\u300D\u91CC\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u770B\u677F\u5C31\u80FD\u6309\u5355\u9009 / \u591A\u9009\u7B49\u5B57\u6BB5\u5206\u5217\u3002",
+          { label: "\u6DFB\u52A0\u5B57\u6BB5", onClick: () => this.onAddColumn() },
+        );
+        return;
+      }
+      let s = this.kanbanGroupColumn(t);
+      if (!s) {
+        this.renderViewEmpty(
+          e,
+          "kanban",
+          "\u770B\u677F\u89C6\u56FE\u9700\u8981\u5206\u7EC4\u5B57\u6BB5",
+          "\u6DFB\u52A0\u4E00\u4E2A\u5355\u9009 / \u591A\u9009\u5B57\u6BB5\uFF0C\u6216\u624B\u52A8\u9009\u62E9\u4EFB\u610F\u5B57\u6BB5\u4F5C\u4E3A\u770B\u677F\u5217\u3002",
+          { label: "\u9009\u62E9\u5206\u7EC4\u5B57\u6BB5", onClick: () => this.openGroupPanel() },
+        );
+        return;
+      }
+      let r = _(this.doc, this.currentQueryState());
+      if (r.length === 0) {
+        this.doc.rows.length === 0
+          ? this.renderViewEmpty(
+              e,
+              "kanban",
+              "\u8FD8\u6CA1\u6709\u8BB0\u5F55",
+              "\u70B9\u5DE5\u5177\u680F\u300C\u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u8BB0\u5F55\u7B2C\u4E00\u6761\u3002",
+              { label: "\u6DFB\u52A0\u884C", onClick: () => this.onAddRow() },
+            )
+          : this.renderViewEmpty(
+              e,
+              "search",
+              "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55",
+              "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u7A7A\u641C\u7D22\u548C\u7B5B\u9009\u6761\u4EF6\u3002",
+            );
+        return;
+      }
+      let l = Ae(this.doc, r, s.id),
+        a = e.createDiv({ cls: "og-kanban" });
+      for (let c of l) {
+        let d = a.createDiv({ cls: "og-kanban-lane" });
+        d.dataset.groupKey = c.key;
+        let u = d.createDiv({ cls: "og-kanban-head" });
+        if (s.type === "select" || s.type === "multiselect")
+          u.appendChild(Ve(c.label, c.color ?? "gray"));
+        else {
+          let f = document.createElement("span");
+          ((f.className = "og-kanban-label"), (f.textContent = c.label), u.appendChild(f));
+        }
+        let h = document.createElement("span");
+        ((h.className = "og-kanban-count"),
+          (h.textContent = String(c.rows.length)),
+          u.appendChild(h),
+          d.appendChild(u));
+        let p = d.createDiv({ cls: "og-kanban-cards" });
+        for (let f of c.rows) p.appendChild(this.buildKanbanCard(f, n, s));
+        let m = document.createElement("button");
+        ((m.type = "button"), (m.className = "og-kanban-add"), m.appendChild(v("plus")));
+        let g = document.createElement("span");
+        ((g.textContent = "\u6DFB\u52A0\u5361\u7247"),
+          m.appendChild(g),
+          m.addEventListener("click", () => this.addRowToGroup(s, c.key)),
+          p.appendChild(m),
+          d.appendChild(p),
+          a.appendChild(d));
+      }
+    }
+    buildKanbanCard(e, t, n) {
+      let s = document.createElement("div");
+      ((s.className = "og-kanban-card"), (s.dataset.rowId = e.id));
+      let r =
+          t.find((u) => u.id !== n.id && (u.type === "text" || u.type === "link")) ??
+          t.find((u) => u.id !== n.id) ??
+          null,
+        l = r ? W(r, e.cells[r.id]).trim() : "",
+        a = document.createElement("div");
+      ((a.className = l ? "og-card-title" : "og-card-title og-placeholder"),
+        (a.textContent = l || "\u672A\u547D\u540D"),
+        s.appendChild(a));
+      let c = t.filter((u) => u.id !== r?.id && u.id !== n.id),
+        d = 5;
+      for (let u of c.slice(0, d)) {
+        let h = document.createElement("div");
+        h.className = "og-card-field";
+        let p = document.createElement("span");
+        ((p.className = "og-card-field-label"),
+          (p.textContent = u.name),
+          h.appendChild(p),
+          h.appendChild(this.buildCardValue(u, e.cells[u.id])),
+          s.appendChild(h));
+      }
+      if (c.length > d) {
+        let u = document.createElement("div");
+        ((u.className = "og-card-more"),
+          (u.textContent = `+${c.length - d} \u4E2A\u5B57\u6BB5`),
+          s.appendChild(u));
+      }
+      return (
+        s.addEventListener("click", (u) => {
+          (x(), k(), this.openRowDrawer(e.id));
+        }),
+        s.addEventListener("contextmenu", (u) => {
+          (u.preventDefault(), x(), k(), this.openRowMenu(u, e.id));
+        }),
+        s
+      );
+    }
+    buildCardValue(e, t) {
+      if (e.type === "select" || e.type === "multiselect") {
+        let r = document.createElement("span");
+        r.className = "og-card-pills";
+        let l = [];
+        e.type === "select" ? typeof t == "string" && (l = [t]) : Array.isArray(t) && (l = t);
+        let a = 0;
+        for (let c of l) {
+          let d = M(e, c);
+          if (d && (r.appendChild(Ve(d.name, d.color)), (a += 1), a >= 3)) break;
+        }
+        if (a === 0) {
+          let c = document.createElement("span");
+          ((c.className = "og-placeholder"), (c.textContent = "\u2014"), r.appendChild(c));
+        }
+        return r;
+      }
+      if (e.type === "image") {
+        let r = document.createElement("span");
+        ((r.className = "og-card-image-wrap"), (l = this.imageSrcForValue(t)));
+        if (l) {
+          let a = document.createElement("img");
+          ((a.className = "og-card-image-thumb"),
+            (a.src = l),
+            (a.alt = ""),
+            (a.loading = "lazy"),
+            r.appendChild(a));
+        } else {
+          let a = document.createElement("span");
+          ((a.className = "og-placeholder"), (a.textContent = "\u2014"), r.appendChild(a));
+        }
+        return r;
+      }
+      if (e.type === "note") {
+        let r = document.createElement("span");
+        r.className = "og-card-note";
+        if (typeof t == "string" && t.trim()) {
+          r.appendChild(v("note", "og-card-note-ic"));
+          let l = document.createElement("span");
+          ((l.textContent = this.noteDisplayName(t)), (l.title = t), r.appendChild(l));
+        } else {
+          let l = document.createElement("span");
+          ((l.className = "og-placeholder"), (l.textContent = "\u2014"), r.appendChild(l));
+        }
+        return r;
+      }
+      let n = document.createElement("span");
+      n.className = "og-card-value";
+      let s = W(e, t).trim();
+      return (
+        e.type === "checkbox" && (s = t === !0 ? "\u662F" : "\u5426"),
+        s
+          ? (e.type === "link" && n.classList.add("og-card-link"),
+            (e.type === "createdTime" || e.type === "lastModifiedTime") &&
+              n.classList.add("og-card-muted"),
+            (n.textContent = s))
+          : (n.classList.add("og-placeholder"), (n.textContent = "\u2014")),
+        n
+      );
+    }
+    addRowToGroup(e, t) {
+      let n = me(this.doc),
+        s = n.doc,
+        r = this.groupValueFromKey(e, t);
+      (!Te(e.type) && r !== null && r !== void 0 && (s = S(s, n.row.id, e.id, r)), this.commit(s));
+    }
+    groupValueFromKey(e, t) {
+      if (t === R) return null;
+      if (t.startsWith("o:")) return t.slice(2);
+      if (t.startsWith("m:")) {
+        let n = t.slice(2).split(",").filter(Boolean);
+        return n.length ? n : null;
+      }
+      if (t.startsWith("b:")) return t.slice(2) === "true";
+      if (t.startsWith("v:")) {
+        let n = t.slice(2);
+        if (e.type === "number" || e.type === "autoNumber") {
+          let s = Number(n);
+          return Number.isFinite(s) ? s : null;
+        }
+        if (e.type === "progress") {
+          let s = Number(n.replace(/%$/, ""));
+          return Number.isFinite(s) ? $(s) : null;
+        }
+        return e.type === "checkbox" ? n === "\u662F" : n;
+      }
+      return null;
+    }
+    noteDisplayName(e) {
+      if (typeof e != "string") return "";
+      const t = e.trim();
+      if (!t) return "";
+      const n = (0, E.normalizePath)(t.replace(/^\/+/, ""));
+      try {
+        const s = this.app.vault.getAbstractFileByPath(n);
+        if (s && s.name) return s.name.replace(/\.md$/i, "");
+      } catch {}
+      const r = n.split("/").pop() || n;
+      return r.replace(/\.md$/i, "");
+    }
+    openNoteReference(e) {
+      if (typeof e != "string" || !e.trim()) return;
+      const t = (0, E.normalizePath)(e.trim().replace(/^\/+/, ""));
+      let n = null;
+      try {
+        ((n = this.app.vault.getAbstractFileByPath(t)),
+          n || (n = this.app.metadataCache.getFirstLinkpathDest(t, "")));
+      } catch {}
+      if (n && typeof n.path == "string") {
+        this.app.workspace.getLeaf(false).openFile(n);
+        return;
+      }
+      new E.Notice("找不到引用的笔记");
+    }
+    pickNoteReference(e) {
+      new NotePicker(this.app, e).open();
+    }
+    pickNoteForCell(e, t) {
+      this.pickNoteReference((n) => {
+        const s = S(this.doc, e, t, n);
+        s !== this.doc && this.commit(s, `note:${e}:${t}`);
+      });
+    }
+    pickImageFile() {
+      return new Promise((resolve) => {
+        const input = document.createElement("input");
+        ((input.type = "file"),
+          (input.accept = "image/*"),
+          (input.style.display = "none"),
+          document.body.appendChild(input));
+        let done = !1;
+        const onFocus = () =>
+          window.setTimeout(() => {
+            if (!done && (!input.files || !input.files.length)) finish(null);
+          }, 500);
+        const finish = (f) => {
+          if (done) return;
+          ((done = !0),
+            window.removeEventListener("focus", onFocus),
+            input.remove(),
+            resolve(f || null));
+        };
+        input.addEventListener("change", () => finish((input.files && input.files[0]) || null));
+        input.addEventListener("cancel", () => finish(null));
+        window.addEventListener("focus", onFocus, { once: !0 });
+        input.click();
+      });
+    }
+    async importImageFileToVault(file) {
+      const base = file && file.name ? file.name : "image";
+      let t = null;
+      try {
+        this.app.fileManager?.getAvailablePathForAttachment &&
+          (t = await this.app.fileManager.getAvailablePathForAttachment(base));
+      } catch {}
+      if (!t) {
+        let n = "";
+        try {
+          n = this.app.vault.getConfig?.("attachmentFolderPath") ?? "";
+        } catch {}
+        ((n = String(n || "")
+          .replace(/^\.\//, "")
+          .replace(/^\/+|\/+$/g, "")
+          .trim()),
+          n === "." && (n = ""));
+        const s = base.lastIndexOf("."),
+          r = s > 0 ? base.slice(0, s) : base,
+          l = s > 0 ? base.slice(s) : "";
+        let a = base,
+          c = (0, E.normalizePath)(n ? `${n}/${a}` : a),
+          d = 1;
+        while (this.app.vault.getAbstractFileByPath(c)) {
+          ((a = `${r} ${d}${l}`), (c = (0, E.normalizePath)(n ? `${n}/${a}` : a)), d++);
+        }
+        t = c;
+      }
+      const segs = t.split("/");
+      segs.pop();
+      let cur = "";
+      for (const seg of segs) {
+        cur = cur ? `${cur}/${seg}` : seg;
+        if (!this.app.vault.getAbstractFileByPath(cur)) {
+          try {
+            await this.app.vault.createFolder(cur);
+          } catch {}
+        }
+      }
+      const ab = await file.arrayBuffer();
+      await this.app.vault.createBinary(t, ab);
+      return t;
+    }
+    async pickAndImportImage() {
+      const e = await this.pickImageFile();
+      return e ? await this.importImageFileToVault(e) : null;
+    }
+    async pickImageForCell(e, t) {
+      try {
+        const n = await this.pickAndImportImage();
+        if (!n) return;
+        const s = S(this.doc, e, t, n);
+        s !== this.doc && this.commit(s, `image:${e}:${t}`);
+      } catch (s) {
+        new E.Notice(`选择图片失败：${s instanceof Error ? s.message : String(s)}`);
+      }
+    }
+    imageSrcForValue(e) {
+      if (typeof e != "string") return null;
+      let t = e.trim();
+      if (!t) return null;
+      if (/^https?:\/\//i.test(t) || /^data:image\//i.test(t) || /^app:\/\//i.test(t)) return t;
+      let n = (0, E.normalizePath)(t.replace(/^\/+/, "")),
+        s = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(n);
+      try {
+        if (this.app.vault.getAbstractFileByPath(n) || s)
+          return this.app.vault.adapter.getResourcePath(n);
+      } catch {
+        return null;
+      }
+      return null;
+    }
+    renderGalleryView(e, t) {
+      e.empty();
+      let n = this.visibleColumns();
+      if (n.length === 0) {
+        this.renderViewEmpty(
+          e,
+          "gallery",
+          "\u8FD8\u6CA1\u6709\u5B57\u6BB5",
+          "\u5148\u5728\u300C\u5B57\u6BB5\u7BA1\u7406\u300D\u91CC\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u753B\u518C\u5C31\u80FD\u6309\u5B57\u6BB5\u5C55\u793A\u5C01\u9762\u4E0E\u4FE1\u606F\u3002",
+          { label: "\u6DFB\u52A0\u5B57\u6BB5", onClick: () => this.onAddColumn() },
+        );
+        return;
+      }
+      let s = this.galleryCoverColumn(t, n),
+        r = this.galleryTitleColumn(t, n, s),
+        l = _(this.doc, this.currentQueryState());
+      if (l.length === 0) {
+        this.doc.rows.length === 0
+          ? this.renderViewEmpty(
+              e,
+              "gallery",
+              "\u8FD8\u6CA1\u6709\u8BB0\u5F55",
+              "\u70B9\u5DE5\u5177\u680F\u300C\u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u8BB0\u5F55\u7B2C\u4E00\u6761\u3002",
+              { label: "\u6DFB\u52A0\u884C", onClick: () => this.onAddRow() },
+            )
+          : this.renderViewEmpty(
+              e,
+              "search",
+              "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55",
+              "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u7A7A\u641C\u7D22\u548C\u7B5B\u9009\u6761\u4EF6\u3002",
+            );
+        return;
+      }
+      let a = e.createDiv({ cls: "og-gallery" });
+      for (let c of l) {
+        let d = a.createDiv({ cls: "og-gallery-card" });
+        d.dataset.rowId = c.id;
+        let u = d.createDiv({ cls: "og-gallery-cover" }),
+          h = () => {
+            (u.empty(), u.classList.add("is-fallback"));
+            let w = document.createElement("div");
+            ((w.className = "og-gallery-fallback"),
+              w.appendChild(v(s ? B(s.type) : "image")),
+              u.appendChild(w));
+          },
+          p = s ? this.imageSrcForValue(c.cells[s.id]) : null;
+        if (p) {
+          let w = document.createElement("img");
+          ((w.className = "og-gallery-img"),
+            (w.loading = "lazy"),
+            (w.alt = ""),
+            (w.src = p),
+            w.addEventListener(
+              "error",
+              () => {
+                (w.remove(), h());
+              },
+              { once: !0 },
+            ),
+            u.appendChild(w));
+        } else h();
+        let m = d.createDiv({ cls: "og-gallery-body" }),
+          g = r ? W(r, c.cells[r.id]).trim() : "",
+          f = document.createElement("div");
+        ((f.className = g ? "og-gallery-title" : "og-gallery-title og-placeholder"),
+          (f.textContent = g || "\u672A\u547D\u540D"),
+          m.appendChild(f));
+        let b = new Set();
+        (s && b.add(s.id), r && b.add(r.id));
+        let C = n.filter((w) => !b.has(w.id)).slice(0, 3);
+        if (C.length) {
+          let w = m.createDiv({ cls: "og-gallery-fields" });
+          for (let G of C) {
+            let X = w.createDiv({ cls: "og-gallery-field" }),
+              Y = document.createElement("span");
+            ((Y.className = "og-gallery-field-label"),
+              (Y.textContent = G.name),
+              X.appendChild(Y),
+              X.appendChild(this.buildCardValue(G, c.cells[G.id])));
+          }
+        }
+        let T = n.length - b.size - C.length;
+        if (T > 0) {
+          let w = m.createDiv({ cls: "og-gallery-more" });
+          w.textContent = `+${T} \u4E2A\u5B57\u6BB5`;
+        }
+        (d.addEventListener("click", (w) => {
+          (x(), k(), this.openRowDrawer(c.id));
+        }),
+          d.addEventListener("contextmenu", (w) => {
+            (w.preventDefault(), x(), k(), this.openRowMenu(w, c.id));
+          }));
+      }
+    }
+    buildDataRow(e, t, n) {
+      let s = document.createElement("tr");
+      ((s.className = "og-row"), (s.dataset.rowId = e.id));
+      let r = document.createElement("td");
+      r.className = "og-td og-td-index";
+      let l = this.selectedRows.has(e.id);
+      l && s.classList.add("is-selected");
+      let a = !this.groupBy && !this.sort;
+      if (a) {
+        let g = document.createElement("span");
+        ((g.className = "og-row-grip"),
+          (g.draggable = !0),
+          g.setAttribute("aria-label", "\u62D6\u52A8\u8C03\u6574\u884C\u987A\u5E8F"),
+          g.appendChild(v("gripVertical")),
+          g.addEventListener("dragstart", (f) => this.onRowDragStart(f, e.id, s)),
+          g.addEventListener("dragend", () => this.endRowDrag()),
+          r.appendChild(g));
+      }
+      let c = document.createElement("input");
+      ((c.type = "checkbox"),
+        (c.className = "og-checkbox og-row-check"),
+        (c.checked = l),
+        c.setAttribute("aria-label", "\u9009\u62E9\u8FD9\u4E00\u884C"));
+      let d = !1;
+      (c.addEventListener("click", (g) => {
+        (g.stopPropagation(), (d = g.shiftKey));
+      }),
+        c.addEventListener("change", () => {
+          (this.setRowSelected(e.id, c.checked, d), (d = !1));
+        }),
+        r.appendChild(c));
+      let u = document.createElement("span");
+      ((u.className = "og-row-num"),
+        (u.textContent = String(t)),
+        r.appendChild(u),
+        u.addEventListener("click", () => {
+          let g = this.firstVisibleColumn();
+          g && this.focusCell(e.id, g.id);
+        }));
+      let expanded = this.expandedRowId === e.id;
+      expanded && s.classList.add("is-expanded");
+      let h = document.createElement("button");
+      ((h.className = "og-icon-btn og-row-expand" + (expanded ? " is-expanded" : "")),
+        (h.type = "button"),
+        h.appendChild(v(expanded ? "shrink" : "expand")),
+        h.setAttribute("aria-label", expanded ? "收起记录" : "展开记录"),
+        (h.dataset.tip = expanded ? "收起记录" : "展开记录"),
+        h.setAttribute("aria-expanded", expanded ? "true" : "false"),
+        h.addEventListener("click", (g) => {
+          (g.stopPropagation(), this.toggleRowDrawer(e.id));
+        }),
+        r.appendChild(h),
+        s.appendChild(r));
+      for (let g of n) s.appendChild(this.buildCell(e.id, e.cells[g.id], g));
+      let p = document.createElement("td");
+      p.className = "og-td og-td-actions";
+      return (
+        s.appendChild(p),
+        s.addEventListener("contextmenu", (g) => {
+          (g.preventDefault(), x(), k(), this.openRowMenu(g, e.id));
+        }),
+        a &&
+          (s.addEventListener("dragover", (g) => this.onRowDragOver(g, e.id)),
+          s.addEventListener("dragleave", (g) => this.onRowDragLeave(g, s)),
+          s.addEventListener("drop", (g) => this.onRowDrop(g, e.id))),
+        s
+      );
+    }
+    buildGroupAddRow(col, group, cols) {
+      const tr = document.createElement("tr");
+      tr.className = "og-add-row og-group-add-row";
+      const td = document.createElement("td");
+      ((td.className = "og-add-cell"), (td.colSpan = cols.length + 2));
+      const btn = document.createElement("button");
+      ((btn.type = "button"), (btn.className = "og-add-row-btn"));
+      btn.appendChild(v("plus", "og-add-row-ic"));
+      const label = document.createElement("span");
+      ((label.textContent = "添加行"), btn.appendChild(label));
+      btn.setAttribute("aria-label", `在「${group.label}」中添加行`);
+      btn.addEventListener("click", () => this.addRowToGroup(col, group.key));
+      (td.appendChild(btn), tr.appendChild(td));
+      return tr;
+    }
+    buildGroupHeaderRow(e, t, n) {
+      let s = document.createElement("tr");
+      s.className = "og-group-row";
+      let r = document.createElement("td");
+      ((r.colSpan = n.length + 2), (r.className = "og-group-cell"));
+      let l = this.collapsedGroups.has(this.collapseKey(e.id, t.key)),
+        a = document.createElement("button");
+      if (
+        ((a.type = "button"),
+        (a.className = "og-group-head"),
+        a.setAttribute("aria-expanded", l ? "false" : "true"),
+        a.setAttribute("aria-label", l ? "\u5C55\u5F00\u5206\u7EC4" : "\u6536\u8D77\u5206\u7EC4"),
+        a.appendChild(v(l ? "chevronRight" : "chevronDown", "og-group-chevron")),
+        e.type === "select" || e.type === "multiselect")
+      ) {
+        let d = document.createElement("span");
+        ((d.className = `og-pill og-opt-${t.color ?? "gray"}`),
+          (d.textContent = t.label),
+          a.appendChild(d));
+      } else {
+        let d = document.createElement("span");
+        ((d.className = "og-group-label"), (d.textContent = t.label), a.appendChild(d));
+      }
+      let c = document.createElement("span");
+      return (
+        (c.className = "og-group-count"),
+        (c.textContent = String(t.rows.length)),
+        a.appendChild(c),
+        a.addEventListener("click", () => this.toggleGroupCollapsed(e.id, t.key)),
+        r.appendChild(a),
+        s.appendChild(r),
+        s
+      );
+    }
+    buildHeaderCell(e) {
+      let t = document.createElement("th");
+      ((t.className = "og-th og-th-col"),
+        (t.dataset.colId = e.id),
+        this.sort?.columnId === e.id && t.classList.add("is-sorted"));
+      let n = document.createElement("div");
+      n.className = "og-th-inner";
+      let s = document.createElement("span");
+      ((s.className = "og-type-badge"), s.appendChild(v(B(e.type))), n.appendChild(s));
+      let r = document.createElement("span");
+      if (
+        ((r.className = "og-col-name"),
+        (r.textContent = e.name),
+        n.appendChild(r),
+        this.sort?.columnId === e.id)
+      ) {
+        let c = document.createElement("span");
+        ((c.className = "og-sort-mark"),
+          c.appendChild(v(this.sort.dir === "desc" ? "arrowDown" : "arrowUp")),
+          n.appendChild(c));
+      }
+      let l = document.createElement("button");
+      ((l.className = "og-icon-btn og-col-menu"),
+        (l.type = "button"),
+        l.appendChild(v("chevronDown")),
+        l.setAttribute("aria-label", "\u5B57\u6BB5\u64CD\u4F5C"),
+        l.addEventListener("click", (c) => {
+          (c.stopPropagation(), this.openColumnMenu(c, e.id));
+        }),
+        n.appendChild(l),
+        n.addEventListener("dblclick", (c) => {
+          (c.stopPropagation(), this.promptRenameColumn(e.id));
+        }),
+        t.appendChild(n));
+      let a = document.createElement("div");
+      return (
+        (a.className = "og-col-resize"),
+        a.addEventListener("mousedown", (c) => this.startColumnResize(c, e)),
+        a.addEventListener("dragstart", (c) => {
+          (c.preventDefault(), c.stopPropagation());
+        }),
+        t.appendChild(a),
+        (t.draggable = !0),
+        t.addEventListener("dragstart", (c) => this.onColumnDragStart(c, e.id)),
+        t.addEventListener("dragover", (c) => this.onColumnDragOver(c, e.id)),
+        t.addEventListener("dragleave", (c) => this.onColumnDragLeave(c, t)),
+        t.addEventListener("drop", (c) => this.onColumnDrop(c, e.id)),
+        t.addEventListener("dragend", () => this.endColumnDrag()),
+        t
+      );
+    }
+    onColumnDragStart(e, t) {
+      if (this.resizingColumn) {
+        e.preventDefault();
+        return;
+      }
+      if (!e.dataTransfer) return;
+      (x(),
+        (this.editing = null),
+        (this.dragColId = t),
+        (this.dropTarget = null),
+        (e.dataTransfer.effectAllowed = "move"),
+        e.dataTransfer.setData("text/plain", t));
+      let n = e.currentTarget;
+      (window.setTimeout(() => {
+        this.dragColId === t && n.classList.add("is-dragging");
+      }, 0),
+        document.body.classList.add("og-col-dragging"));
+    }
+    onColumnDragOver(e, t) {
+      if (!this.dragColId) return;
+      if (
+        (e.preventDefault(),
+        e.dataTransfer && (e.dataTransfer.dropEffect = "move"),
+        t === this.dragColId)
+      ) {
+        this.setDropIndicator(null);
+        return;
+      }
+      let s = e.currentTarget.getBoundingClientRect(),
+        r = e.clientX < s.left + s.width / 2;
+      (this.dropTarget && this.dropTarget.colId === t && this.dropTarget.before === r) ||
+        this.setDropIndicator({ colId: t, before: r });
+    }
+    onColumnDragLeave(e, t) {
+      if (!this.dragColId) return;
+      let n = e.relatedTarget;
+      (n && t.contains(n)) ||
+        (this.dropTarget &&
+          this.dropTarget.colId === t.dataset.colId &&
+          this.setDropIndicator(null));
+    }
+    onColumnDrop(e, t) {
+      if (!this.dragColId) return;
+      e.preventDefault();
+      let n = this.dragColId,
+        s = this.dropTarget;
+      if ((this.endColumnDrag(), n === t || !s)) return;
+      let r = this.doc.columns.findIndex((c) => c.id === t);
+      if (r < 0) return;
+      let l = s.before ? r : r + 1,
+        a = et(this.doc, n, l);
+      a !== this.doc && this.commit(a);
+    }
+    setDropIndicator(e) {
+      let t = this.gridWrapEl;
+      if (
+        (t &&
+          t
+            .querySelectorAll(".og-th-col.is-drop-before, .og-th-col.is-drop-after")
+            .forEach((n) => n.classList.remove("is-drop-before", "is-drop-after")),
+        (this.dropTarget = e),
+        e && t)
+      ) {
+        let n = t.querySelector(`.og-th-col[data-col-id="${F(e.colId)}"]`);
+        n && n.classList.add(e.before ? "is-drop-before" : "is-drop-after");
+      }
+    }
+    endColumnDrag() {
+      (this.setDropIndicator(null),
+        (this.dragColId = null),
+        document.body.classList.remove("og-col-dragging"));
+      let e = this.gridWrapEl;
+      e &&
+        e
+          .querySelectorAll(".og-th-col.is-dragging")
+          .forEach((t) => t.classList.remove("is-dragging"));
+    }
+    onRowDragStart(e, t, n) {
+      if (!e.dataTransfer || this.groupBy || this.sort) {
+        e.preventDefault();
+        return;
+      }
+      (x(),
+        k(),
+        (this.editing = null),
+        (this.dragRowId = t),
+        (this.rowDropTarget = null),
+        (e.dataTransfer.effectAllowed = "move"),
+        e.dataTransfer.setData("text/plain", t),
+        window.setTimeout(() => {
+          this.dragRowId === t && n.classList.add("is-dragging");
+        }, 0),
+        document.body.classList.add("og-row-dragging"));
+    }
+    onRowDragOver(e, t) {
+      if (!this.dragRowId) return;
+      if (
+        (e.preventDefault(),
+        e.dataTransfer && (e.dataTransfer.dropEffect = "move"),
+        t === this.dragRowId)
+      ) {
+        this.setRowDropIndicator(null);
+        return;
+      }
+      let s = e.currentTarget.getBoundingClientRect(),
+        r = e.clientY < s.top + s.height / 2;
+      (this.rowDropTarget && this.rowDropTarget.rowId === t && this.rowDropTarget.before === r) ||
+        this.setRowDropIndicator({ rowId: t, before: r });
+    }
+    onRowDragLeave(e, t) {
+      if (!this.dragRowId) return;
+      let n = e.relatedTarget;
+      (n && t.contains(n)) ||
+        (this.rowDropTarget &&
+          this.rowDropTarget.rowId === t.dataset.rowId &&
+          this.setRowDropIndicator(null));
+    }
+    onRowDrop(e, t) {
+      if (!this.dragRowId) return;
+      e.preventDefault();
+      let n = this.dragRowId,
+        s = this.rowDropTarget;
+      if ((this.endRowDrag(), n === t || !s)) return;
+      let r = this.doc.rows.findIndex((c) => c.id === t);
+      if (r < 0) return;
+      let l = s.before ? r : r + 1,
+        a = Bt(this.doc, n, l);
+      a !== this.doc && this.commit(a);
+    }
+    setRowDropIndicator(e) {
+      let t = this.gridWrapEl;
+      if (
+        (t &&
+          t
+            .querySelectorAll("tr.og-row.is-drop-before, tr.og-row.is-drop-after")
+            .forEach((n) => n.classList.remove("is-drop-before", "is-drop-after")),
+        (this.rowDropTarget = e),
+        e && t)
+      ) {
+        let n = t.querySelector(`tr.og-row[data-row-id="${F(e.rowId)}"]`);
+        n && n.classList.add(e.before ? "is-drop-before" : "is-drop-after");
+      }
+    }
+    endRowDrag() {
+      (this.setRowDropIndicator(null),
+        (this.dragRowId = null),
+        document.body.classList.remove("og-row-dragging"));
+      let e = this.gridWrapEl;
+      e &&
+        e
+          .querySelectorAll("tr.og-row.is-dragging")
+          .forEach((t) => t.classList.remove("is-dragging"));
+    }
+    buildCell(e, t, n) {
+      let s = document.createElement("td");
+      if (
+        ((s.className = `og-td og-cell og-cell-${n.type}`),
+        (s.dataset.rowId = e),
+        (s.dataset.colId = n.id),
+        (s.tabIndex = -1),
+        this.editing && this.editing.rowId === e && this.editing.colId === n.id && de(n.type))
+      ) {
+        s.classList.add("is-editing");
+        let l = n.type === "number" || n.type === "progress";
+        l ? s.classList.add("is-number") : s.classList.add("is-editing-multiline");
+        let a,
+          c = null;
+        if (l) {
+          let p = document.createElement("input");
+          ((p.className = "og-cell-input"),
+            (p.type = "number"),
+            n.type === "progress" && ((p.min = "0"), (p.max = "100"), (p.step = "1")),
+            (a = p));
+        } else {
+          let p = document.createElement("textarea");
+          ((p.className = "og-cell-input og-cell-textarea"),
+            (p.rows = 1),
+            (p.spellcheck = !1),
+            n.type === "link" && (p.placeholder = "https://\u2026"),
+            (a = p),
+            (c = () => {
+              let m = this.currentView().rowHeight ?? H,
+                g = Math.max(On, m);
+              p.style.height = "auto";
+              let f = Math.max(m, Math.min(g, p.scrollHeight));
+              p.style.height = `${f}px`;
+            }),
+            p.addEventListener("input", c));
+        }
+        ((a.dataset.rowId = e),
+          (a.dataset.colId = n.id),
+          (a.dataset.selectOnFocus = l ? "0" : "1"),
+          (a.value = typeof t == "number" ? String(t) : typeof t == "string" ? t : ""));
+        let d = !1,
+          u = (p) => {
+            if (!d) {
+              if (
+                ((d = !0),
+                this.editing &&
+                  this.editing.rowId === e &&
+                  this.editing.colId === n.id &&
+                  (this.editing = null),
+                !p)
+              ) {
+                this.renderTable();
+                return;
+              }
+              (this.applyEditedValue(e, n, a.value), this.focusCell(e, n.id));
+            }
+          },
+          h = () => {
+            if (
+              d ||
+              ((d = !0), !(this.editing && this.editing.rowId === e && this.editing.colId === n.id))
+            )
+              return;
+            this.editing = null;
+            let p = A(this.doc, e, n.id),
+              m = this.parseEditedInput(n, a.value);
+            if (!m.ok) {
+              (new E.Notice(
+                "\u4E0D\u662F\u6709\u6548\u7684\u6570\u5B57\uFF0C\u5DF2\u4FDD\u7559\u539F\u503C",
+              ),
+                this.fillCellDisplay(s, n, p ?? null));
+              return;
+            }
+            let g = m.value;
+            ((p ?? null) !== g &&
+              (this.commit(S(this.doc, e, n.id, g), void 0, { renderTable: !1 }),
+              this.refreshTimestampCells(e)),
+              this.fillCellDisplay(s, n, g));
+          };
+        return (
+          a.addEventListener("blur", () => {
+            h();
+          }),
+          a.addEventListener("keydown", (p) => {
+            let m = p;
+            if ((m.stopPropagation(), m.key === "Enter")) {
+              if (n.type === "text" && m.shiftKey) return;
+              (m.preventDefault(), u(!0));
+            } else
+              m.key === "Escape"
+                ? (m.preventDefault(), u(!1))
+                : m.key === "Tab" &&
+                  (m.preventDefault(), u(!0), this.moveFocusFrom(e, n.id, m.shiftKey ? -1 : 1));
+          }),
+          s.appendChild(a),
+          window.setTimeout(() => {
+            a.isConnected && (c?.(), a.focus(), a.dataset.selectOnFocus === "1" && a.select());
+          }, 0),
+          s
+        );
+      }
+      if (n.type === "checkbox") {
+        s.classList.add("is-center");
+        let l = document.createElement("input");
+        ((l.type = "checkbox"),
+          (l.className = "og-checkbox"),
+          (l.checked = t === !0),
+          l.setAttribute("aria-label", n.name),
+          l.addEventListener("change", () => {
+            this.commit(S(this.doc, e, n.id, l.checked), `cell:${e}:${n.id}`);
+          }),
+          s.appendChild(l));
+      } else if (n.type === "select" || n.type === "multiselect") {
+        s.classList.add("og-cell-pills");
+        let l = document.createElement("div");
+        if (((l.className = "og-pills"), n.type === "select")) {
+          let a = M(n, t);
+          if (a) l.appendChild(Ve(a.name, a.color));
+          else {
+            let c = document.createElement("span");
+            ((c.className = "og-placeholder"), (c.textContent = "\u2014"), l.appendChild(c));
+          }
+        } else {
+          let a = Array.isArray(t) ? t : [],
+            c = 0;
+          for (let d of a) {
+            let u = M(n, d);
+            if (u) {
+              if (c >= 3) {
+                let h = document.createElement("span");
+                ((h.className = "og-more"), (h.textContent = `+${a.length - 3}`), l.appendChild(h));
+                break;
+              }
+              (l.appendChild(Ve(u.name, u.color)), (c += 1));
+            }
+          }
+          if (a.length === 0) {
+            let d = document.createElement("span");
+            ((d.className = "og-placeholder"), (d.textContent = "\u2014"), l.appendChild(d));
+          }
+        }
+        s.appendChild(l);
+      } else if (n.type === "date") {
+        let l = typeof t == "string" && t,
+          a = document.createElement("span");
+        ((a.className = l ? "og-text" : "og-placeholder"),
+          l && (a.dataset.iso = t),
+          (a.textContent = l ? t : "\u2014"),
+          s.appendChild(a));
+      } else if (n.type === "image") {
+        s.classList.add("og-cell-image");
+        let l = this.imageSrcForValue(t);
+        if (l) {
+          let a = document.createElement("img");
+          ((a.className = "og-image-thumb"),
+            (a.src = l),
+            (a.alt = ""),
+            (a.loading = "lazy"),
+            (a.title = typeof t == "string" ? t : ""),
+            a.addEventListener(
+              "error",
+              () => {
+                a.remove();
+                let c = document.createElement("span");
+                ((c.className = "og-placeholder"),
+                  (c.textContent = "图片无法预览"),
+                  s.appendChild(c));
+              },
+              { once: !0 },
+            ),
+            s.appendChild(a));
+        } else {
+          let a = document.createElement("span");
+          ((a.className = "og-placeholder"),
+            (a.textContent = t ? "图片无法预览" : "＋ 图片"),
+            s.appendChild(a));
+        }
+      } else if (n.type === "note") {
+        s.classList.add("og-cell-note");
+        let l = typeof t == "string" ? t.trim() : "";
+        if (l) {
+          let a = document.createElement("span");
+          ((a.className = "og-note-chip"), (a.title = l));
+          a.appendChild(v("note", "og-note-ic"));
+          let c = document.createElement("span");
+          ((c.className = "og-note-text"),
+            (c.textContent = this.noteDisplayName(l)),
+            a.appendChild(c),
+            s.appendChild(a));
+        } else {
+          let a = document.createElement("span");
+          ((a.className = "og-placeholder"), (a.textContent = "\u2014"), s.appendChild(a));
+        }
+      } else this.fillCellDisplay(s, n, t);
+      return (
+        this.focused &&
+          this.focused.rowId === e &&
+          this.focused.colId === n.id &&
+          s.classList.add("is-focused"),
+        s.addEventListener("click", (l) => this.onCellClick(l, e, n)),
+        s.addEventListener("dblclick", (l) => {
+          de(n.type) && (l.stopPropagation(), this.startEdit(e, n.id));
+        }),
+        s.addEventListener("keydown", (l) => this.onCellKeydown(l, e, n)),
+        s.addEventListener("focus", () => {
+          this.setFocused(e, n.id);
+        }),
+        s
+      );
+    }
+    fillCellDisplay(e, t, n) {
+      for (; e.firstChild;) e.removeChild(e.firstChild);
+      if (
+        (e.classList.remove("is-editing"),
+        e.classList.toggle("is-number", t.type === "number"),
+        t.type === "progress")
+      ) {
+        if (typeof n == "number" && Number.isFinite(n)) {
+          let l = $(n),
+            a = document.createElement("div");
+          a.className = "og-progress";
+          let c = document.createElement("div");
+          c.className = "og-progress-track";
+          let d = document.createElement("div");
+          ((d.className = "og-progress-fill"),
+            (d.style.width = `${l}%`),
+            c.appendChild(d),
+            a.appendChild(c));
+          let u = document.createElement("span");
+          ((u.className = "og-progress-text"),
+            (u.textContent = `${l}%`),
+            a.appendChild(u),
+            e.appendChild(a));
+        } else {
+          let l = document.createElement("span");
+          ((l.className = "og-placeholder"), (l.textContent = "\u2014"), e.appendChild(l));
+        }
+        return;
+      }
+      if (t.type === "link") {
+        if (typeof n == "string" && n) {
+          let l = document.createElement("div");
+          l.className = "og-link-wrap";
+          let a = document.createElement("span");
+          ((a.className = "og-link"), (a.textContent = n), l.appendChild(a));
+          let c = document.createElement("button");
+          ((c.type = "button"),
+            (c.className = "og-link-open"),
+            c.setAttribute("aria-label", "\u6253\u5F00\u94FE\u63A5"),
+            c.appendChild(v("externalLink")),
+            c.addEventListener("click", (d) => {
+              (d.preventDefault(), d.stopPropagation(), this.openLinkValue(n));
+            }),
+            l.appendChild(c),
+            e.appendChild(l));
+        } else {
+          let l = document.createElement("span");
+          ((l.className = "og-placeholder"), (l.textContent = "\u2014"), e.appendChild(l));
+        }
+        return;
+      }
+      if (t.type === "createdTime" || t.type === "lastModifiedTime") {
+        let l = document.createElement("span"),
+          a = typeof n == "string" && n ? ue(n) : "";
+        ((l.className = a ? "og-text" : "og-placeholder"),
+          (l.textContent = a || "\u2014"),
+          e.appendChild(l));
+        return;
+      }
+      if (t.type === "autoNumber") {
+        let l = document.createElement("span"),
+          a = typeof n == "number" && Number.isFinite(n) ? String(n) : "";
+        ((l.className = a ? "og-text" : "og-placeholder"),
+          (l.textContent = a || "\u2014"),
+          e.appendChild(l));
+        return;
+      }
+      let s = document.createElement("span"),
+        r = typeof n == "string" ? n : typeof n == "number" ? String(n) : "";
+      ((s.className = r ? "og-text" : "og-placeholder"), (s.textContent = r), e.appendChild(s));
+    }
+    openLinkValue(e) {
+      let t = mt(e);
+      if (!t) {
+        new E.Notice("\u65E0\u6CD5\u6253\u5F00\uFF1A\u4E0D\u662F\u6709\u6548\u7684\u94FE\u63A5");
+        return;
+      }
+      try {
+        window.open(t, "_blank");
+      } catch {
+        new E.Notice("\u65E0\u6CD5\u6253\u5F00\u94FE\u63A5");
+      }
+    }
+    openFeedbackForm() {
+      let e = mt(FEEDBACK_FORM_URL);
+      if (!e) {
+        new E.Notice("\u53CD\u9988\u8868\u5355\u94FE\u63A5\u6682\u672A\u914D\u7F6E");
+        return;
+      }
+      this.openLinkValue(e);
+    }
+    refreshTimestampCells(e) {
+      let t = this.gridWrapEl;
+      if (t)
+        for (let n of this.doc.columns) {
+          if (n.type !== "lastModifiedTime" && n.type !== "createdTime") continue;
+          let s = t.querySelector(`.og-cell[data-row-id="${F(e)}"][data-col-id="${F(n.id)}"]`);
+          !s ||
+            s.classList.contains("is-editing") ||
+            this.fillCellDisplay(s, n, A(this.doc, e, n.id));
+        }
+    }
+    clearFocused() {
+      this.focused = null;
+      let e = this.gridWrapEl;
+      e &&
+        e.querySelectorAll(".og-cell.is-focused").forEach((t) => {
+          (t.classList.remove("is-focused"), (t.tabIndex = -1));
+        });
+    }
+    setFocused(e, t) {
+      if (this.focused && this.focused.rowId === e && this.focused.colId === t) return;
+      this.focused = { rowId: e, colId: t };
+      let n = this.gridWrapEl;
+      if (!n) return;
+      n.querySelectorAll(".og-cell.is-focused").forEach((l) => {
+        (l.classList.remove("is-focused"), (l.tabIndex = -1));
+      });
+      let s = `.og-cell[data-row-id="${F(e)}"][data-col-id="${F(t)}"]`,
+        r = n.querySelector(s);
+      r && (r.classList.add("is-focused"), (r.tabIndex = 0));
+    }
+    focusCell(e, t) {
+      this.setFocused(e, t);
+      let n = this.gridWrapEl;
+      if (!n) return;
+      let s = `.og-cell[data-row-id="${F(e)}"][data-col-id="${F(t)}"]`,
+        r = n.querySelector(s);
+      r && r.focus({ preventScroll: !1 });
+    }
+    moveFocusFrom(e, t, n) {
+      let s = this.displayedOrder(),
+        r = this.visibleColumns(),
+        l = s.findIndex((u) => u.id === e),
+        a = r.findIndex((u) => u.id === t);
+      if (l < 0 || a < 0) return;
+      let c = a + n,
+        d = l;
+      (c < 0 ? ((c = r.length - 1), (d -= 1)) : c >= r.length && ((c = 0), (d += 1)),
+        !(d < 0 || d >= s.length || r.length === 0) && this.focusCell(s[d].id, r[c].id));
+    }
+    onCellClick(e, t, n) {
+      if (e.defaultPrevented) return;
+      let s = e.currentTarget;
+      if (n.type === "select" || n.type === "multiselect") {
+        (this.setFocused(t, n.id), this.openOptionPopover(s, t, n));
+        return;
+      }
+      if (n.type === "checkbox") {
+        if (e.target.classList.contains("og-checkbox")) return;
+        this.setFocused(t, n.id);
+        let r = A(this.doc, t, n.id) === !0;
+        this.commit(S(this.doc, t, n.id, !r), `cell:${t}:${n.id}`);
+        return;
+      }
+      if (n.type === "date") {
+        (this.setFocused(t, n.id), this.openDatePopover(s, t, n));
+        return;
+      }
+      if (n.type === "image") {
+        (this.setFocused(t, n.id), this.pickImageForCell(t, n.id));
+        return;
+      }
+      if (n.type === "note") {
+        this.setFocused(t, n.id);
+        let r = A(this.doc, t, n.id);
+        if (typeof r == "string" && r.trim()) this.openNoteReference(r);
+        else this.pickNoteForCell(t, n.id);
+        return;
+      }
+      if (Te(n.type)) {
+        this.setFocused(t, n.id);
+        return;
+      }
+      if (de(n.type)) {
+        if (n.type === "link" && (e.metaKey || e.ctrlKey)) {
+          let r = A(this.doc, t, n.id);
+          if (typeof r == "string" && r) {
+            (e.preventDefault(), this.openLinkValue(r));
+            return;
+          }
+        }
+        this.startEdit(t, n.id);
+      }
+    }
+    onCellKeydown(e, t, n) {
+      if (e.target !== e.currentTarget) return;
+      let s = this.displayedOrder(),
+        r = this.visibleColumns(),
+        l = s.findIndex((h) => h.id === t),
+        a = r.findIndex((h) => h.id === n.id),
+        c = e.metaKey || e.ctrlKey;
+      if (c && e.key.toLowerCase() === "z") {
+        (e.preventDefault(), e.shiftKey ? this.redo() : this.undo());
+        return;
+      }
+      if (c && e.key.toLowerCase() === "y") {
+        (e.preventDefault(), this.redo());
+        return;
+      }
+      let d = l,
+        u = a;
+      switch (e.key) {
+        case "ArrowUp":
+          d = l - 1;
+          break;
+        case "ArrowDown":
+          d = l + 1;
+          break;
+        case "ArrowLeft":
+          u = a - 1;
+          break;
+        case "ArrowRight":
+          u = a + 1;
+          break;
+        case "Tab":
+          u = a + (e.shiftKey ? -1 : 1);
+          break;
+        case "Enter":
+        case "F2":
+          if ((e.preventDefault(), n.type === "select" || n.type === "multiselect")) {
+            let h = e.currentTarget;
+            this.openOptionPopover(h, t, n);
+          } else if (n.type === "date") {
+            let h = e.currentTarget;
+            this.openDatePopover(h, t, n);
+          } else if (n.type === "image") this.pickImageForCell(t, n.id);
+          else if (n.type === "note") {
+            let h = A(this.doc, t, n.id);
+            typeof h == "string" && h.trim()
+              ? this.openNoteReference(h)
+              : this.pickNoteForCell(t, n.id);
+          } else
+            n.type === "checkbox"
+              ? this.commit(S(this.doc, t, n.id, A(this.doc, t, n.id) !== !0), `cell:${t}:${n.id}`)
+              : this.startEdit(t, n.id);
+          return;
+        case " ":
+          n.type === "checkbox" &&
+            (e.preventDefault(),
+            this.commit(S(this.doc, t, n.id, A(this.doc, t, n.id) !== !0), `cell:${t}:${n.id}`),
+            this.focusCell(t, n.id));
+          return;
+        case "Delete":
+        case "Backspace": {
+          if (Te(n.type)) return;
+          A(this.doc, t, n.id) !== void 0 &&
+            (e.preventDefault(),
+            this.commit(S(this.doc, t, n.id, null), `cell:${t}:${n.id}`),
+            this.focusCell(t, n.id));
+          return;
+        }
+        default:
+          break;
+      }
+      (d !== l || u !== a) &&
+        (u < 0 ? ((u = r.length - 1), (d -= 1)) : u >= r.length && ((u = 0), (d += 1)),
+        d >= 0 &&
+          d < s.length &&
+          r.length > 0 &&
+          (e.preventDefault(), this.focusCell(s[d].id, r[u].id)));
+    }
+    startEdit(e, t) {
+      let n = this.doc.columns.find((s) => s.id === t);
+      n &&
+        de(n.type) &&
+        (x(),
+        k(),
+        (this.focused = { rowId: e, colId: t }),
+        (this.editing = { rowId: e, colId: t }),
+        this.renderTable());
+    }
+    parseEditedInput(e, t) {
+      if (e.type === "number" || e.type === "progress") {
+        let n = t.trim();
+        if (n === "") return { ok: !0, value: null };
+        let s = Number(n);
+        return Number.isFinite(s)
+          ? { ok: !0, value: e.type === "progress" ? $(s) : s }
+          : { ok: !1, value: null };
+      }
+      if (e.type === "link") {
+        let n = t.trim();
+        return { ok: !0, value: n === "" ? null : n };
+      }
+      return { ok: !0, value: t.trim() === "" ? null : t };
+    }
+    applyEditedValue(e, t, n) {
+      let s = A(this.doc, e, t.id),
+        r = this.parseEditedInput(t, n);
+      if (((this.editing = null), !r.ok)) {
+        (new E.Notice(
+          "\u4E0D\u662F\u6709\u6548\u7684\u6570\u5B57\uFF0C\u5DF2\u4FDD\u7559\u539F\u503C",
+        ),
+          this.renderTable());
+        return;
+      }
+      let l = r.value;
+      if ((s ?? null) === l) {
+        this.renderTable();
+        return;
+      }
+      this.commit(S(this.doc, e, t.id, l));
+    }
+    openDatePopover(e, t, n) {
+      x();
+      let s = A(this.doc, t, n.id);
+      Be.open({
+        anchor: e,
+        value: typeof s == "string" && s ? s : null,
+        onPick: (r) => {
+          let l = A(this.doc, t, n.id),
+            a = r ?? null;
+          (l ?? null) !== a && (this.commit(S(this.doc, t, n.id, a)), this.focusCell(t, n.id));
+        },
+      });
+    }
+    openOptionPopover(e, t, n) {
+      k();
+      let s = this.doc.columns.find((l) => l.id === n.id);
+      if (!s) return;
+      let r = A(this.doc, t, s.id);
+      Re.open({
+        anchor: e,
+        column: s,
+        selected: Array.isArray(r) ? r.slice() : typeof r == "string" ? r : null,
+        onToggle: (l, a) => {
+          let c = this.doc.columns.find((u) => u.id === s.id);
+          if (!c) return;
+          let d = A(this.doc, t, c.id);
+          if (c.type === "select")
+            this.commit(S(this.doc, t, c.id, a ? l : null), `popover:${t}:${c.id}`);
+          else {
+            let u = Array.isArray(d) ? [...d] : [],
+              h = u.indexOf(l);
+            (a && h < 0 && u.push(l), !a && h >= 0 && u.splice(h, 1));
+            let p = (c.options ?? []).map((m) => m.id);
+            (u.sort((m, g) => p.indexOf(m) - p.indexOf(g)),
+              this.commit(S(this.doc, t, c.id, u.length ? u : null), `popover:${t}:${c.id}`));
+          }
+        },
+        onClear: () => {
+          this.commit(S(this.doc, t, s.id, null), `popover:${t}:${s.id}`);
+        },
+        onCreate: (l) => {
+          let a = Me(this.doc, s.id, l);
+          return a.option
+            ? (a.doc !== this.doc && this.commit(a.doc, `popover:${t}:${s.id}`), a.option)
+            : null;
+        },
+      });
+    }
+    openColumnMenu(e, t) {
+      let n = this.doc.columns.find((f) => f.id === t);
+      if (!n) return;
+      let s = e.currentTarget instanceof Element ? e.currentTarget : null;
+      if (Ie(s)) {
+        z();
+        return;
+      }
+      (x(), k());
+      let r = {
+          text: "type",
+          number: "hash",
+          progress: "percent",
+          link: "link",
+          image: "image",
+          note: "note",
+          checkbox: "checkbox",
+          date: "calendar",
+          select: "circleDot",
+          multiselect: "listChecks",
+          autoNumber: "listOrdered",
+          createdTime: "clock",
+          lastModifiedTime: "history",
+        },
+        l = this.sort?.columnId === t && this.sort.dir === "asc",
+        a = this.sort?.columnId === t && this.sort.dir === "desc",
+        c = {
+          text: ["\u6309\u6587\u672C\u5347\u5E8F", "\u6309\u6587\u672C\u964D\u5E8F"],
+          number: ["\u6309\u6570\u5B57\u5347\u5E8F", "\u6309\u6570\u5B57\u964D\u5E8F"],
+          progress: ["\u6309\u8FDB\u5EA6\u5347\u5E8F", "\u6309\u8FDB\u5EA6\u964D\u5E8F"],
+          link: ["\u6309\u94FE\u63A5\u5347\u5E8F", "\u6309\u94FE\u63A5\u964D\u5E8F"],
+          checkbox: ["\u672A\u52FE\u9009\u5728\u524D", "\u5DF2\u52FE\u9009\u5728\u524D"],
+          date: ["\u6309\u65E5\u671F\u5347\u5E8F", "\u6309\u65E5\u671F\u964D\u5E8F"],
+          select: ["\u6309\u9009\u9879\u987A\u5E8F", "\u6309\u9009\u9879\u5012\u5E8F"],
+          multiselect: ["\u6309\u9009\u9879\u987A\u5E8F", "\u6309\u9009\u9879\u5012\u5E8F"],
+          autoNumber: ["\u6309\u7F16\u53F7\u5347\u5E8F", "\u6309\u7F16\u53F7\u964D\u5E8F"],
+          createdTime: [
+            "\u6309\u521B\u5EFA\u65F6\u95F4\u5347\u5E8F",
+            "\u6309\u521B\u5EFA\u65F6\u95F4\u964D\u5E8F",
+          ],
+          lastModifiedTime: [
+            "\u6309\u4FEE\u6539\u65F6\u95F4\u5347\u5E8F",
+            "\u6309\u4FEE\u6539\u65F6\u95F4\u964D\u5E8F",
+          ],
+        },
+        [d, u] = c[n.type],
+        h = [
+          { label: d, icon: "arrowUp", checked: l, onSelect: () => this.toggleSort(t, "asc") },
+          { label: u, icon: "arrowDown", checked: a, onSelect: () => this.toggleSort(t, "desc") },
+        ];
+      (l || a) &&
+        h.push(
+          { separator: !0 },
+          {
+            label: "\u6E05\u9664\u6392\u5E8F",
+            icon: "x",
+            onSelect: () => {
+              ((this.sort = null),
+                this.persistViewState(),
+                this.renderFilterBar(),
+                this.renderToolbarState(),
+                this.renderTable(),
+                this.renderFooter());
+            },
+          },
+        );
+      let p = ie.map((f) => ({
+          label: se[f],
+          icon: r[f],
+          checked: f === n.type,
+          onSelect: () => {
+            f !== n.type && this.changeType(t, f);
+          },
+        })),
+        m = this.hiddenColumns.has(t),
+        g = [
+          {
+            label: "\u91CD\u547D\u540D",
+            icon: "pencil",
+            onSelect: () => this.promptRenameColumn(t),
+          },
+        ];
+      ((n.type === "select" || n.type === "multiselect") &&
+        g.push({
+          label: "\u7BA1\u7406\u9009\u9879\u2026",
+          icon: "listChecks",
+          onSelect: () => this.openOptionsModal(t),
+        }),
+        g.push(
+          { separator: !0 },
+          { label: "\u6392\u5E8F", icon: "arrowUpDown", checked: l || a, submenu: h },
+          {
+            label:
+              this.groupBy === t
+                ? "\u53D6\u6D88\u6309\u6B64\u5B57\u6BB5\u5206\u7EC4"
+                : "\u6309\u6B64\u5B57\u6BB5\u5206\u7EC4",
+            icon: "group",
+            checked: this.groupBy === t,
+            onSelect: () => this.setGroupBy(this.groupBy === t ? null : t),
+          },
+          { label: "\u5B57\u6BB5\u7C7B\u578B", icon: r[n.type], submenu: p },
+          { separator: !0 },
+          {
+            label: "\u5411\u5DE6\u79FB\u52A8",
+            icon: "arrowLeft",
+            disabled: this.doc.columns[0]?.id === t,
+            onSelect: () => this.commit(Je(this.doc, t, -1)),
+          },
+          {
+            label: "\u5411\u53F3\u79FB\u52A8",
+            icon: "arrowRight",
+            disabled: this.doc.columns[this.doc.columns.length - 1]?.id === t,
+            onSelect: () => this.commit(Je(this.doc, t, 1)),
+          },
+          {
+            label: m ? "\u663E\u793A\u5B57\u6BB5" : "\u9690\u85CF\u5B57\u6BB5",
+            icon: m ? "eye" : "eyeOff",
+            onSelect: () => this.toggleColumnHidden(t),
+          },
+          { separator: !0 },
+          {
+            label: "\u5220\u9664\u5B57\u6BB5",
+            icon: "trash",
+            danger: !0,
+            onSelect: () => this.deleteColumnWithConfirm(t),
+          },
+        ),
+        new oe({ x: e.clientX, y: e.clientY, anchor: s, entries: g }));
+    }
+    openRowMenu(e, t) {
+      let n = this.doc.rows.findIndex((r) => r.id === t);
+      if (n < 0) return;
+      let s = new E.Menu();
+      {
+        const exp = this.expandedRowId === t;
+        s.addItem((r) =>
+          r
+            .setTitle(exp ? "收起记录" : "展开记录")
+            .setIcon(exp ? "shrink" : "expand")
+            .onClick(() => this.toggleRowDrawer(t)),
+        );
+      }
+      (s.addSeparator(),
+        s.addItem((r) =>
+          r
+            .setTitle("\u5728\u4E0A\u65B9\u63D2\u5165\u884C")
+            .setIcon("arrow-up")
+            .onClick(() => {
+              let l = me(this.doc, n);
+              this.commit(l.doc);
+            }),
+        ),
+        s.addItem((r) =>
+          r
+            .setTitle("\u5728\u4E0B\u65B9\u63D2\u5165\u884C")
+            .setIcon("arrow-down")
+            .onClick(() => {
+              let l = me(this.doc, n + 1);
+              this.commit(l.doc);
+            }),
+        ),
+        s.addItem((r) =>
+          r
+            .setTitle("\u590D\u5236\u8FD9\u4E00\u884C")
+            .setIcon("copy")
+            .onClick(() => {
+              let l = Tt(this.doc, t);
+              l && this.commit(l.doc);
+            }),
+        ),
+        s.addSeparator(),
+        s.addItem((r) =>
+          r
+            .setTitle("\u4E0A\u79FB")
+            .setIcon("arrow-up")
+            .setDisabled(n === 0)
+            .onClick(() => this.commit(tt(this.doc, t, -1))),
+        ),
+        s.addItem((r) =>
+          r
+            .setTitle("\u4E0B\u79FB")
+            .setIcon("arrow-down")
+            .setDisabled(n === this.doc.rows.length - 1)
+            .onClick(() => this.commit(tt(this.doc, t, 1))),
+        ),
+        s.addSeparator(),
+        s.addItem((r) =>
+          r
+            .setTitle("\u5220\u9664\u8FD9\u4E00\u884C")
+            .setIcon("trash-2")
+            .setWarning(!0)
+            .onClick(() => this.deleteRowWithUndo(t)),
+        ),
+        e instanceof MouseEvent ? s.showAtMouseEvent(e) : s.showAtPosition({ x: 0, y: 0 }));
+    }
+    toggleRowDrawer(e) {
+      this.expandedRowId === e && this.rowDrawerEl ? this.closeRowDrawer() : this.openRowDrawer(e);
+    }
+    openRowDrawer(e) {
+      if (!this.loadedOnce || this.loadError) return;
+      const row = this.doc.rows.find((r) => r.id === e);
+      if (!row) return;
+      this.closeRowDrawer(!0);
+      this.expandedRowId = e;
+      const el = document.createElement("aside");
+      ((el.className = "og-record-drawer"), el.setAttribute("aria-label", "记录详情"));
+      ((this.rowDrawerEl = el), this.contentEl.appendChild(el));
+      (this.renderRowDrawer(), this.currentView().type === "table" && this.renderTable());
+      const key = (ev) => {
+        if (
+          ev.key === "Escape" &&
+          !I &&
+          !this.filterPopEl &&
+          !this.groupPopEl &&
+          !this.sortPopEl &&
+          !this.fieldManagerOpen &&
+          !this.rowHeightMenuOpen
+        ) {
+          (ev.preventDefault(), ev.stopPropagation(), this.closeRowDrawer());
+        }
+      };
+      (document.addEventListener("keydown", key, !0), (this.rowDrawerKeyHandler = key));
+      const outside = (ev) => {
+        const t = ev.target;
+        if (!(t instanceof Node)) return;
+        if (this.rowDrawerEl && this.rowDrawerEl.contains(t)) return;
+        if (
+          t instanceof Element &&
+          t.closest(".og-row-expand,.og-cal-chip,.og-kanban-card,.og-gallery-card,.og-popover")
+        )
+          return;
+        this.closeRowDrawer();
+      };
+      (document.addEventListener("click", outside), (this.rowDrawerOutsideHandler = outside));
+    }
+    closeRowDrawer(e) {
+      const t = this.rowDrawerEl;
+      if (t) t.remove();
+      if (this.rowDrawerKeyHandler)
+        (document.removeEventListener("keydown", this.rowDrawerKeyHandler, !0),
+          (this.rowDrawerKeyHandler = null));
+      if (this.rowDrawerOutsideHandler)
+        (document.removeEventListener("click", this.rowDrawerOutsideHandler),
+          (this.rowDrawerOutsideHandler = null));
+      const n = this.expandedRowId;
+      ((this.rowDrawerEl = null), (this.expandedRowId = null));
+      e || (n && this.loadedOnce && this.currentView().type === "table" && this.renderTable());
+    }
+    recordDisplayTitle(e) {
+      const t =
+        this.doc.columns.find((n) => n.type === "text" || n.type === "link") ?? this.doc.columns[0];
+      const n = t ? W(t, e.cells[t.id]).trim() : "";
+      return n || "未命名记录";
+    }
+    duplicateRowFromDrawer(e) {
+      const res = Tt(this.doc, e);
+      if (!res) return;
+      ((this.editing = null),
+        (this.focused = null),
+        x(),
+        k(),
+        this.commit(res.doc, `dup:${e}`),
+        this.openRowDrawer(res.row.id));
+    }
+    renderRowDrawer() {
+      const el = this.rowDrawerEl;
+      if (!el) return;
+      const row = this.doc.rows.find((r) => r.id === this.expandedRowId);
+      if (!row) {
+        this.closeRowDrawer();
+        return;
+      }
+      el.empty();
+      const rowId = this.expandedRowId,
+        head = el.createDiv({ cls: "og-rd-head" }),
+        titleWrap = head.createDiv({ cls: "og-rd-titlewrap" });
+      titleWrap.createDiv({ cls: "og-rd-title", text: this.recordDisplayTitle(row) });
+      const actions = head.createDiv({ cls: "og-rd-actions" });
+      const dup = actions.createEl("button", {
+        cls: "og-icon-btn og-rd-action",
+        type: "button",
+        attr: { "aria-label": "复制记录", title: "复制记录" },
+      });
+      (dup.appendChild(v("copy")),
+        dup.addEventListener("click", () => this.duplicateRowFromDrawer(rowId)));
+      const del = actions.createEl("button", {
+        cls: "og-icon-btn og-rd-action is-danger",
+        type: "button",
+        attr: { "aria-label": "删除记录", title: "删除记录" },
+      });
+      (del.appendChild(v("trash")),
+        del.addEventListener("click", () => this.deleteRowWithUndo(rowId)));
+      const close = actions.createEl("button", {
+        cls: "og-icon-btn og-rd-close",
+        type: "button",
+        attr: { "aria-label": "收起记录", title: "收起记录" },
+      });
+      (close.appendChild(v("x")), close.addEventListener("click", () => this.closeRowDrawer()));
+      const body = el.createDiv({ cls: "og-rd-body" }),
+        card = body.createDiv({ cls: "og-rd-card" });
+      for (const col of this.doc.columns) {
+        const field = card.createDiv({ cls: "og-rd-field" });
+        const label = field.createEl("span", { cls: "og-rd-label" });
+        (label.appendChild(v(B(col.type), "og-rd-type-ic")), label.createSpan({ text: col.name }));
+        const value = field.createDiv({ cls: "og-rd-value" });
+        buildRecordControl(
+          value,
+          col,
+          row.cells[col.id],
+          (colId, val) => this.updateRowCellInline(rowId, colId, val),
+          null,
+          this,
+        );
+      }
+    }
+    updateRowCellInline(e, t, n) {
+      const s = S(this.doc, e, t, n);
+      if (s === this.doc) return;
+      this.commit(s, `rowdetail:${e}:${t}`, { renderTable: !1 });
+      const row = this.doc.rows.find((r) => r.id === e),
+        col = this.doc.columns.find((r) => r.id === t);
+      if (!row || !col) return;
+      if (this.currentView().type !== "table") {
+        this.renderTable();
+      } else {
+        if (!this.hiddenColumns.has(t) && this.gridWrapEl) {
+          const td = this.gridWrapEl.querySelector(
+            `tr.og-row[data-row-id="${F(e)}"] > td.og-cell[data-col-id="${F(t)}"]`,
+          );
+          if (td) {
+            const fresh = this.buildCell(e, row.cells[t], col);
+            td.replaceWith(fresh);
+          }
+        }
+        this.refreshTimestampCells(e);
+      }
+      if (this.rowDrawerEl && this.expandedRowId === e) {
+        const titleEl = this.rowDrawerEl.querySelector(".og-rd-title");
+        titleEl && (titleEl.textContent = this.recordDisplayTitle(row));
+      }
+    }
+    onAddRow() {
+      if (this.doc.columns.length === 0) {
+        new E.Notice("\u5148\u6DFB\u52A0\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C");
+        return;
+      }
+      let e = me(this.doc);
+      (this.expandGroupForRow(e.doc, e.row.id),
+        this.commit(e.doc),
+        window.setTimeout(() => {
+          let t = this.firstVisibleColumn();
+          if (!t) return;
+          let n = this.gridWrapEl.querySelector(
+            `.og-cell[data-row-id="${F(e.row.id)}"][data-col-id="${F(t.id)}"]`,
+          );
+          n && (n.scrollIntoView({ block: "nearest" }), this.focusCell(e.row.id, t.id));
+        }, 0));
+    }
+    onAddColumn() {
+      new Ne(
+        this.app,
+        (e) => {
+          let t = Mt(this.doc, { name: e.name, type: e.type, options: e.options });
+          this.commit(t.doc);
+        },
+        this.doc.columns.map((t) => t.name),
+      ).open();
+    }
+    promptRenameColumn(e) {
+      let t = this.doc.columns.find((n) => n.id === e);
+      t &&
+        new Q(this.app, {
+          title: "\u91CD\u547D\u540D\u5B57\u6BB5",
+          label: "\u5B57\u6BB5\u540D\u79F0",
+          value: t.name,
+          onSubmit: (n) => {
+            this.commit(St(this.doc, e, n));
+          },
+        }).open();
+    }
+    openOptionsModal(e) {
+      new Fe(this.app, this.doc, e, (t) => {
+        this.commit(t, `options:${e}`);
+      }).open();
+    }
+    changeType(e, t) {
+      let n = this.doc.columns.find((a) => a.id === e);
+      if (!n) return;
+      let s = Ft(this.doc, e, t);
+      if (s === this.doc) return;
+      this.commit(s);
+      let r = se[n.type],
+        l = se[t];
+      if (t === "select" || t === "multiselect") {
+        let a = s.columns.find((c) => c.id === e)?.options?.length ?? 0;
+        new E.Notice(
+          `\u5B57\u6BB5\u5DF2\u4ECE\u300C${r}\u300D\u8F6C\u4E3A\u300C${l}\u300D\uFF0C\u751F\u6210\u4E86 ${a} \u4E2A\u9009\u9879\uFF08\u53EF\u5728 \u22EE \u83DC\u5355\u300C\u7BA1\u7406\u9009\u9879\u300D\u4E2D\u7F16\u8F91\uFF09`,
+        );
+      } else new E.Notice(`\u5B57\u6BB5\u5DF2\u4ECE\u300C${r}\u300D\u8F6C\u4E3A\u300C${l}\u300D`);
+    }
+    deleteColumnWithConfirm(e) {
+      let t = this.doc.columns.find((r) => r.id === e);
+      if (!t) return;
+      let n = this.doc.rows.some(
+          (r) => r.cells[e] !== void 0 && r.cells[e] !== null && r.cells[e] !== "",
+        ),
+        s = () => {
+          (this.groupBy === e && (this.groupBy = null),
+            (this.filters = this.filters.filter((r) => r.columnId !== e)),
+            this.sort?.columnId === e && (this.sort = null),
+            this.hiddenColumns.delete(e),
+            this.collapsedGroups.forEach((r) => {
+              r.startsWith(`${e}|`) && this.collapsedGroups.delete(r);
+            }),
+            this.persistViewState(),
+            this.renderToolbarState(),
+            this.renderFilterBar());
+        };
+      if (!n) {
+        (s(), this.commit(Qe(this.doc, e)));
+        return;
+      }
+      new Q(this.app, {
+        title: `\u5220\u9664\u5B57\u6BB5\u300C${t.name}\u300D`,
+        label: "\u786E\u8BA4",
+        placeholder:
+          "\u8F93\u5165 \u5220\u9664 \u786E\u8BA4\uFF08\u6B64\u5B57\u6BB5\u5DF2\u6709\u6570\u636E\uFF0C\u5220\u9664\u540E\u53EF\u64A4\u9500\uFF09",
+        confirmLabel: "\u5220\u9664\u5B57\u6BB5",
+        validate: (r) =>
+          r === "\u5220\u9664" ? null : "\u8BF7\u8F93\u5165\u300C\u5220\u9664\u300D\u786E\u8BA4",
+        onSubmit: () => {
+          (s(), this.commit(Qe(this.doc, e)), this.renderFilterBar());
+        },
+      }).open();
+    }
+    deleteRowWithUndo(e) {
+      this.selectedRows.delete(e);
+      let t = this.doc.columns[0];
+      if (this.doc.columns.length > 0) {
+        let n = this.doc.rows.find((r) => r.id === e);
+        n &&
+          this.doc.columns.some((r) => {
+            let l = n.cells[r.id];
+            return l != null && l !== "" && !(Array.isArray(l) && l.length === 0);
+          }) &&
+          t &&
+          new E.Notice(
+            "\u5DF2\u5220\u9664\u4E00\u884C\uFF08\u53EF\u7528\u64A4\u9500\u6062\u590D\uFF09",
+            2e3,
+          );
+      }
+      this.commit(Lt(this.doc, e));
+    }
+    toggleSort(e, t) {
+      (this.sort?.columnId === e && this.sort.dir === t
+        ? (this.sort = null)
+        : (this.sort = { columnId: e, dir: t }),
+        this.persistViewState(),
+        this.renderFilterBar(),
+        this.renderToolbarState(),
+        this.renderTable(),
+        this.renderFooter());
+    }
+    startColumnResize(e, t) {
+      if (e.button !== 0) return;
+      (e.preventDefault(), e.stopPropagation());
+      let n = e.clientX,
+        s = t.width,
+        r = s,
+        l = this.visibleColumns(),
+        a = l.findIndex((m) => m.id === t.id),
+        c = this.colGroupEl?.children[a + 1],
+        d = this.colGroupEl?.parentElement,
+        u = ot + lt + l.reduce((m, g) => m + g.width, 0);
+      ((this.resizingColumn = !0), document.body.classList.add("og-resizing"));
+      let h = (m) => {
+          let g = m.clientX - n;
+          ((r = Math.max(qe, Math.min(ze, Math.round(s + g)))),
+            c && (c.style.width = `${r}px`),
+            d && (d.style.width = `${u - s + r}px`));
+        },
+        p = () => {
+          (document.removeEventListener("mousemove", h),
+            document.removeEventListener("mouseup", p),
+            document.body.classList.remove("og-resizing"),
+            (this.resizingColumn = !1),
+            r !== s && this.commit(At(this.doc, t.id, r)));
+        };
+      (document.addEventListener("mousemove", h), document.addEventListener("mouseup", p));
+    }
+    uniqueExportPath(e) {
+      let t = this.file,
+        n = t && t.parent && t.parent.path && t.parent.path !== "/" ? t.parent.path : "",
+        s = t?.basename || "\u8868\u683C",
+        r = s,
+        l = 1;
+      for (;;) {
+        let a = `${r}.${e}`,
+          c = (0, E.normalizePath)(n ? `${n}/${a}` : a);
+        if (!this.app.vault.getAbstractFileByPath(c)) return { path: c, baseName: r };
+        ((r = `${s} ${l}`), (l += 1));
+      }
+    }
+    async pickExportPath(e, t) {
+      let n = null;
+      try {
+        let s = window.require("electron");
+        n = s?.remote?.dialog || null;
+      } catch {}
+      if (!n) {
+        try {
+          n = window.require("@electron/remote")?.dialog || null;
+        } catch {}
+      }
+      if (!n || typeof n.showSaveDialog !== "function") return;
+      let s = await n.showSaveDialog({
+        title: "\u5BFC\u51FA\u591A\u7EF4\u8868\u683C",
+        defaultPath: `${t}.${e}`,
+        filters:
+          e === "zip"
+            ? [{ name: "ZIP \u538B\u7F29\u5305", extensions: ["zip"] }]
+            : [{ name: "Excel \u5DE5\u4F5C\u7C3F", extensions: ["xlsx"] }],
+      });
+      if (!s || s.canceled || !s.filePath) return null;
+      return s.filePath;
+    }
+    async exportXlsx() {
+      if (!this.file) return;
+      if (!this.loadedOnce || this.loadError) {
+        new E.Notice(
+          "\u5F53\u524D\u8868\u683C\u5C1A\u672A\u6210\u529F\u52A0\u8F7D\uFF0C\u65E0\u6CD5\u5BFC\u51FA",
+        );
+        return;
+      }
+      if (this.exporting) return;
+      if (this.doc.columns.length === 0) {
+        new E.Notice("\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u5BFC\u51FA");
+        return;
+      }
+      this.exporting = !0;
+      try {
+        let e = this.doc,
+          t = Ut(e, this.file.basename),
+          n = t.byteLength > rt,
+          s = n ? "zip" : "xlsx",
+          l = this.file.basename || "\u8868\u683C",
+          i = await this.pickExportPath(s, l);
+        if (i === null) return;
+        let r,
+          a = t;
+        if (typeof i == "string") r = i;
+        else {
+          let c = this.uniqueExportPath(s);
+          ((r = c.path), (l = c.baseName));
+        }
+        if (n) a = (await qt(t, `${l}.xlsx`, { threshold: 0 })).data;
+        if (typeof i == "string") window.require("fs").writeFileSync(r, Buffer.from(a));
+        else {
+          let c = new ArrayBuffer(a.byteLength);
+          (new Uint8Array(c).set(a), await this.app.vault.createBinary(r, c));
+        }
+        if (n) {
+          let d = (t.byteLength / 1048576).toFixed(1);
+          new E.Notice(
+            `\u8868\u683C\u8F83\u5927\uFF08XLSX ${d} MB\uFF09\uFF0C\u5DF2\u5BFC\u51FA ZIP\uFF08\u5185\u542B XLSX\uFF09\uFF1A${r}`,
+            5e3,
+          );
+        } else new E.Notice(`\u5DF2\u5BFC\u51FA XLSX\uFF1A${r}`, 4500);
+      } catch (e) {
+        new E.Notice(
+          `\u5BFC\u51FA\u5931\u8D25\uFF1A${e instanceof Error ? e.message : String(e)}`,
+          6e3,
+        );
+      } finally {
+        this.exporting = !1;
+      }
+    }
+    focusSearch() {
+      (this.searchEl?.focus(), this.searchEl?.select());
+    }
+  };
+function at(o) {
+  let i = document.createElement("col");
+  return ((i.style.width = `${o}px`), i);
+}
+function ct(o) {
+  let i = document.createElement("div");
+  return ((i.className = o), i);
+}
+function Ve(o, i) {
+  let e = document.createElement("span");
+  return ((e.className = `og-pill og-opt-${i}`), (e.textContent = o), (e.title = o), e);
+}
+function F(o) {
+  return typeof CSS < "u" && typeof CSS.escape == "function"
+    ? CSS.escape(o)
+    : o.replace(/["\\]/g, "\\$&");
+}
+var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {} },
+  $e = class extends N.Plugin {
+    constructor() {
+      super(...arguments);
+      this.settings = { ...zt };
+      this.saveTimerForSettings = null;
+    }
+    async onload() {
+      (await this.loadSettings(),
+        this.registerView(Ee, (e) => new K(e, this)),
+        this.registerExtensions([Pe], Ee),
+        this.addRibbonIcon("table", "\u65B0\u5EFA\u591A\u7EF4\u8868\u683C", () => {
+          this.createNewGrid();
+        }),
+        this.addCommand({
+          id: "create-grid",
+          name: "\u65B0\u5EFA\u591A\u7EF4\u8868\u683C",
+          callback: () => {
+            this.createNewGrid();
+          },
+        }),
+        this.addCommand({
+          id: "export-xlsx",
+          name: "\u5BFC\u51FA\u4E3A XLSX",
+          checkCallback: (e) => {
+            let t = this.getActiveGrid();
+            return t ? (e || t.exportXlsx(), !0) : !1;
+          },
+        }),
+        this.addCommand({
+          id: "focus-search",
+          name: "\u5728\u5F53\u524D\u591A\u7EF4\u8868\u683C\u4E2D\u641C\u7D22",
+          checkCallback: (e) => {
+            let t = this.getActiveGrid();
+            return t ? (e || t.focusSearch(), !0) : !1;
+          },
+        }),
+        this.registerEvent(
+          this.app.vault.on("modify", (e) => {
+            if (e instanceof N.TFile && e.extension.toLowerCase() === Pe)
+              for (let t of this.app.workspace.getLeavesOfType(Ee)) {
+                let n = t.view;
+                n instanceof K && n.file?.path === e.path && n.handleExternalModify();
+              }
+          }),
+        ),
+        this.addSettingTab(new dt(this.app, this)),
+        this.app.workspace.onLayoutReady(() => {}));
+    }
+    onunload() {
+      this.saveTimerForSettings &&
+        (window.clearTimeout(this.saveTimerForSettings),
+        (this.saveTimerForSettings = null),
+        this.saveData(this.settings));
+    }
+    getActiveGrid() {
+      let e = this.app.workspace.getActiveViewOfType(K);
+      if (e instanceof K) return e;
+      let t = this.app.workspace.activeLeaf;
+      return t?.view instanceof K ? t.view : null;
+    }
+    updateViewHeader() {}
+    async loadSettings() {
+      let e = await this.loadData();
+      this.settings = { ...zt, ...(e ?? {}) };
+    }
+    async saveSettings() {
+      (this.saveTimerForSettings && window.clearTimeout(this.saveTimerForSettings),
+        (this.saveTimerForSettings = window.setTimeout(() => {
+          ((this.saveTimerForSettings = null), this.saveData(this.settings));
+        }, 200)));
+    }
+    async createNewGrid() {
+      let e = this.settings.newFileFolder.trim(),
+        t = (0, N.normalizePath)(e || "/");
+      try {
+        e && (this.app.vault.getAbstractFileByPath(t) || (await this.app.vault.createFolder(t)));
+        let n = nt(e, "\u672A\u547D\u540D"),
+          s = 1;
+        for (; this.app.vault.getAbstractFileByPath(n);)
+          ((n = nt(e, `\u672A\u547D\u540D ${s}`)), (s += 1));
+        let r = await this.app.vault.create(n, "");
+        await this.openGridFile(r, !1);
+      } catch (n) {
+        new N.Notice(`\u65B0\u5EFA\u5931\u8D25\uFF1A${n instanceof Error ? n.message : String(n)}`);
+      }
+    }
+    async openGridFile(e, t) {
+      let n = t ? this.app.workspace.getLeaf("tab") : this.app.workspace.getLeaf(!1);
+      n &&
+        (await n.openFile(e, { active: !0 }), this.app.workspace.setActiveLeaf(n, { focus: !0 }));
+    }
+  },
+  dt = class extends N.PluginSettingTab {
+    constructor(i, e) {
+      (super(i, e), (this.plugin = e));
+    }
+    display() {
+      let { containerEl: i } = this;
+      (i.empty(),
+        new N.Setting(i)
+          .setName("\u65B0\u5EFA\u6587\u4EF6\u7684\u9ED8\u8BA4\u6587\u4EF6\u5939")
+          .setDesc(
+            "\u7559\u7A7A\u8868\u793A\u653E\u5728\u5E93\u6839\u76EE\u5F55\u3002\u4E5F\u53EF\u4EE5\u5199\u5DF2\u6709\u6587\u4EF6\u5939\u8DEF\u5F84\uFF0C\u4F8B\u5982\u300C\u8868\u683C\u300D\u3002",
+          )
+          .addText((e) =>
+            e
+              .setPlaceholder("\u4F8B\u5982\uFF1A\u8868\u683C")
+              .setValue(this.plugin.settings.newFileFolder)
+              .onChange(async (t) => {
+                ((this.plugin.settings.newFileFolder = t.trim()), await this.plugin.saveSettings());
+              }),
+          ),
+        new N.Setting(i)
+          .setName("\u7A7A\u6587\u4EF6\u81EA\u52A8\u5957\u7528\u9ED8\u8BA4\u6A21\u677F")
+          .setDesc(
+            "\u6253\u5F00\u4E00\u4E2A\u7A7A\u7684 .grid \u6587\u4EF6\u65F6\uFF0C\u76F4\u63A5\u751F\u6210\u300C\u540D\u79F0 / \u72B6\u6001 / \u6807\u7B7E / \u622A\u6B62\u65E5\u671F / \u5907\u6CE8\u300D\u8FD9\u51E0\u4E2A\u9ED8\u8BA4\u5B57\u6BB5\u3002",
+          )
+          .addToggle((e) =>
+            e.setValue(this.plugin.settings.applyTemplateToBlank).onChange(async (t) => {
+              ((this.plugin.settings.applyTemplateToBlank = t), await this.plugin.saveSettings());
+            }),
+          ),
+        i.createEl("p", {
+          cls: "setting-item-description",
+          text: "\u6570\u636E\u5C31\u662F\u540C\u4E00\u4E2A .grid \u6587\u4EF6\u91CC\u7684 JSON\uFF0C\u4E0D\u4F1A\u62C6\u6210\u4E00\u5806\u7B14\u8BB0\u3002\u53EF\u7528\u547D\u4EE4\u9762\u677F\u300C\u65B0\u5EFA\u591A\u7EF4\u8868\u683C\u300D\uFF0C\u6216\u70B9\u5DE6\u4FA7\u680F\u7684\u8868\u683C\u56FE\u6807\u3002",
+        }));
+    }
+  };

@@ -1,0 +1,9 @@
+{
+  "id": "grid-multitable",
+  "name": "Grid 多维表格",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "本地多维表格数据库：在单个 .grid 文件中管理文本、数字、日期、图片、笔记引用等字段，支持表格、看板、画册、日历视图、筛选分组排序与 XLSX 导出.",
+  "author": "shizhu",
+  "isDesktopOnly": true
+}
