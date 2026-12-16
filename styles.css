@@ -4655,15 +4655,6 @@ button.og-row-expand:hover {
   background: var(--og-hover);
 }
 
-.og-tb-feedback {
-  color: var(--og-muted);
-}
-
-.og-tb-feedback:hover {
-  color: var(--og-accent);
-  background: var(--og-accent-soft);
-}
-
 /* 多选状态下替换表头的操作条 */
 .og-sel-header {
   position: sticky;

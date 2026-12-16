@@ -4046,18 +4046,7 @@ var FEEDBACK_FORM_URL =
           !1,
           !0,
         )));
-      let feedbackGroup = this.toolbarEl.createDiv({ cls: "og-tb-group" });
-      ((this.feedbackBtn = this.makeButton(
-        feedbackGroup,
-        "feedback",
-        __t("\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE"),
-        () => this.openFeedbackForm(),
-        !1,
-        !0,
-      )),
-        this.feedbackBtn.addClass("og-tb-feedback"),
-        this.feedbackBtn.setAttribute("title", __t("\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE")),
-        (this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
+      ((this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
         (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
         (this.footerEl = this.contentEl.createDiv({ cls: "og-footer" })),
         (this.statusEl = this.footerEl.createSpan({ cls: "og-status" })));
@@ -6964,14 +6953,6 @@ var FEEDBACK_FORM_URL =
       } catch {
         new E.Notice(__t("\u65E0\u6CD5\u6253\u5F00\u94FE\u63A5"));
       }
-    }
-    openFeedbackForm() {
-      let e = mt(FEEDBACK_FORM_URL);
-      if (!e) {
-        new E.Notice(__t("\u53CD\u9988\u8868\u5355\u94FE\u63A5\u6682\u672A\u914D\u7F6E"));
-        return;
-      }
-      this.openLinkValue(e);
     }
     refreshTimestampCells(e) {
       let t = this.gridWrapEl;
