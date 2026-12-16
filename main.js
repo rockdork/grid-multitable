@@ -39,7 +39,7 @@ function initLanguage(e) {
   CURRENT_LANG =
     e === "zh" || e === "en" ? e : isSimplifiedChinese(detectObsidianLanguage()) ? "zh" : "en";
 }
-function T(e, t) {
+function __t(e, t) {
   return CURRENT_LANG === "en"
     ? t !== void 0
       ? t
@@ -374,7 +374,7 @@ var Jt = "view_default",
     calendar: "\u65E5\u5386\u89C6\u56FE",
   };
 function pt() {
-  return { id: Jt, name: T("\u8868\u683C\u89C6\u56FE"), type: "table" };
+  return { id: Jt, name: __t("\u8868\u683C\u89C6\u56FE"), type: "table" };
 }
 var ie = [
     "text",
@@ -501,19 +501,19 @@ function on() {
     format: "obsidian-grid",
     version: 1,
     columns: [
-      ee(T("\u540D\u79F0"), "text"),
-      ee(T("\u72B6\u6001"), "select", [
-        T("\u5F85\u529E"),
-        T("\u8FDB\u884C\u4E2D"),
-        T("\u5DF2\u5B8C\u6210"),
+      ee(__t("\u540D\u79F0"), "text"),
+      ee(__t("\u72B6\u6001"), "select", [
+        __t("\u5F85\u529E"),
+        __t("\u8FDB\u884C\u4E2D"),
+        __t("\u5DF2\u5B8C\u6210"),
       ]),
-      ee(T("\u6807\u7B7E"), "multiselect", [
-        T("\u91CD\u8981"),
-        T("\u4E00\u822C"),
-        T("\u7A0D\u540E"),
+      ee(__t("\u6807\u7B7E"), "multiselect", [
+        __t("\u91CD\u8981"),
+        __t("\u4E00\u822C"),
+        __t("\u7A0D\u540E"),
       ]),
-      ee(T("\u622A\u6B62\u65E5\u671F"), "date"),
-      ee(T("\u5907\u6CE8"), "text"),
+      ee(__t("\u622A\u6B62\u65E5\u671F"), "date"),
+      ee(__t("\u5907\u6CE8"), "text"),
     ],
     rows: [],
   };
@@ -531,7 +531,7 @@ function ln(o) {
     e =
       typeof o.name == "string" && o.name.trim()
         ? o.name.trim()
-        : T("\u672A\u547D\u540D\u5B57\u6BB5"),
+        : __t("\u672A\u547D\u540D\u5B57\u6BB5"),
     t = typeof o.id == "string" && o.id ? o.id : D("c"),
     n =
       typeof o.width == "number"
@@ -595,13 +595,13 @@ function De(o) {
   }
   if (!ne(i) || i.format !== "obsidian-grid")
     throw new Z(
-      T(
+      __t(
         '\u4E0D\u662F\u591A\u7EF4\u8868\u683C\u6587\u4EF6\uFF08\u7F3A\u5C11 format: "obsidian-grid"\uFF09',
       ),
     );
   if (!Array.isArray(i.columns) || !Array.isArray(i.rows))
     throw new Z(
-      T(
+      __t(
         "\u6587\u4EF6\u7ED3\u6784\u4E0D\u5B8C\u6574\uFF1Acolumns \u548C rows \u5FC5\u987B\u662F\u6570\u7EC4",
       ),
     );
@@ -640,7 +640,7 @@ function De(o) {
           c.type === "kanban" || c.type === "gallery" || c.type === "calendar" ? c.type : "table",
         u = typeof c.id == "string" && c.id ? c.id : D("v");
       (a.has(u) && (u = D("v")), a.add(u));
-      let h = typeof c.name == "string" && c.name.trim() ? c.name.trim() : T(ht[d]),
+      let h = typeof c.name == "string" && c.name.trim() ? c.name.trim() : __t(ht[d]),
         p = { id: u, name: h, type: d };
       (typeof c.groupBy == "string" && c.groupBy && (p.groupBy = c.groupBy),
         typeof c.groupSort == "string" &&
@@ -698,7 +698,7 @@ function De(o) {
   let legacyH =
     typeof i.rowHeight == "number" && Number.isFinite(i.rowHeight) ? Le(i.rowHeight) : null;
   if (l.length || legacyH) {
-    l.length || l.push({ id: Jt, name: T("表格视图"), type: "table" });
+    l.length || l.push({ id: Jt, name: __t("表格视图"), type: "table" });
     if (legacyH && legacyH !== H)
       for (let p of l) typeof p.rowHeight != "number" && (p.rowHeight = legacyH);
     r.views = l;
@@ -750,7 +750,7 @@ function cn(o, i) {
 function wt(o, i, e) {
   let t = Ze(o),
     n = t.views,
-    s = e?.trim() || T(ht[i]) || T("\u8868\u683C\u89C6\u56FE"),
+    s = e?.trim() || __t(ht[i]) || __t("\u8868\u683C\u89C6\u56FE"),
     r = { id: D("v"), name: cn(n, s), type: i };
   if (i === "kanban") {
     let l = o.columns.find((a) => a.type === "select" || a.type === "multiselect");
@@ -866,7 +866,7 @@ function Dt(o, i) {
   return t.length === o.rows.length ? o : { ...o, rows: t };
 }
 function un(o, i) {
-  let e = o.name.trim() || T("\u672A\u547D\u540D\u5B57\u6BB5"),
+  let e = o.name.trim() || __t("\u672A\u547D\u540D\u5B57\u6BB5"),
     t = ie.includes(o.type) ? o.type : "text",
     n = new Set(),
     s = [];
@@ -1131,7 +1131,7 @@ function W(o, i) {
     case "note":
       return typeof i == "string" ? i : "";
     case "checkbox":
-      return i === !0 ? T("\u662F") : T("\u5426");
+      return i === !0 ? __t("\u662F") : __t("\u5426");
     case "date":
       return typeof i == "string" ? i : "";
     case "autoNumber":
@@ -1281,8 +1281,8 @@ function Bt(o, i, e) {
 }
 function Se(o) {
   let i = [
-    { op: "isEmpty", label: T("为空"), needsValue: "none" },
-    { op: "notEmpty", label: T("不为空"), needsValue: "none" },
+    { op: "isEmpty", label: __t("为空"), needsValue: "none" },
+    { op: "notEmpty", label: __t("不为空"), needsValue: "none" },
   ];
   switch (o) {
     case "text":
@@ -1292,52 +1292,52 @@ function Se(o) {
     case "createdTime":
     case "lastModifiedTime":
       return [
-        { op: "contains", label: T("包含"), needsValue: "text" },
-        { op: "notContains", label: T("不包含"), needsValue: "text" },
-        { op: "eq", label: T("等于"), needsValue: "text" },
-        { op: "ne", label: T("不等于"), needsValue: "text" },
-        { op: "startsWith", label: T("开头是"), needsValue: "text" },
-        { op: "endsWith", label: T("结尾是"), needsValue: "text" },
+        { op: "contains", label: __t("包含"), needsValue: "text" },
+        { op: "notContains", label: __t("不包含"), needsValue: "text" },
+        { op: "eq", label: __t("等于"), needsValue: "text" },
+        { op: "ne", label: __t("不等于"), needsValue: "text" },
+        { op: "startsWith", label: __t("开头是"), needsValue: "text" },
+        { op: "endsWith", label: __t("结尾是"), needsValue: "text" },
         ...i,
       ];
     case "number":
     case "progress":
     case "autoNumber":
       return [
-        { op: "eq", label: T("等于"), needsValue: "number" },
-        { op: "ne", label: T("不等于"), needsValue: "number" },
-        { op: "gt", label: T("大于"), needsValue: "number" },
-        { op: "gte", label: T("大于等于"), needsValue: "number" },
-        { op: "lt", label: T("小于"), needsValue: "number" },
-        { op: "lte", label: T("小于等于"), needsValue: "number" },
+        { op: "eq", label: __t("等于"), needsValue: "number" },
+        { op: "ne", label: __t("不等于"), needsValue: "number" },
+        { op: "gt", label: __t("大于"), needsValue: "number" },
+        { op: "gte", label: __t("大于等于"), needsValue: "number" },
+        { op: "lt", label: __t("小于"), needsValue: "number" },
+        { op: "lte", label: __t("小于等于"), needsValue: "number" },
         ...i,
       ];
     case "date":
       return [
-        { op: "eq", label: T("等于"), needsValue: "date" },
-        { op: "ne", label: T("不等于"), needsValue: "date" },
-        { op: "gt", label: T("晚于"), needsValue: "date" },
-        { op: "gte", label: T("不早于"), needsValue: "date" },
-        { op: "lt", label: T("早于"), needsValue: "date" },
-        { op: "lte", label: T("不晚于"), needsValue: "date" },
+        { op: "eq", label: __t("等于"), needsValue: "date" },
+        { op: "ne", label: __t("不等于"), needsValue: "date" },
+        { op: "gt", label: __t("晚于"), needsValue: "date" },
+        { op: "gte", label: __t("不早于"), needsValue: "date" },
+        { op: "lt", label: __t("早于"), needsValue: "date" },
+        { op: "lte", label: __t("不晚于"), needsValue: "date" },
         ...i,
       ];
     case "select":
       return [
-        { op: "eq", label: T("是"), needsValue: "option" },
-        { op: "ne", label: T("不是"), needsValue: "option" },
+        { op: "eq", label: __t("是"), needsValue: "option" },
+        { op: "ne", label: __t("不是"), needsValue: "option" },
         ...i,
       ];
     case "multiselect":
       return [
-        { op: "includes", label: T("包含选项"), needsValue: "option" },
-        { op: "excludes", label: T("不包含选项"), needsValue: "option" },
+        { op: "includes", label: __t("包含选项"), needsValue: "option" },
+        { op: "excludes", label: __t("不包含选项"), needsValue: "option" },
         ...i,
       ];
     case "checkbox":
       return [
-        { op: "isTrue", label: T("已勾选"), needsValue: "none" },
-        { op: "isFalse", label: T("未勾选"), needsValue: "none" },
+        { op: "isTrue", label: __t("已勾选"), needsValue: "none" },
+        { op: "isFalse", label: __t("未勾选"), needsValue: "none" },
       ];
   }
 }
@@ -1458,7 +1458,7 @@ function Ae(o, i, e) {
       c.length && r.push({ key: `o:${a.id}`, label: a.name, color: a.color, rows: c });
     }
     let l = i.filter((a) => !M(t, a.cells[t.id]));
-    return (l.length && r.push({ key: R, label: T("\u672A\u8BBE\u7F6E"), rows: l }), r);
+    return (l.length && r.push({ key: R, label: __t("\u672A\u8BBE\u7F6E"), rows: l }), r);
   }
   if (t.type === "multiselect") {
     let r = t.options ?? [],
@@ -1494,7 +1494,7 @@ function Ae(o, i, e) {
       })
       .map((d) => {
         let u = a.get(d);
-        if (d === R) return { key: d, label: T("\u672A\u8BBE\u7F6E"), rows: u.rows };
+        if (d === R) return { key: d, label: __t("\u672A\u8BBE\u7F6E"), rows: u.rows };
         let h = u.ids.map((p) => M(t, p)?.name ?? "").filter(Boolean);
         return { key: d, label: h.join("\u3001"), color: M(t, u.ids[0])?.color, rows: u.rows };
       });
@@ -1504,8 +1504,8 @@ function Ae(o, i, e) {
       l = i.filter((c) => c.cells[t.id] === !0),
       a = [];
     return (
-      r.length && a.push({ key: "b:false", label: T("\u672A\u52FE\u9009"), rows: r }),
-      l.length && a.push({ key: "b:true", label: T("\u5DF2\u52FE\u9009"), rows: l }),
+      r.length && a.push({ key: "b:false", label: __t("\u672A\u52FE\u9009"), rows: r }),
+      l.length && a.push({ key: "b:true", label: __t("\u5DF2\u52FE\u9009"), rows: l }),
       a
     );
   }
@@ -1528,7 +1528,7 @@ function Ae(o, i, e) {
     )
     .map((r) => ({
       key: r,
-      label: r === R ? T("\u672A\u8BBE\u7F6E") : r.slice(2),
+      label: r === R ? __t("\u672A\u8BBE\u7F6E") : r.slice(2),
       rows: n.get(r),
     }));
 }
@@ -1696,16 +1696,21 @@ var Q = class extends O.Modal {
       }),
       (this.errorEl = e.createDiv({ cls: "og-modal-error" })));
     let n = e.createDiv({ cls: "og-modal-buttons" });
-    n.createEl("button", { text: T("\u53D6\u6D88"), cls: "og-btn" }).addEventListener("click", () =>
-      this.close(),
+    n.createEl("button", { text: __t("\u53D6\u6D88"), cls: "og-btn" }).addEventListener(
+      "click",
+      () => this.close(),
     );
     let r = n.createEl("button", {
-        text: this.opts.confirmLabel ?? T("\u786E\u5B9A"),
+        text: this.opts.confirmLabel ?? __t("\u786E\u5B9A"),
         cls: "og-btn mod-cta",
       }),
       l = () => {
         let a = t.value.trim(),
-          c = this.opts.validate ? this.opts.validate(a) : a ? null : T("\u4E0D\u80FD\u4E3A\u7A7A");
+          c = this.opts.validate
+            ? this.opts.validate(a)
+            : a
+              ? null
+              : __t("\u4E0D\u80FD\u4E3A\u7A7A");
         if (c) {
           (this.errorEl?.setText(c), t.focus());
           return;
@@ -1732,7 +1737,7 @@ function yn(o) {
 var NotePicker = class extends E.FuzzySuggestModal {
   constructor(e, t) {
     super(e);
-    ((this.onPick = t), this.setPlaceholder(T("搜索要引用的笔记…")));
+    ((this.onPick = t), this.setPlaceholder(__t("搜索要引用的笔记…")));
   }
   getItems() {
     return this.app.vault
@@ -1756,7 +1761,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
   if (type === "text") {
     const ta = field.createEl("textarea", {
       cls: "og-modal-textarea og-rowedit-textarea",
-      attr: { rows: "2", placeholder: T("输入文本") },
+      attr: { rows: "2", placeholder: __t("输入文本") },
     });
     ((ta.value = typeof val == "string" ? val : ""),
       ta.addEventListener("input", () => {
@@ -1788,14 +1793,14 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
       clearBtn = actions.createEl("button", {
         cls: "og-rowedit-image-btn is-subtle",
         type: "button",
-        text: T("清除"),
+        text: __t("清除"),
       });
     const sync = () => {
-      ((label.textContent = cur ? (view ? view.noteDisplayName(cur) : cur) : T("未选择笔记")),
+      ((label.textContent = cur ? (view ? view.noteDisplayName(cur) : cur) : __t("未选择笔记")),
         label.classList.toggle("is-placeholder", !cur),
-        (card.title = cur || T("点击选择笔记")),
+        (card.title = cur || __t("点击选择笔记")),
         clearBtn.classList.toggle("is-hidden", !cur),
-        (pickBtn.textContent = cur ? T("更换笔记") : T("选择笔记")));
+        (pickBtn.textContent = cur ? __t("更换笔记") : __t("选择笔记")));
     };
     pickBtn.addEventListener("click", () => {
       if (!view) return;
@@ -1819,7 +1824,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
       clearBtn = actions.createEl("button", {
         cls: "og-rowedit-image-btn is-subtle",
         type: "button",
-        text: T("清除"),
+        text: __t("清除"),
       }),
       pathEl = wrap.createSpan({ cls: "og-rowedit-image-path" });
     const sync = () => {
@@ -1833,13 +1838,13 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
             "error",
             () => {
               (preview.empty(),
-                preview.createSpan({ cls: "og-rowedit-image-empty", text: T("图片无法预览") }));
+                preview.createSpan({ cls: "og-rowedit-image-empty", text: __t("图片无法预览") }));
             },
             { once: !0 },
           ),
           preview.appendChild(img));
-      } else preview.createSpan({ cls: "og-rowedit-image-empty", text: T("未选择图片") });
-      ((pickBtn.textContent = cur ? T("更换图片") : T("选择图片")),
+      } else preview.createSpan({ cls: "og-rowedit-image-empty", text: __t("未选择图片") });
+      ((pickBtn.textContent = cur ? __t("更换图片") : __t("选择图片")),
         clearBtn.classList.toggle("is-hidden", !cur),
         (pathEl.textContent = cur),
         (pathEl.title = cur),
@@ -1870,7 +1875,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
       attr:
         type === "progress"
           ? { min: "0", max: "100", step: "1", placeholder: "0–100" }
-          : { step: "any", placeholder: T("数值") },
+          : { step: "any", placeholder: __t("数值") },
     });
     input.value = typeof val == "number" ? String(val) : "";
     (input.addEventListener("input", () => {
@@ -1898,7 +1903,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
     const text = btn.createSpan({ cls: "og-rowedit-date-text" });
     let cur = typeof val == "string" && /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "";
     const sync = () => {
-      ((text.textContent = cur || T("选择日期")), text.classList.toggle("is-placeholder", !cur));
+      ((text.textContent = cur || __t("选择日期")), text.classList.toggle("is-placeholder", !cur));
     };
     (sync(),
       btn.addEventListener("click", () => {
@@ -1913,7 +1918,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
       first(btn));
   } else if (type === "select") {
     const sel = field.createEl("select", { cls: "og-rowedit-select" });
-    const empty = sel.createEl("option", { text: T("未设置") });
+    const empty = sel.createEl("option", { text: __t("未设置") });
     empty.value = "";
     for (const opt of col.options ?? []) {
       const o = sel.createEl("option", { text: opt.name });
@@ -1954,7 +1959,7 @@ var Ne = class extends O.Modal {
     onOpen() {
       let { contentEl: e } = this;
       (this.modalEl.addClass("og-modal-shell"),
-        this.titleEl.setText(T("\u6DFB\u52A0\u5B57\u6BB5")),
+        this.titleEl.setText(__t("\u6DFB\u52A0\u5B57\u6BB5")),
         e.empty(),
         e.addClass("og-modal"));
       let t = "text",
@@ -1962,7 +1967,7 @@ var Ne = class extends O.Modal {
           cls: "og-modal-input",
           type: "text",
           attr: {
-            placeholder: T(
+            placeholder: __t(
               "\u5B57\u6BB5\u540D\u79F0\uFF0C\u4F8B\u5982\u300C\u72B6\u6001\u300D\u300C\u4F18\u5148\u7EA7\u300D",
             ),
           },
@@ -1970,7 +1975,7 @@ var Ne = class extends O.Modal {
       let I = () => {
         let f = cn(
           this.existingNames.map((b) => ({ name: b })),
-          T(se[t]),
+          __t(se[t]),
         );
         return ((this.autoName = f), f);
       };
@@ -1980,7 +1985,7 @@ var Ne = class extends O.Modal {
           this.errorEl && this.errorEl.setText("");
         }));
       let s = e.createDiv({ cls: "og-modal-field" });
-      s.createSpan({ cls: "og-modal-label", text: T("\u5B57\u6BB5\u7C7B\u578B") });
+      s.createSpan({ cls: "og-modal-label", text: __t("\u5B57\u6BB5\u7C7B\u578B") });
       let r = s.createDiv({ cls: "og-type-picker" }),
         l = new Map();
       for (let f of ie) {
@@ -1990,7 +1995,7 @@ var Ne = class extends O.Modal {
           attr: { "aria-pressed": f === t ? "true" : "false", "data-type": f },
         });
         (b.appendChild(v(B(f), "og-type-option-ic")),
-          b.createSpan({ text: T(se[f]) }),
+          b.createSpan({ text: __t(se[f]) }),
           f === t && b.addClass("is-active"),
           b.addEventListener("click", () => {
             let C = n.value.trim();
@@ -2006,12 +2011,12 @@ var Ne = class extends O.Modal {
           l.set(f, b));
       }
       let a = e.createDiv({ cls: "og-modal-field og-modal-options" }),
-        c = a.createSpan({ cls: "og-modal-label", text: T("\u53EF\u9009\u9879") }),
+        c = a.createSpan({ cls: "og-modal-label", text: __t("\u53EF\u9009\u9879") }),
         d = a.createEl("textarea", {
           cls: "og-modal-textarea",
           attr: {
             rows: "3",
-            placeholder: T(
+            placeholder: __t(
               "\u6BCF\u884C\u4E00\u4E2A\u9009\u9879\uFF0C\u6216\u7528\u9017\u53F7\u5206\u9694",
             ),
           },
@@ -2022,15 +2027,15 @@ var Ne = class extends O.Modal {
         };
       (u(), (this.errorEl = e.createDiv({ cls: "og-modal-error" })));
       let h = e.createDiv({ cls: "og-modal-buttons" });
-      h.createEl("button", { text: T("\u53D6\u6D88"), cls: "og-btn" }).addEventListener(
+      h.createEl("button", { text: __t("\u53D6\u6D88"), cls: "og-btn" }).addEventListener(
         "click",
         () => this.close(),
       );
-      let m = h.createEl("button", { text: T("\u6DFB\u52A0"), cls: "og-btn mod-cta" }),
+      let m = h.createEl("button", { text: __t("\u6DFB\u52A0"), cls: "og-btn mod-cta" }),
         g = () => {
           let f = n.value.trim();
           if (!f) {
-            (this.errorEl?.setText(T("\u8BF7\u586B\u5199\u5B57\u6BB5\u540D\u79F0")), n.focus());
+            (this.errorEl?.setText(__t("\u8BF7\u586B\u5199\u5B57\u6BB5\u540D\u79F0")), n.focus());
             return;
           }
           (this.close(),
@@ -2073,7 +2078,7 @@ var Ne = class extends O.Modal {
     }
     onOpen() {
       (this.modalEl.addClass("og-modal-shell", "og-modal-wide"),
-        this.titleEl.setText(T("\u7BA1\u7406\u9009\u9879")),
+        this.titleEl.setText(__t("\u7BA1\u7406\u9009\u9879")),
         this.contentEl.empty(),
         this.contentEl.addClass("og-modal"),
         this.renderBody());
@@ -2084,7 +2089,7 @@ var Ne = class extends O.Modal {
       let e = this.gridDoc.columns.find((d) => d.id === this.columnId);
       if (!e || (e.type !== "select" && e.type !== "multiselect")) {
         i.createDiv({
-          text: T(
+          text: __t(
             "\u8FD9\u4E2A\u5B57\u6BB5\u5DF2\u7ECF\u4E0D\u662F\u5355\u9009/\u591A\u9009\u7C7B\u578B\u4E86\u3002",
           ),
         });
@@ -2101,16 +2106,18 @@ var Ne = class extends O.Modal {
         t.length === 0 &&
           i.createDiv({
             cls: "og-empty-hint",
-            text: T("\u8FD8\u6CA1\u6709\u9009\u9879\uFF0C\u5728\u4E0B\u9762\u6DFB\u52A0\u3002"),
+            text: __t("\u8FD8\u6CA1\u6709\u9009\u9879\uFF0C\u5728\u4E0B\u9762\u6DFB\u52A0\u3002"),
           }));
       for (let d of t) this.renderOptionRow(d, e.type);
       let n = i.createDiv({ cls: "og-modal-add-row" }),
         s = n.createEl("input", {
           cls: "og-modal-input",
           type: "text",
-          attr: { placeholder: T("\u65B0\u9009\u9879\u540D\u79F0\uFF0C\u56DE\u8F66\u6DFB\u52A0") },
+          attr: {
+            placeholder: __t("\u65B0\u9009\u9879\u540D\u79F0\uFF0C\u56DE\u8F66\u6DFB\u52A0"),
+          },
         }),
-        r = n.createEl("button", { text: T("\u6DFB\u52A0"), cls: "og-btn mod-cta" }),
+        r = n.createEl("button", { text: __t("\u6DFB\u52A0"), cls: "og-btn mod-cta" }),
         l = () => {
           let d = s.value.trim();
           if (!d) return;
@@ -2131,20 +2138,20 @@ var Ne = class extends O.Modal {
         }),
         i
           .createDiv({ cls: "og-modal-buttons" })
-          .createEl("button", { text: T("\u5B8C\u6210"), cls: "og-btn mod-cta" })
+          .createEl("button", { text: __t("\u5B8C\u6210"), cls: "og-btn mod-cta" })
           .addEventListener("click", () => this.close()));
     }
     renderOptionRow(i, e) {
       let t = this.contentEl.createDiv({ cls: "og-opt-row" });
       t.createSpan({ cls: "og-opt-preview" }).createSpan({
         cls: `og-pill og-opt-${i.color}`,
-        text: i.name || T("\u672A\u547D\u540D"),
+        text: i.name || __t("\u672A\u547D\u540D"),
       });
       let s = t.createEl("input", {
           cls: "og-opt-name-input",
           type: "text",
           value: i.name,
-          attr: { placeholder: T("\u9009\u9879\u540D\u79F0") },
+          attr: { placeholder: __t("\u9009\u9879\u540D\u79F0") },
         }),
         r = () => {
           let c = s.value.trim();
@@ -2165,7 +2172,7 @@ var Ne = class extends O.Modal {
           type: "button",
           attr: {
             "aria-label":
-              CURRENT_LANG === "en" ? `Color: ${T(wn[c])}` : `\u989C\u8272\uFF1A${T(wn[c])}`,
+              CURRENT_LANG === "en" ? `Color: ${__t(wn[c])}` : `\u989C\u8272\uFF1A${__t(wn[c])}`,
           },
         }).addEventListener("click", () => {
           c !== i.color && this.apply(Ht(this.gridDoc, this.columnId, i.id, c));
@@ -2173,7 +2180,7 @@ var Ne = class extends O.Modal {
       let a = t.createEl("button", {
         cls: "og-icon-btn og-opt-del",
         type: "button",
-        attr: { "aria-label": T("\u5220\u9664\u9009\u9879") },
+        attr: { "aria-label": __t("\u5220\u9664\u9009\u9879") },
       });
       (a.appendChild(v("trash")),
         a.addEventListener("click", () => {
@@ -2224,8 +2231,8 @@ var Re = class o {
       (this.searchEl.className = "og-pop-search"),
       (this.searchEl.type = "text"),
       (this.searchEl.placeholder = this.multi
-        ? T("\u641C\u7D22\u6216\u6DFB\u52A0\u9009\u9879\u2026")
-        : T("\u641C\u7D22\u6216\u8F93\u5165\u65B0\u9009\u9879\u2026")),
+        ? __t("\u641C\u7D22\u6216\u6DFB\u52A0\u9009\u9879\u2026")
+        : __t("\u641C\u7D22\u6216\u8F93\u5165\u65B0\u9009\u9879\u2026")),
       t.appendChild(this.searchEl),
       this.el.appendChild(t),
       (this.listEl = document.createElement("div")),
@@ -2238,7 +2245,7 @@ var Re = class o {
       let d = document.createElement("button");
       ((d.className = "og-pop-clear"),
         (d.type = "button"),
-        (d.textContent = T("\u6E05\u7A7A")),
+        (d.textContent = __t("\u6E05\u7A7A")),
         d.addEventListener("click", () => {
           (i.onClear?.(), this.close());
         }),
@@ -2312,7 +2319,7 @@ var Re = class o {
     ) {
       let n = document.createElement("div");
       ((n.className = "og-pop-empty"),
-        (n.textContent = T("\u6CA1\u6709\u9009\u9879")),
+        (n.textContent = __t("\u6CA1\u6709\u9009\u9879")),
         this.listEl.appendChild(n));
     }
     if (
@@ -2493,13 +2500,13 @@ function ve(o, i) {
 }
 function Vt() {
   return [
-    T("\u65E5"),
-    T("\u4E00"),
-    T("\u4E8C"),
-    T("\u4E09"),
-    T("\u56DB"),
-    T("\u4E94"),
-    T("\u516D"),
+    __t("\u65E5"),
+    __t("\u4E00"),
+    __t("\u4E8C"),
+    __t("\u4E09"),
+    __t("\u56DB"),
+    __t("\u4E94"),
+    __t("\u516D"),
   ];
 }
 var be = null;
@@ -2520,7 +2527,7 @@ var Be = class o {
       (this.el = document.createElement("div")),
       (this.el.className = "og-popover og-datepop"),
       this.el.setAttribute("role", "dialog"),
-      this.el.setAttribute("aria-label", T("\u9009\u62E9\u65E5\u671F")),
+      this.el.setAttribute("aria-label", __t("\u9009\u62E9\u65E5\u671F")),
       (this.el.tabIndex = -1),
       document.body.appendChild(this.el),
       this.render(),
@@ -2583,10 +2590,10 @@ var Be = class o {
     this.el.empty();
     let n = document.createElement("div");
     ((n.className = "og-dp-head"),
-      this.navButton(n, "chevronsLeft", T("\u4E0A\u4E00\u5E74"), () => {
+      this.navButton(n, "chevronsLeft", __t("\u4E0A\u4E00\u5E74"), () => {
         ((this.viewY -= 1), this.render());
       }),
-      this.navButton(n, "chevronLeft", T("\u4E0A\u4E2A\u6708"), () => {
+      this.navButton(n, "chevronLeft", __t("\u4E0A\u4E2A\u6708"), () => {
         let u = ge(this.viewY, this.viewM, -1);
         ((this.viewY = u.y), (this.viewM = u.m), this.render());
       }));
@@ -2597,11 +2604,11 @@ var Be = class o {
           ? `${this.viewY}-${this.viewM}`
           : `${this.viewY}\u5E74${this.viewM}\u6708`),
       n.appendChild(s),
-      this.navButton(n, "chevronRight", T("\u4E0B\u4E2A\u6708"), () => {
+      this.navButton(n, "chevronRight", __t("\u4E0B\u4E2A\u6708"), () => {
         let u = ge(this.viewY, this.viewM, 1);
         ((this.viewY = u.y), (this.viewM = u.m), this.render());
       }),
-      this.navButton(n, "chevronsRight", T("\u4E0B\u4E00\u5E74"), () => {
+      this.navButton(n, "chevronsRight", __t("\u4E0B\u4E00\u5E74"), () => {
         ((this.viewY += 1), this.render());
       }),
       this.el.appendChild(n));
@@ -2637,7 +2644,7 @@ var Be = class o {
     let c = document.createElement("button");
     ((c.type = "button"),
       (c.className = "og-dp-action"),
-      (c.textContent = T("\u6E05\u9664")),
+      (c.textContent = __t("\u6E05\u9664")),
       (c.tabIndex = -1),
       c.addEventListener("click", () => {
         let u = this.params.value;
@@ -2646,7 +2653,7 @@ var Be = class o {
     let d = document.createElement("button");
     ((d.type = "button"),
       (d.className = "og-dp-action is-primary"),
-      (d.textContent = T("\u4ECA\u5929")),
+      (d.textContent = __t("\u4ECA\u5929")),
       (d.tabIndex = -1),
       d.addEventListener("click", () => this.pick(e)),
       a.appendChild(c),
@@ -2729,7 +2736,7 @@ var Oe = class {
       (this.el = document.createElement("div")),
       (this.el.className = "og-popover og-rowheight-menu"),
       this.el.setAttribute("role", "menu"),
-      this.el.setAttribute("aria-label", T("行高")),
+      this.el.setAttribute("aria-label", __t("行高")),
       (this.el.tabIndex = -1),
       document.body.appendChild(this.el),
       this.render(),
@@ -2796,7 +2803,7 @@ var Oe = class {
       (d.appendChild(u), d.appendChild(v("rows3", "og-rh-ic")));
       let h = document.createElement("span");
       ((h.className = "og-rh-label"),
-        (h.textContent = T(c.label)),
+        (h.textContent = __t(c.label)),
         d.appendChild(h),
         d.addEventListener("click", () => {
           (this.setHeight(c.height), this.close());
@@ -2834,15 +2841,15 @@ var Ge = class {
       (this.el = document.createElement("div")),
       (this.el.className = "og-popover og-field-manager"),
       this.el.setAttribute("role", "dialog"),
-      this.el.setAttribute("aria-label", T("\u5B57\u6BB5\u7BA1\u7406")));
+      this.el.setAttribute("aria-label", __t("\u5B57\u6BB5\u7BA1\u7406")));
     let e = document.createElement("div");
     ((e.className = "og-fm-search-wrap"),
       e.appendChild(v("search", "og-fm-search-ic")),
       (this.searchEl = document.createElement("input")),
       (this.searchEl.type = "text"),
       (this.searchEl.className = "og-fm-search"),
-      (this.searchEl.placeholder = T("\u641C\u7D22\u5B57\u6BB5\u2026")),
-      this.searchEl.setAttribute("aria-label", T("\u641C\u7D22\u5B57\u6BB5")),
+      (this.searchEl.placeholder = __t("\u641C\u7D22\u5B57\u6BB5\u2026")),
+      this.searchEl.setAttribute("aria-label", __t("\u641C\u7D22\u5B57\u6BB5")),
       (this.searchEl.spellcheck = !1),
       e.appendChild(this.searchEl),
       this.el.appendChild(e),
@@ -2854,7 +2861,7 @@ var Ge = class {
     let n = document.createElement("button");
     ((n.type = "button"), (n.className = "og-fm-add"), n.appendChild(v("plus", "og-fm-add-ic")));
     let s = document.createElement("span");
-    ((s.textContent = T("\u6DFB\u52A0\u5B57\u6BB5")),
+    ((s.textContent = __t("\u6DFB\u52A0\u5B57\u6BB5")),
       n.appendChild(s),
       n.addEventListener("click", () => {
         (this.close(), this.params.onAddField());
@@ -2930,7 +2937,7 @@ var Ge = class {
     if (e.length === 0) {
       let s = document.createElement("div");
       ((s.className = "og-fm-empty"),
-        (s.textContent = T("\u6CA1\u6709\u5339\u914D\u7684\u5B57\u6BB5")),
+        (s.textContent = __t("\u6CA1\u6709\u5339\u914D\u7684\u5B57\u6BB5")),
         i.appendChild(s));
       return;
     }
@@ -2941,7 +2948,7 @@ var Ge = class {
       let a = document.createElement("span");
       ((a.className = `og-fm-grip${n ? "" : " is-static"}`),
         (a.draggable = n),
-        a.setAttribute("aria-label", T("\u62D6\u52A8\u8C03\u6574\u5B57\u6BB5\u987A\u5E8F")),
+        a.setAttribute("aria-label", __t("\u62D6\u52A8\u8C03\u6574\u5B57\u6BB5\u987A\u5E8F")),
         a.appendChild(v("gripVertical")),
         n &&
           (a.addEventListener("dragstart", (p) => this.onDragStart(p, s.id, l)),
@@ -3082,7 +3089,7 @@ var oe = class {
       (this.el = document.createElement("div")),
       (this.el.className = "og-popover og-colmenu"),
       this.el.setAttribute("role", "menu"),
-      this.el.setAttribute("aria-label", T("\u5B57\u6BB5\u64CD\u4F5C")),
+      this.el.setAttribute("aria-label", __t("\u5B57\u6BB5\u64CD\u4F5C")),
       (this.el.tabIndex = -1),
       document.body.appendChild(this.el),
       this.renderItems(this.el, i.entries, !1));
@@ -3494,7 +3501,7 @@ var Rn =
 function Ut(o, i, e = {}) {
   let t = o.columns,
     n = Math.max(1, Math.floor(e.maxRowsPerSheet ?? xn)),
-    s = Sn(i || T("\u8868\u683C")),
+    s = Sn(i || __t("\u8868\u683C")),
     r = [];
   if (o.rows.length === 0) r.push([]);
   else for (let b = 0; b < o.rows.length; b += n) r.push(o.rows.slice(b, b + n));
@@ -3610,7 +3617,7 @@ var FEEDBACK_FORM_URL =
       return Ee;
     }
     getDisplayText() {
-      return this.file?.basename ?? T("\u591A\u7EF4\u8868\u683C");
+      return this.file?.basename ?? __t("\u591A\u7EF4\u8868\u683C");
     }
     getIcon() {
       return "table";
@@ -3728,7 +3735,7 @@ var FEEDBACK_FORM_URL =
         (this.cornerEl = null));
       let t = "";
       try {
-        if (!this.file) throw new Error(T("\u6CA1\u6709\u5173\u8054\u6587\u4EF6"));
+        if (!this.file) throw new Error(__t("\u6CA1\u6709\u5173\u8054\u6587\u4EF6"));
         t = await this.app.vault.read(this.file);
       } catch (s) {
         ((this.loadError =
@@ -3866,7 +3873,7 @@ var FEEDBACK_FORM_URL =
             (this.loadedOnce = !0),
             this.renderAll(),
             this.notice(
-              T(
+              __t(
                 "\u6587\u4EF6\u5728\u5916\u90E8\u88AB\u4FEE\u6539\uFF0C\u5DF2\u91CD\u65B0\u8F7D\u5165",
               ),
             ));
@@ -3916,33 +3923,33 @@ var FEEDBACK_FORM_URL =
       let e = this.contentEl.createDiv({ cls: "og-error" });
       (e.createDiv({
         cls: "og-error-title",
-        text: T("\u65E0\u6CD5\u6253\u5F00\u8FD9\u4E2A .grid \u6587\u4EF6"),
+        text: __t("\u65E0\u6CD5\u6253\u5F00\u8FD9\u4E2A .grid \u6587\u4EF6"),
       }),
         e.createDiv({
           cls: "og-error-msg",
-          text: this.loadError ?? T("\u672A\u77E5\u9519\u8BEF"),
+          text: this.loadError ?? __t("\u672A\u77E5\u9519\u8BEF"),
         }));
       let t = e.createDiv({ cls: "og-error-buttons" });
       (t
-        .createEl("button", { cls: "og-btn", text: T("\u91CD\u65B0\u8BFB\u53D6") })
+        .createEl("button", { cls: "og-btn", text: __t("\u91CD\u65B0\u8BFB\u53D6") })
         .addEventListener("click", () => {
           this.file && this.reloadFile();
         }),
         t
           .createEl("button", {
             cls: "og-btn mod-warning",
-            text: T("\u7528\u9ED8\u8BA4\u6A21\u677F\u8986\u76D6"),
+            text: __t("\u7528\u9ED8\u8BA4\u6A21\u677F\u8986\u76D6"),
           })
           .addEventListener("click", () => {
             new Q(this.app, {
-              title: T("\u8986\u76D6\u6587\u4EF6"),
-              label: T("\u786E\u8BA4"),
-              placeholder: T("\u8F93\u5165 \u8986\u76D6 \u786E\u8BA4"),
-              confirmLabel: T("\u8986\u76D6\u5E76\u91CD\u8F7D"),
+              title: __t("\u8986\u76D6\u6587\u4EF6"),
+              label: __t("\u786E\u8BA4"),
+              placeholder: __t("\u8F93\u5165 \u8986\u76D6 \u786E\u8BA4"),
+              confirmLabel: __t("\u8986\u76D6\u5E76\u91CD\u8F7D"),
               validate: (r) =>
-                r === T("\u8986\u76D6")
+                r === __t("\u8986\u76D6")
                   ? null
-                  : T("\u8BF7\u8F93\u5165\u300C\u8986\u76D6\u300D\u786E\u8BA4"),
+                  : __t("\u8BF7\u8F93\u5165\u300C\u8986\u76D6\u300D\u786E\u8BA4"),
               onSubmit: async () => {
                 if (!this.file) return;
                 let r = De("").doc;
@@ -3978,30 +3985,32 @@ var FEEDBACK_FORM_URL =
         (this.viewBtnKey = ""),
         this.viewBtn.addEventListener("click", (p) => this.openViewMenu(p)));
       let t = this.toolbarEl.createDiv({ cls: "og-tb-group" });
-      this.makeButton(t, "plus", T("\u6DFB\u52A0\u884C"), () => this.onAddRow(), !0).addClass(
+      this.makeButton(t, "plus", __t("\u6DFB\u52A0\u884C"), () => this.onAddRow(), !0).addClass(
         "mod-cta",
       );
-      let s = this.makeButton(t, "layoutGrid", T("\u5B57\u6BB5\u7BA1\u7406"), () =>
+      let s = this.makeButton(t, "layoutGrid", __t("\u5B57\u6BB5\u7BA1\u7406"), () =>
         this.onFieldManagerButton(),
       );
       (s.addClass("og-tb-fields"), (this.fieldManagerBtn = s));
-      let r = this.makeButton(t, "filter", T("\u7B5B\u9009"), () => this.toggleFilterPanel());
+      let r = this.makeButton(t, "filter", __t("\u7B5B\u9009"), () => this.toggleFilterPanel());
       (r.addClass("og-tb-filter"), (this.filterBtn = r));
-      let l = this.makeButton(t, "group", T("\u5206\u7EC4"), () => this.toggleGroupPanel());
+      let l = this.makeButton(t, "group", __t("\u5206\u7EC4"), () => this.toggleGroupPanel());
       (l.addClass("og-tb-groupby"), (this.groupBtn = l));
-      let sortButton = this.makeButton(t, "arrowUpDown", T("\u6392\u5E8F"), () =>
+      let sortButton = this.makeButton(t, "arrowUpDown", __t("\u6392\u5E8F"), () =>
         this.toggleSortPanel(),
       );
       (sortButton.addClass("og-tb-sort"), (this.sortBtn = sortButton));
-      let a = this.makeButton(t, "rows3", T("\u884C\u9AD8"), () => this.onRowHeightButton());
+      let a = this.makeButton(t, "rows3", __t("\u884C\u9AD8"), () => this.onRowHeightButton());
       (a.addClass("og-tb-rowheight"), (this.rowHeightBtn = a));
-      let c = this.makeButton(t, "megaphone", T("\u516C\u544A"), () => this.onAnnouncementButton());
+      let c = this.makeButton(t, "megaphone", __t("\u516C\u544A"), () =>
+        this.onAnnouncementButton(),
+      );
       (c.addClass("og-tb-announce"),
         c.addEventListener("mousedown", (p) => {
           this.announcementEditing && p.preventDefault();
         }),
         (this.announcementBtn = c),
-        this.makeButton(t, "download", T("\u5BFC\u51FA"), () => {
+        this.makeButton(t, "download", __t("\u5BFC\u51FA"), () => {
           this.exportXlsx();
         }).addClass("og-tb-export"),
         this.toolbarEl.createDiv({ cls: "og-toolbar-spacer" }));
@@ -4011,8 +4020,8 @@ var FEEDBACK_FORM_URL =
           cls: "og-search",
           type: "search",
           attr: {
-            placeholder: T("\u641C\u7D22\u8868\u683C\u2026"),
-            "aria-label": T("\u641C\u7D22\u8868\u683C"),
+            placeholder: __t("\u641C\u7D22\u8868\u683C\u2026"),
+            "aria-label": __t("\u641C\u7D22\u8868\u683C"),
           },
         })),
         this.searchEl.addEventListener("input", () => {
@@ -4028,19 +4037,26 @@ var FEEDBACK_FORM_URL =
               }, 0);
           })));
       let h = this.toolbarEl.createDiv({ cls: "og-tb-history" });
-      ((this.undoBtn = this.makeButton(h, "undo", T("\u64A4\u9500"), () => this.undo(), !1, !0)),
-        (this.redoBtn = this.makeButton(h, "redo", T("\u91CD\u505A"), () => this.redo(), !1, !0)));
+      ((this.undoBtn = this.makeButton(h, "undo", __t("\u64A4\u9500"), () => this.undo(), !1, !0)),
+        (this.redoBtn = this.makeButton(
+          h,
+          "redo",
+          __t("\u91CD\u505A"),
+          () => this.redo(),
+          !1,
+          !0,
+        )));
       let feedbackGroup = this.toolbarEl.createDiv({ cls: "og-tb-group" });
       ((this.feedbackBtn = this.makeButton(
         feedbackGroup,
         "feedback",
-        T("\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE"),
+        __t("\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE"),
         () => this.openFeedbackForm(),
         !1,
         !0,
       )),
         this.feedbackBtn.addClass("og-tb-feedback"),
-        this.feedbackBtn.setAttribute("title", T("\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE")),
+        this.feedbackBtn.setAttribute("title", __t("\u63D0\u4EA4\u4F18\u5316\u5EFA\u8BAE")),
         (this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
         (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
         (this.footerEl = this.contentEl.createDiv({ cls: "og-footer" })),
@@ -4070,18 +4086,18 @@ var FEEDBACK_FORM_URL =
           ? CURRENT_LANG === "en"
             ? `Filter(${this.filters.length})`
             : `筛选(${this.filters.length})`
-          : T("筛选"));
+          : __t("筛选"));
       let t = this.currentView();
       (this.updateViewButton(t), this.rememberView(t.id));
       let n = t.type === "kanban" ? !!this.kanbanGroupColumn(t) : !!this.groupBy;
       (this.groupBtn.toggleClass("is-active", n),
         this.groupBtn.toggleClass("is-hidden", t.type === "gallery" || t.type === "calendar"));
       let gl = this.groupBtn.querySelector(".og-tb-label");
-      gl && (gl.textContent = n ? T("1 分组") : T("分组"));
+      gl && (gl.textContent = n ? __t("1 分组") : __t("分组"));
       let so = !!this.sort;
       this.sortBtn?.toggleClass("is-active", so);
       let sl = this.sortBtn?.querySelector(".og-tb-label");
-      sl && (sl.textContent = so ? T("1 排序") : T("排序"));
+      sl && (sl.textContent = so ? __t("1 排序") : __t("排序"));
       (this.rowHeightBtn.toggleClass("is-hidden", t.type !== "table"),
         this.announcementBtn?.toggleClass(
           "is-active",
@@ -4205,26 +4221,26 @@ var FEEDBACK_FORM_URL =
       r.push(
         { separator: !0 },
         {
-          label: T("\u65B0\u5EFA\u89C6\u56FE"),
+          label: __t("\u65B0\u5EFA\u89C6\u56FE"),
           icon: "plus",
           submenu: [
             {
-              label: T("\u8868\u683C\u89C6\u56FE"),
+              label: __t("\u8868\u683C\u89C6\u56FE"),
               icon: "table",
               onSelect: () => this.createView("table"),
             },
             {
-              label: T("\u770B\u677F\u89C6\u56FE"),
+              label: __t("\u770B\u677F\u89C6\u56FE"),
               icon: "kanban",
               onSelect: () => this.createView("kanban"),
             },
             {
-              label: T("\u753B\u518C\u89C6\u56FE"),
+              label: __t("\u753B\u518C\u89C6\u56FE"),
               icon: "gallery",
               onSelect: () => this.createView("gallery"),
             },
             {
-              label: T("\u65E5\u5386\u89C6\u56FE"),
+              label: __t("\u65E5\u5386\u89C6\u56FE"),
               icon: "calendar",
               onSelect: () => this.createView("calendar"),
             },
@@ -4235,7 +4251,7 @@ var FEEDBACK_FORM_URL =
       if (n.type === "kanban") {
         let a = this.kanbanGroupColumn(n);
         r.push({
-          label: T("\u770B\u677F\u5206\u7EC4"),
+          label: __t("\u770B\u677F\u5206\u7EC4"),
           icon: "group",
           submenu: l.length
             ? l.map((c) => ({
@@ -4244,7 +4260,7 @@ var FEEDBACK_FORM_URL =
                 checked: a?.id === c.id,
                 onSelect: () => this.updateCurrentView({ groupBy: c.id }),
               }))
-            : [{ label: T("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
+            : [{ label: __t("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
         });
       } else if (n.type === "gallery") {
         let a = this.galleryCoverColumn(n, l),
@@ -4255,11 +4271,11 @@ var FEEDBACK_FORM_URL =
             onSelect: () => this.updateCurrentView({ coverField: h.id }),
           }));
         r.push({
-          label: T("\u5C01\u9762\u5B57\u6BB5"),
+          label: __t("\u5C01\u9762\u5B57\u6BB5"),
           icon: "image",
           submenu: c.length
             ? c
-            : [{ label: T("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
+            : [{ label: __t("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
         });
         let d = this.galleryTitleColumn(n, l, a),
           u = l.map((h) => ({
@@ -4269,11 +4285,11 @@ var FEEDBACK_FORM_URL =
             onSelect: () => this.updateCurrentView({ titleField: h.id }),
           }));
         r.push({
-          label: T("\u6807\u9898\u5B57\u6BB5"),
+          label: __t("\u6807\u9898\u5B57\u6BB5"),
           icon: "type",
           submenu: u.length
             ? u
-            : [{ label: T("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
+            : [{ label: __t("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
         });
       } else if (n.type === "calendar") {
         let a = l.filter((c) => c.type === "date"),
@@ -4284,13 +4300,13 @@ var FEEDBACK_FORM_URL =
             onSelect: () => this.updateCurrentView({ dateField: h.id }),
           }));
         r.push({
-          label: T("\u65E5\u671F\u5B57\u6BB5"),
+          label: __t("\u65E5\u671F\u5B57\u6BB5"),
           icon: "calendar",
           submenu: c.length
             ? c
             : [
                 {
-                  label: T("\u6CA1\u6709\u53EF\u7528\u65E5\u671F\u5B57\u6BB5"),
+                  label: __t("\u6CA1\u6709\u53EF\u7528\u65E5\u671F\u5B57\u6BB5"),
                   icon: "type",
                   disabled: !0,
                 },
@@ -4303,22 +4319,22 @@ var FEEDBACK_FORM_URL =
           onSelect: () => this.updateCurrentView({ titleField: h.id }),
         }));
         r.push({
-          label: T("\u6807\u9898\u5B57\u6BB5"),
+          label: __t("\u6807\u9898\u5B57\u6BB5"),
           icon: "type",
           submenu: d.length
             ? d
-            : [{ label: T("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
+            : [{ label: __t("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
         });
       }
       (r.push(
         { separator: !0 },
         {
-          label: T("\u91CD\u547D\u540D\u89C6\u56FE"),
+          label: __t("\u91CD\u547D\u540D\u89C6\u56FE"),
           icon: "pencil",
           onSelect: () => this.promptRenameView(),
         },
         {
-          label: T("\u5220\u9664\u5F53\u524D\u89C6\u56FE"),
+          label: __t("\u5220\u9664\u5F53\u524D\u89C6\u56FE"),
           icon: "trash",
           danger: !0,
           disabled: s.length <= 1,
@@ -4368,8 +4384,8 @@ var FEEDBACK_FORM_URL =
     promptRenameView() {
       let e = this.currentView();
       new Q(this.app, {
-        title: T("\u91CD\u547D\u540D\u89C6\u56FE"),
-        label: T("\u89C6\u56FE\u540D\u79F0"),
+        title: __t("\u91CD\u547D\u540D\u89C6\u56FE"),
+        label: __t("\u89C6\u56FE\u540D\u79F0"),
         value: e.name,
         onSubmit: (t) => {
           let n = Et(this.doc, e.id, t);
@@ -4497,7 +4513,7 @@ var FEEDBACK_FORM_URL =
         if (this.hiddenColumns.has(e)) this.hiddenColumns.delete(e);
         else {
           if (this.visibleColumns().length <= 1) {
-            new E.Notice(T("\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u53EF\u89C1\u5B57\u6BB5"));
+            new E.Notice(__t("\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u53EF\u89C1\u5B57\u6BB5"));
             return;
           }
           (this.hiddenColumns.add(e),
@@ -4591,8 +4607,8 @@ var FEEDBACK_FORM_URL =
         let c = e.createEl("textarea", {
           cls: "og-announce-input",
           attr: {
-            placeholder: T("\u70B9\u51FB\u7F16\u8F91\u516C\u544A\u2026"),
-            "aria-label": T("\u516C\u544A\u5185\u5BB9"),
+            placeholder: __t("\u70B9\u51FB\u7F16\u8F91\u516C\u544A\u2026"),
+            "aria-label": __t("\u516C\u544A\u5185\u5BB9"),
             rows: "1",
             spellcheck: "false",
           },
@@ -4614,10 +4630,10 @@ var FEEDBACK_FORM_URL =
         let u = e.createEl("button", {
           cls: "og-announce-btn og-announce-done",
           type: "button",
-          attr: { "aria-label": T("\u5B8C\u6210\u7F16\u8F91") },
+          attr: { "aria-label": __t("\u5B8C\u6210\u7F16\u8F91") },
         });
         (u.appendChild(v("check")),
-          u.createSpan({ text: T("\u5B8C\u6210") }),
+          u.createSpan({ text: __t("\u5B8C\u6210") }),
           u.addEventListener("mousedown", (h) => h.preventDefault()),
           u.addEventListener("click", () => this.finishAnnouncementEdit()));
         return;
@@ -4625,7 +4641,7 @@ var FEEDBACK_FORM_URL =
       let s = e.createDiv({
         cls: "og-announce-text",
         text: t,
-        attr: { role: "button", tabindex: "0", "aria-label": T("\u7F16\u8F91\u516C\u544A") },
+        attr: { role: "button", tabindex: "0", "aria-label": __t("\u7F16\u8F91\u516C\u544A") },
       });
       (s.addEventListener("click", () => this.startAnnouncementEdit()),
         s.addEventListener("keydown", (c) => {
@@ -4635,13 +4651,13 @@ var FEEDBACK_FORM_URL =
       let r = e.createEl("button", {
         cls: "og-announce-btn",
         type: "button",
-        attr: { "aria-label": T("\u7F16\u8F91\u516C\u544A") },
+        attr: { "aria-label": __t("\u7F16\u8F91\u516C\u544A") },
       });
       (r.appendChild(v("pencil")), r.addEventListener("click", () => this.startAnnouncementEdit()));
       let l = e.createEl("button", {
         cls: "og-announce-btn og-announce-remove",
         type: "button",
-        attr: { "aria-label": T("\u6E05\u9664\u516C\u544A") },
+        attr: { "aria-label": __t("\u6E05\u9664\u516C\u544A") },
       });
       if (
         (l.appendChild(v("x")),
@@ -4655,7 +4671,10 @@ var FEEDBACK_FORM_URL =
             return;
           }
           (this.commit(c, "announcement"),
-            new E.Notice(T("\u5DF2\u6E05\u9664\u516C\u544A\uFF08\u53EF\u64A4\u9500\uFF09"), 1800));
+            new E.Notice(
+              __t("\u5DF2\u6E05\u9664\u516C\u544A\uFF08\u53EF\u64A4\u9500\uFF09"),
+              1800,
+            ));
         }),
         this.isAnnouncementLong(s, t))
       ) {
@@ -4666,11 +4685,11 @@ var FEEDBACK_FORM_URL =
           d.setAttribute("aria-expanded", c ? "true" : "false"),
           d.setAttribute(
             "aria-label",
-            c ? T("\u6536\u8D77\u516C\u544A") : T("\u5C55\u5F00\u516C\u544A"),
+            c ? __t("\u6536\u8D77\u516C\u544A") : __t("\u5C55\u5F00\u516C\u544A"),
           ),
           d.appendChild(v(c ? "chevronUp" : "chevronDown")));
         let u = document.createElement("span");
-        ((u.textContent = c ? T("\u6536\u8D77") : T("\u5C55\u5F00")),
+        ((u.textContent = c ? __t("\u6536\u8D77") : __t("\u5C55\u5F00")),
           d.appendChild(u),
           d.addEventListener("click", (h) => {
             (h.stopPropagation(),
@@ -4707,7 +4726,7 @@ var FEEDBACK_FORM_URL =
       const el = document.createElement("div");
       ((el.className = "og-popover og-filterpop"),
         el.setAttribute("role", "dialog"),
-        el.setAttribute("aria-label", T("设置筛选条件")),
+        el.setAttribute("aria-label", __t("设置筛选条件")),
         (el.tabIndex = -1));
       (document.body.appendChild(el), (this.filterPopEl = el), (this.filterPopCleanup = []));
       const onDown = (ev) => {
@@ -4768,10 +4787,10 @@ var FEEDBACK_FORM_URL =
       if (!el) return;
       el.empty();
       const head = el.createDiv({ cls: "og-fp-head" });
-      head.createDiv({ cls: "og-fp-title", text: T("设置筛选条件") });
+      head.createDiv({ cls: "og-fp-title", text: __t("设置筛选条件") });
       const matchBtn = head.createEl("button", { cls: "og-fp-match", type: "button" });
       (matchBtn.createSpan({
-        text: this.filterMatch === "any" ? T("满足任一条件") : T("满足所有条件"),
+        text: this.filterMatch === "any" ? __t("满足任一条件") : __t("满足所有条件"),
       }),
         matchBtn.appendChild(v("chevronDown", "og-fp-match-ic")),
         matchBtn.addEventListener("click", (ev) => {
@@ -4783,12 +4802,12 @@ var FEEDBACK_FORM_URL =
             anchor: matchBtn,
             entries: [
               {
-                label: T("满足所有条件"),
+                label: __t("满足所有条件"),
                 checked: this.filterMatch !== "any",
                 onSelect: () => this.setFilterMatch("all"),
               },
               {
-                label: T("满足任一条件"),
+                label: __t("满足任一条件"),
                 checked: this.filterMatch === "any",
                 onSelect: () => this.setFilterMatch("any"),
               },
@@ -4797,11 +4816,11 @@ var FEEDBACK_FORM_URL =
         }));
       const body = el.createDiv({ cls: "og-fp-body" });
       if (this.doc.columns.length === 0) {
-        body.createDiv({ cls: "og-fp-empty", text: T("先添加字段，再设置筛选条件。") });
+        body.createDiv({ cls: "og-fp-empty", text: __t("先添加字段，再设置筛选条件。") });
         return;
       }
       if (this.filters.length === 0)
-        body.createDiv({ cls: "og-fp-empty", text: T("还没有筛选条件") });
+        body.createDiv({ cls: "og-fp-empty", text: __t("还没有筛选条件") });
       for (const filter of this.filters) body.appendChild(this.buildFilterPanelRow(filter));
       const actions = body.createDiv({ cls: "og-fp-actions" }),
         empty = this.filters.length === 0;
@@ -4811,17 +4830,17 @@ var FEEDBACK_FORM_URL =
       });
       if (empty) {
         (addBtn.appendChild(v("plus", "og-gp-add-ic")),
-          addBtn.createSpan({ text: T("选择条件") }),
+          addBtn.createSpan({ text: __t("选择条件") }),
           addBtn.appendChild(v("chevronDown", "og-gp-add-chevron")),
           addBtn.addEventListener("click", () => this.openFilterFieldMenu(addBtn)));
       } else {
         (addBtn.appendChild(v("plus", "og-fp-add-ic")),
-          addBtn.createSpan({ text: T("筛选条件") }),
+          addBtn.createSpan({ text: __t("筛选条件") }),
           addBtn.addEventListener("click", () => this.addFilterFromPanel()));
         const clear = actions.createEl("button", {
           cls: "og-fp-clear",
           type: "button",
-          text: T("清除筛选"),
+          text: __t("清除筛选"),
         });
         clear.addEventListener("click", () => {
           ((this.filters = []), this.applyFilterPanelChange(!0));
@@ -4881,7 +4900,7 @@ var FEEDBACK_FORM_URL =
           });
         (btn.createSpan({
           cls: cur ? "og-fp-label" : "og-fp-label is-placeholder",
-          text: cur ? cur.name : T("选择选项…"),
+          text: cur ? cur.name : __t("选择选项…"),
         }),
           btn.createSpan({ cls: "og-fp-caret" }).appendChild(v("chevronDown")));
         btn.addEventListener("click", (ev) => {
@@ -4895,12 +4914,12 @@ var FEEDBACK_FORM_URL =
                 ((filter.value = o.id), this.applyFilterPanelChange(true));
               },
             }));
-          (entries.length || entries.push({ label: T("没有可选选项"), disabled: !0 }),
+          (entries.length || entries.push({ label: __t("没有可选选项"), disabled: !0 }),
             filter.value &&
               entries.push(
                 { separator: !0 },
                 {
-                  label: T("清除选项"),
+                  label: __t("清除选项"),
                   icon: "x",
                   onSelect: () => {
                     ((filter.value = ""), this.applyFilterPanelChange(true));
@@ -4916,7 +4935,7 @@ var FEEDBACK_FORM_URL =
           value: filter.value ?? "",
           attr: {
             placeholder:
-              needs === "number" ? T("数值") : needs === "date" ? "YYYY-MM-DD" : T("关键词"),
+              needs === "number" ? __t("数值") : needs === "date" ? "YYYY-MM-DD" : __t("关键词"),
           },
         });
         input.addEventListener("input", () => {
@@ -4926,7 +4945,7 @@ var FEEDBACK_FORM_URL =
       const rm = row.createEl("button", {
         cls: "og-fp-remove",
         type: "button",
-        attr: { "aria-label": T("移除此筛选条件"), title: T("移除") },
+        attr: { "aria-label": __t("移除此筛选条件"), title: __t("移除") },
       });
       (rm.appendChild(v("minusCircle", "og-fp-remove-ic")),
         rm.addEventListener("click", (ev) => {
@@ -4962,7 +4981,7 @@ var FEEDBACK_FORM_URL =
               this.applyFilterPanelChange(!0));
           },
         }));
-      entries.length || entries.push({ label: T("没有可用字段"), icon: "type", disabled: !0 });
+      entries.length || entries.push({ label: __t("没有可用字段"), icon: "type", disabled: !0 });
       new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
     }
     addDefaultFilter() {
@@ -4975,7 +4994,7 @@ var FEEDBACK_FORM_URL =
     }
     addFilterFromPanel() {
       if (this.doc.columns.length === 0) {
-        new E.Notice(T("先添加字段，再筛选"));
+        new E.Notice(__t("先添加字段，再筛选"));
         return;
       }
       (this.addDefaultFilter(), this.applyFilterPanelChange(!0));
@@ -5005,7 +5024,7 @@ var FEEDBACK_FORM_URL =
       if (this.groupPopEl) return;
       const view = this.currentView();
       if (view.type === "gallery") {
-        new E.Notice(T("画册视图不需要分组"));
+        new E.Notice(__t("画册视图不需要分组"));
         return;
       }
       (x(), k(), U(), q(), z(), this.closeFilterPanel(), this.closeSortPanel());
@@ -5014,7 +5033,7 @@ var FEEDBACK_FORM_URL =
       const el = document.createElement("div");
       ((el.className = "og-popover og-grouppop"),
         el.setAttribute("role", "dialog"),
-        el.setAttribute("aria-label", T("设置分组条件")),
+        el.setAttribute("aria-label", __t("设置分组条件")),
         (el.tabIndex = -1));
       (document.body.appendChild(el), (this.groupPopEl = el), (this.groupPopCleanup = []));
       const onDown = (ev) => {
@@ -5080,20 +5099,20 @@ var FEEDBACK_FORM_URL =
       if (!el) return;
       el.empty();
       const head = el.createDiv({ cls: "og-gp-head" });
-      head.createDiv({ cls: "og-gp-title", text: T("设置分组条件") });
+      head.createDiv({ cls: "og-gp-title", text: __t("设置分组条件") });
       const body = el.createDiv({ cls: "og-gp-body" });
       if (this.doc.columns.length === 0) {
-        body.createDiv({ cls: "og-gp-empty", text: T("先添加字段，再设置分组条件。") });
+        body.createDiv({ cls: "og-gp-empty", text: __t("先添加字段，再设置分组条件。") });
         return;
       }
       const view = this.currentView(),
         colId = this.effectiveGroupField(),
         col = this.doc.columns.find((c) => c.id === colId);
       if (!col) {
-        body.createDiv({ cls: "og-gp-empty", text: T("还没有分组条件") });
+        body.createDiv({ cls: "og-gp-empty", text: __t("还没有分组条件") });
         const add = body.createEl("button", { cls: "og-gp-add", type: "button" });
         (add.appendChild(v("plus", "og-gp-add-ic")),
-          add.createSpan({ text: T("选择条件") }),
+          add.createSpan({ text: __t("选择条件") }),
           add.appendChild(v("chevronDown", "og-gp-add-chevron")));
         add.addEventListener("click", () => this.openGroupFieldMenu(add));
         return;
@@ -5137,7 +5156,7 @@ var FEEDBACK_FORM_URL =
         const rm = row.createEl("button", {
           cls: "og-gp-remove",
           type: "button",
-          attr: { "aria-label": T("取消分组"), title: T("取消分组") },
+          attr: { "aria-label": __t("取消分组"), title: __t("取消分组") },
         });
         (rm.appendChild(v("x", "og-gp-remove-ic")),
           rm.addEventListener("click", () => {
@@ -5156,7 +5175,7 @@ var FEEDBACK_FORM_URL =
           (this.setGroupBy(c.id), this.renderGroupPanel());
         },
       }));
-      entries.length || entries.push({ label: T("没有可用字段"), icon: "type", disabled: !0 });
+      entries.length || entries.push({ label: __t("没有可用字段"), icon: "type", disabled: !0 });
       new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
     }
     toggleSortPanel() {
@@ -5171,7 +5190,7 @@ var FEEDBACK_FORM_URL =
       const el = document.createElement("div");
       ((el.className = "og-popover og-sortpop"),
         el.setAttribute("role", "dialog"),
-        el.setAttribute("aria-label", T("设置排序条件")),
+        el.setAttribute("aria-label", __t("设置排序条件")),
         (el.tabIndex = -1));
       (document.body.appendChild(el), (this.sortPopEl = el), (this.sortPopCleanup = []));
       const onDown = (ev) => {
@@ -5239,18 +5258,18 @@ var FEEDBACK_FORM_URL =
       if (!el) return;
       el.empty();
       const head = el.createDiv({ cls: "og-gp-head" });
-      head.createDiv({ cls: "og-gp-title", text: T("设置排序条件") });
+      head.createDiv({ cls: "og-gp-title", text: __t("设置排序条件") });
       const body = el.createDiv({ cls: "og-gp-body" });
       if (this.doc.columns.length === 0) {
-        body.createDiv({ cls: "og-gp-empty", text: T("先添加字段，再设置排序条件。") });
+        body.createDiv({ cls: "og-gp-empty", text: __t("先添加字段，再设置排序条件。") });
         return;
       }
       const col = this.sort ? this.doc.columns.find((c) => c.id === this.sort.columnId) : null;
       if (!col) {
-        body.createDiv({ cls: "og-gp-empty", text: T("还没有排序条件") });
+        body.createDiv({ cls: "og-gp-empty", text: __t("还没有排序条件") });
         const add = body.createEl("button", { cls: "og-gp-add", type: "button" });
         (add.appendChild(v("plus", "og-gp-add-ic")),
-          add.createSpan({ text: T("选择条件") }),
+          add.createSpan({ text: __t("选择条件") }),
           add.appendChild(v("chevronDown", "og-gp-add-chevron")));
         add.addEventListener("click", () => this.openSortFieldMenu(add));
         return;
@@ -5266,13 +5285,13 @@ var FEEDBACK_FORM_URL =
       const asc = sortWrap.createEl("button", {
         cls: "og-gp-sortbtn" + (dir === "asc" ? " is-active" : ""),
         type: "button",
-        text: T("升序"),
+        text: __t("升序"),
         attr: { "aria-pressed": dir === "asc" ? "true" : "false" },
       });
       const desc = sortWrap.createEl("button", {
         cls: "og-gp-sortbtn" + (dir === "desc" ? " is-active" : ""),
         type: "button",
-        text: T("降序"),
+        text: __t("降序"),
         attr: { "aria-pressed": dir === "desc" ? "true" : "false" },
       });
       asc.addEventListener("click", () => {
@@ -5285,7 +5304,7 @@ var FEEDBACK_FORM_URL =
       const rm = row.createEl("button", {
         cls: "og-gp-remove",
         type: "button",
-        attr: { "aria-label": T("清除排序"), title: T("清除排序") },
+        attr: { "aria-label": __t("清除排序"), title: __t("清除排序") },
       });
       (rm.appendChild(v("x", "og-gp-remove-ic")),
         rm.addEventListener("click", () => {
@@ -5304,7 +5323,7 @@ var FEEDBACK_FORM_URL =
             this.applySortChange(!0));
         },
       }));
-      entries.length || entries.push({ label: T("没有可用字段"), icon: "type", disabled: !0 });
+      entries.length || entries.push({ label: __t("没有可用字段"), icon: "type", disabled: !0 });
       new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
     }
     currentQueryState() {
@@ -5356,7 +5375,7 @@ var FEEDBACK_FORM_URL =
       }
       let c = this.doc.columns.length;
       (a.push(CURRENT_LANG === "en" ? `${c} fields` : `${c} \u4E2A\u5B57\u6BB5`),
-        (this.dirty || this.saveTimer) && a.push(T("\u4FDD\u5B58\u4E2D\u2026")),
+        (this.dirty || this.saveTimer) && a.push(__t("\u4FDD\u5B58\u4E2D\u2026")),
         this.statusEl?.setText(a.join(" \xB7 ")));
     }
     collapseKey(e, t) {
@@ -5481,7 +5500,7 @@ var FEEDBACK_FORM_URL =
         (ck.disabled = total === 0),
         (ck.checked = total > 0 && sel === total),
         (ck.indeterminate = sel > 0 && sel < total),
-        ck.setAttribute("aria-label", T("全选或取消全选已显示行")));
+        ck.setAttribute("aria-label", __t("全选或取消全选已显示行")));
       (ck.addEventListener("change", () => this.toggleSelectAll(ck.checked)),
         (this.selCheckEl = ck),
         e.appendChild(ck));
@@ -5490,23 +5509,23 @@ var FEEDBACK_FORM_URL =
           cls: "og-sel-count",
           text: CURRENT_LANG === "en" ? `${t} selected` : `已选 ${t} 行`,
         }),
-        e.createSpan({ cls: "og-selbar-tip", text: T("按住 Shift 可连选一段") }),
+        e.createSpan({ cls: "og-selbar-tip", text: __t("按住 Shift 可连选一段") }),
         e.createDiv({ cls: "og-selbar-spacer" }));
       let n = e.createEl("button", {
         cls: "og-selbar-btn is-danger",
         type: "button",
-        attr: { "aria-label": T("删除所选行") },
+        attr: { "aria-label": __t("删除所选行") },
       });
       (n.appendChild(v("trash")),
-        n.createSpan({ text: T("删除所选") }),
+        n.createSpan({ text: __t("删除所选") }),
         n.addEventListener("click", () => this.deleteSelectedRows()));
       let s = e.createEl("button", {
         cls: "og-selbar-btn",
         type: "button",
-        attr: { "aria-label": T("清空选择") },
+        attr: { "aria-label": __t("清空选择") },
       });
       (s.appendChild(v("x")),
-        s.createSpan({ text: T("清空选择") }),
+        s.createSpan({ text: __t("清空选择") }),
         s.addEventListener("click", () => this.clearSelection()));
     }
     deleteSelectedRows() {
@@ -5595,13 +5614,13 @@ var FEEDBACK_FORM_URL =
       ((b.className = "og-icon-btn og-th-add"),
         (b.type = "button"),
         b.appendChild(v("plus")),
-        b.setAttribute("aria-label", T("\u6DFB\u52A0\u884C")),
+        b.setAttribute("aria-label", __t("\u6DFB\u52A0\u884C")),
         b.addEventListener("click", () => this.onAddRow()),
         f.appendChild(b));
       let C = document.createElement("input");
       ((C.type = "checkbox"),
         (C.className = "og-checkbox og-check-all"),
-        C.setAttribute("aria-label", T("\u5168\u9009\u884C")),
+        C.setAttribute("aria-label", __t("\u5168\u9009\u884C")),
         C.addEventListener("click", (y) => y.stopPropagation()),
         C.addEventListener("change", () => this.toggleSelectAll(C.checked)),
         f.appendChild(C),
@@ -5615,7 +5634,7 @@ var FEEDBACK_FORM_URL =
       ((w.className = "og-icon-btn og-th-add og-th-add-col"),
         (w.type = "button"),
         w.appendChild(v("plus")),
-        w.setAttribute("aria-label", T("\u6DFB\u52A0\u5B57\u6BB5")),
+        w.setAttribute("aria-label", __t("\u6DFB\u52A0\u5B57\u6BB5")),
         w.addEventListener("click", () => this.onAddColumn()),
         T.appendChild(w),
         g.appendChild(T),
@@ -5639,17 +5658,17 @@ var FEEDBACK_FORM_URL =
         let ce = document.createElement("div");
         ((ce.className = "og-empty-sub"),
           r.length === 0
-            ? ((ae.textContent = T("\u8FD8\u6CA1\u6709\u5B57\u6BB5")),
-              (ce.textContent = T(
+            ? ((ae.textContent = __t("\u8FD8\u6CA1\u6709\u5B57\u6BB5")),
+              (ce.textContent = __t(
                 "\u70B9\u53F3\u4E0A\u89D2\u7684 + \u6DFB\u52A0\u7B2C\u4E00\u4E2A\u5B57\u6BB5\uFF1A\u6587\u672C\u3001\u6570\u5B57\u3001\u65E5\u671F\u3001\u5355\u9009\u3001\u591A\u9009\u90FD\u53EF\u4EE5\u3002",
               )))
             : this.doc.rows.length === 0
-              ? ((ae.textContent = T("\u8868\u683C\u8FD8\u662F\u7A7A\u7684")),
-                (ce.textContent = T(
+              ? ((ae.textContent = __t("\u8868\u683C\u8FD8\u662F\u7A7A\u7684")),
+                (ce.textContent = __t(
                   "\u70B9\u5DE6\u4E0A\u89D2\u7684 + \u6216\u5DE5\u5177\u680F\u300C\u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u8BB0\u5F55\u7B2C\u4E00\u6761\u3002",
                 )))
-              : ((ae.textContent = T("\u6CA1\u6709\u5339\u914D\u7684\u884C")),
-                (ce.textContent = T(
+              : ((ae.textContent = __t("\u6CA1\u6709\u5339\u914D\u7684\u884C")),
+                (ce.textContent = __t(
                   "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u7A7A\u641C\u7D22\u548C\u7B5B\u9009\u6761\u4EF6\u3002",
                 ))),
           le.appendChild(ae),
@@ -5683,8 +5702,8 @@ var FEEDBACK_FORM_URL =
       if (
         ((ut.textContent =
           r.length === 0
-            ? T("\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C")
-            : T("\u6DFB\u52A0\u884C")),
+            ? __t("\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C")
+            : __t("\u6DFB\u52A0\u884C")),
         J.appendChild(ut),
         J.addEventListener("click", () => this.onAddRow()),
         Ce.appendChild(J),
@@ -5723,9 +5742,9 @@ var FEEDBACK_FORM_URL =
         this.renderViewEmpty(
           container,
           "calendar",
-          T("还没有字段"),
-          T("先在「字段管理」里添加字段，日历就能按日期字段铺排记录。"),
-          { label: T("添加字段"), onClick: () => this.onAddColumn() },
+          __t("还没有字段"),
+          __t("先在「字段管理」里添加字段，日历就能按日期字段铺排记录。"),
+          { label: __t("添加字段"), onClick: () => this.onAddColumn() },
         );
         return;
       }
@@ -5734,9 +5753,9 @@ var FEEDBACK_FORM_URL =
         this.renderViewEmpty(
           container,
           "calendar",
-          T("日历视图需要日期字段"),
-          T("添加一个「日期」字段，或在视图菜单的「日期字段」里选择。"),
-          { label: T("添加字段"), onClick: () => this.onAddColumn() },
+          __t("日历视图需要日期字段"),
+          __t("添加一个「日期」字段，或在视图菜单的「日期字段」里选择。"),
+          { label: __t("添加字段"), onClick: () => this.onAddColumn() },
         );
         return;
       }
@@ -5747,16 +5766,16 @@ var FEEDBACK_FORM_URL =
           this.renderViewEmpty(
             container,
             "calendar",
-            T("还没有记录"),
-            T("点工具栏「添加行」开始记录第一条。"),
-            { label: T("添加行"), onClick: () => this.onAddRow() },
+            __t("还没有记录"),
+            __t("点工具栏「添加行」开始记录第一条。"),
+            { label: __t("添加行"), onClick: () => this.onAddRow() },
           );
         else
           this.renderViewEmpty(
             container,
             "search",
-            T("没有匹配的记录"),
-            T("换个关键词，或清空搜索和筛选条件。"),
+            __t("没有匹配的记录"),
+            __t("换个关键词，或清空搜索和筛选条件。"),
           );
         return;
       }
@@ -5801,18 +5820,18 @@ var FEEDBACK_FORM_URL =
           (this.renderTable(), this.renderFooter());
         });
       };
-      makeNav(T("上个月"), "chevronLeft", -1);
+      makeNav(__t("上个月"), "chevronLeft", -1);
       const todayBtn = nav.createEl("button", {
         cls: "og-cal-today",
         type: "button",
-        text: T("今天"),
+        text: __t("今天"),
       });
       todayBtn.addEventListener("click", () => {
         const now = He();
         this.calendarCursor = { y: now.y, m: now.m };
         (this.renderTable(), this.renderFooter());
       });
-      makeNav(T("下个月"), "chevronRight", 1);
+      makeNav(__t("下个月"), "chevronRight", 1);
       const week = root.createDiv({ cls: "og-cal-week" });
       for (const label of Vt()) week.createEl("span", { cls: "og-cal-weekday", text: label });
       const grid = root.createDiv({ cls: "og-cal-grid" });
@@ -5829,7 +5848,7 @@ var FEEDBACK_FORM_URL =
           attr: {
             "aria-label":
               CURRENT_LANG === "en" ? `Add a row on ${day.iso}` : `在 ${day.iso} 添加一行`,
-            title: T("在这一天添加一行"),
+            title: __t("在这一天添加一行"),
           },
         });
         addBtn.appendChild(v("plus"));
@@ -5843,8 +5862,8 @@ var FEEDBACK_FORM_URL =
           chip.dataset.rowId = row.id;
           const title = titleCol ? W(titleCol, row.cells[titleCol.id]).trim() : "";
           chip.createSpan({ cls: "og-cal-chip-dot" });
-          chip.createSpan({ cls: "og-cal-chip-text", text: title || T("未命名") });
-          chip.setAttribute("title", title || T("未命名"));
+          chip.createSpan({ cls: "og-cal-chip-text", text: title || __t("未命名") });
+          chip.setAttribute("title", title || __t("未命名"));
           chip.addEventListener("click", (ev) => {
             (ev.stopPropagation(), x(), k(), this.openRowDrawer(row.id));
           });
@@ -5875,11 +5894,11 @@ var FEEDBACK_FORM_URL =
         this.renderViewEmpty(
           e,
           "kanban",
-          T("\u8FD8\u6CA1\u6709\u5B57\u6BB5"),
-          T(
+          __t("\u8FD8\u6CA1\u6709\u5B57\u6BB5"),
+          __t(
             "\u5148\u5728\u300C\u5B57\u6BB5\u7BA1\u7406\u300D\u91CC\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u770B\u677F\u5C31\u80FD\u6309\u5355\u9009 / \u591A\u9009\u7B49\u5B57\u6BB5\u5206\u5217\u3002",
           ),
-          { label: T("\u6DFB\u52A0\u5B57\u6BB5"), onClick: () => this.onAddColumn() },
+          { label: __t("\u6DFB\u52A0\u5B57\u6BB5"), onClick: () => this.onAddColumn() },
         );
         return;
       }
@@ -5888,12 +5907,12 @@ var FEEDBACK_FORM_URL =
         this.renderViewEmpty(
           e,
           "kanban",
-          T("\u770B\u677F\u89C6\u56FE\u9700\u8981\u5206\u7EC4\u5B57\u6BB5"),
-          T(
+          __t("\u770B\u677F\u89C6\u56FE\u9700\u8981\u5206\u7EC4\u5B57\u6BB5"),
+          __t(
             "\u6DFB\u52A0\u4E00\u4E2A\u5355\u9009 / \u591A\u9009\u5B57\u6BB5\uFF0C\u6216\u624B\u52A8\u9009\u62E9\u4EFB\u610F\u5B57\u6BB5\u4F5C\u4E3A\u770B\u677F\u5217\u3002",
           ),
           {
-            label: T("\u9009\u62E9\u5206\u7EC4\u5B57\u6BB5"),
+            label: __t("\u9009\u62E9\u5206\u7EC4\u5B57\u6BB5"),
             onClick: () => this.openGroupPanel(),
           },
         );
@@ -5905,17 +5924,17 @@ var FEEDBACK_FORM_URL =
           ? this.renderViewEmpty(
               e,
               "kanban",
-              T("\u8FD8\u6CA1\u6709\u8BB0\u5F55"),
-              T(
+              __t("\u8FD8\u6CA1\u6709\u8BB0\u5F55"),
+              __t(
                 "\u70B9\u5DE5\u5177\u680F\u300C\u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u8BB0\u5F55\u7B2C\u4E00\u6761\u3002",
               ),
-              { label: T("\u6DFB\u52A0\u884C"), onClick: () => this.onAddRow() },
+              { label: __t("\u6DFB\u52A0\u884C"), onClick: () => this.onAddRow() },
             )
           : this.renderViewEmpty(
               e,
               "search",
-              T("\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55"),
-              T(
+              __t("\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55"),
+              __t(
                 "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u7A7A\u641C\u7D22\u548C\u7B5B\u9009\u6761\u4EF6\u3002",
               ),
             );
@@ -5943,7 +5962,7 @@ var FEEDBACK_FORM_URL =
         let m = document.createElement("button");
         ((m.type = "button"), (m.className = "og-kanban-add"), m.appendChild(v("plus")));
         let g = document.createElement("span");
-        ((g.textContent = T("\u6DFB\u52A0\u5361\u7247")),
+        ((g.textContent = __t("\u6DFB\u52A0\u5361\u7247")),
           m.appendChild(g),
           m.addEventListener("click", () => this.addRowToGroup(s, c.key)),
           p.appendChild(m),
@@ -5961,7 +5980,7 @@ var FEEDBACK_FORM_URL =
         l = r ? W(r, e.cells[r.id]).trim() : "",
         a = document.createElement("div");
       ((a.className = l ? "og-card-title" : "og-card-title og-placeholder"),
-        (a.textContent = l || T("\u672A\u547D\u540D")),
+        (a.textContent = l || __t("\u672A\u547D\u540D")),
         s.appendChild(a));
       let c = t.filter((u) => u.id !== r?.id && u.id !== n.id),
         d = 5;
@@ -6044,7 +6063,7 @@ var FEEDBACK_FORM_URL =
       n.className = "og-card-value";
       let s = W(e, t).trim();
       return (
-        e.type === "checkbox" && (s = t === !0 ? T("\u662F") : T("\u5426")),
+        e.type === "checkbox" && (s = t === !0 ? __t("\u662F") : __t("\u5426")),
         s
           ? (e.type === "link" && n.classList.add("og-card-link"),
             (e.type === "createdTime" || e.type === "lastModifiedTime") &&
@@ -6078,7 +6097,7 @@ var FEEDBACK_FORM_URL =
           let s = Number(n.replace(/%$/, ""));
           return Number.isFinite(s) ? $(s) : null;
         }
-        return e.type === "checkbox" ? n === T("\u662F") : n;
+        return e.type === "checkbox" ? n === __t("\u662F") : n;
       }
       return null;
     }
@@ -6106,7 +6125,7 @@ var FEEDBACK_FORM_URL =
         this.app.workspace.getLeaf(false).openFile(n);
         return;
       }
-      new E.Notice(T("找不到引用的笔记"));
+      new E.Notice(__t("找不到引用的笔记"));
     }
     pickNoteReference(e) {
       new NotePicker(this.app, e).open();
@@ -6225,11 +6244,11 @@ var FEEDBACK_FORM_URL =
         this.renderViewEmpty(
           e,
           "gallery",
-          T("\u8FD8\u6CA1\u6709\u5B57\u6BB5"),
-          T(
+          __t("\u8FD8\u6CA1\u6709\u5B57\u6BB5"),
+          __t(
             "\u5148\u5728\u300C\u5B57\u6BB5\u7BA1\u7406\u300D\u91CC\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u753B\u518C\u5C31\u80FD\u6309\u5B57\u6BB5\u5C55\u793A\u5C01\u9762\u4E0E\u4FE1\u606F\u3002",
           ),
-          { label: T("\u6DFB\u52A0\u5B57\u6BB5"), onClick: () => this.onAddColumn() },
+          { label: __t("\u6DFB\u52A0\u5B57\u6BB5"), onClick: () => this.onAddColumn() },
         );
         return;
       }
@@ -6241,17 +6260,17 @@ var FEEDBACK_FORM_URL =
           ? this.renderViewEmpty(
               e,
               "gallery",
-              T("\u8FD8\u6CA1\u6709\u8BB0\u5F55"),
-              T(
+              __t("\u8FD8\u6CA1\u6709\u8BB0\u5F55"),
+              __t(
                 "\u70B9\u5DE5\u5177\u680F\u300C\u6DFB\u52A0\u884C\u300D\u5F00\u59CB\u8BB0\u5F55\u7B2C\u4E00\u6761\u3002",
               ),
-              { label: T("\u6DFB\u52A0\u884C"), onClick: () => this.onAddRow() },
+              { label: __t("\u6DFB\u52A0\u884C"), onClick: () => this.onAddRow() },
             )
           : this.renderViewEmpty(
               e,
               "search",
-              T("\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55"),
-              T(
+              __t("\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55"),
+              __t(
                 "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u7A7A\u641C\u7D22\u548C\u7B5B\u9009\u6761\u4EF6\u3002",
               ),
             );
@@ -6289,7 +6308,7 @@ var FEEDBACK_FORM_URL =
           g = r ? W(r, c.cells[r.id]).trim() : "",
           f = document.createElement("div");
         ((f.className = g ? "og-gallery-title" : "og-gallery-title og-placeholder"),
-          (f.textContent = g || T("\u672A\u547D\u540D")),
+          (f.textContent = g || __t("\u672A\u547D\u540D")),
           m.appendChild(f));
         let b = new Set();
         (s && b.add(s.id), r && b.add(r.id));
@@ -6330,7 +6349,7 @@ var FEEDBACK_FORM_URL =
         let g = document.createElement("span");
         ((g.className = "og-row-grip"),
           (g.draggable = !0),
-          g.setAttribute("aria-label", T("\u62D6\u52A8\u8C03\u6574\u884C\u987A\u5E8F")),
+          g.setAttribute("aria-label", __t("\u62D6\u52A8\u8C03\u6574\u884C\u987A\u5E8F")),
           g.appendChild(v("gripVertical")),
           g.addEventListener("dragstart", (f) => this.onRowDragStart(f, e.id, s)),
           g.addEventListener("dragend", () => this.endRowDrag()),
@@ -6340,7 +6359,7 @@ var FEEDBACK_FORM_URL =
       ((c.type = "checkbox"),
         (c.className = "og-checkbox og-row-check"),
         (c.checked = l),
-        c.setAttribute("aria-label", T("\u9009\u62E9\u8FD9\u4E00\u884C")));
+        c.setAttribute("aria-label", __t("\u9009\u62E9\u8FD9\u4E00\u884C")));
       let d = !1;
       (c.addEventListener("click", (g) => {
         (g.stopPropagation(), (d = g.shiftKey));
@@ -6363,8 +6382,8 @@ var FEEDBACK_FORM_URL =
       ((h.className = "og-icon-btn og-row-expand" + (expanded ? " is-expanded" : "")),
         (h.type = "button"),
         h.appendChild(v(expanded ? "shrink" : "expand")),
-        h.setAttribute("aria-label", expanded ? T("收起记录") : T("展开记录")),
-        (h.dataset.tip = expanded ? T("收起记录") : T("展开记录")),
+        h.setAttribute("aria-label", expanded ? __t("收起记录") : __t("展开记录")),
+        (h.dataset.tip = expanded ? __t("收起记录") : __t("展开记录")),
         h.setAttribute("aria-expanded", expanded ? "true" : "false"),
         h.addEventListener("click", (g) => {
           (g.stopPropagation(), this.toggleRowDrawer(e.id));
@@ -6395,7 +6414,7 @@ var FEEDBACK_FORM_URL =
       ((btn.type = "button"), (btn.className = "og-add-row-btn"));
       btn.appendChild(v("plus", "og-add-row-ic"));
       const label = document.createElement("span");
-      ((label.textContent = T("添加行")), btn.appendChild(label));
+      ((label.textContent = __t("添加行")), btn.appendChild(label));
       btn.setAttribute(
         "aria-label",
         CURRENT_LANG === "en" ? `Add a row in "${group.label}"` : `在「${group.label}」中添加行`,
@@ -6417,7 +6436,7 @@ var FEEDBACK_FORM_URL =
         a.setAttribute("aria-expanded", l ? "false" : "true"),
         a.setAttribute(
           "aria-label",
-          l ? T("\u5C55\u5F00\u5206\u7EC4") : T("\u6536\u8D77\u5206\u7EC4"),
+          l ? __t("\u5C55\u5F00\u5206\u7EC4") : __t("\u6536\u8D77\u5206\u7EC4"),
         ),
         a.appendChild(v(l ? "chevronRight" : "chevronDown", "og-group-chevron")),
         e.type === "select" || e.type === "multiselect")
@@ -6466,7 +6485,7 @@ var FEEDBACK_FORM_URL =
       ((l.className = "og-icon-btn og-col-menu"),
         (l.type = "button"),
         l.appendChild(v("chevronDown")),
-        l.setAttribute("aria-label", T("\u5B57\u6BB5\u64CD\u4F5C")),
+        l.setAttribute("aria-label", __t("\u5B57\u6BB5\u64CD\u4F5C")),
         l.addEventListener("click", (c) => {
           (c.stopPropagation(), this.openColumnMenu(c, e.id));
         }),
@@ -6713,7 +6732,9 @@ var FEEDBACK_FORM_URL =
               m = this.parseEditedInput(n, a.value);
             if (!m.ok) {
               (new E.Notice(
-                T("\u4E0D\u662F\u6709\u6548\u7684\u6570\u5B57\uFF0C\u5DF2\u4FDD\u7559\u539F\u503C"),
+                __t(
+                  "\u4E0D\u662F\u6709\u6548\u7684\u6570\u5B57\uFF0C\u5DF2\u4FDD\u7559\u539F\u503C",
+                ),
               ),
                 this.fillCellDisplay(s, n, p ?? null));
               return;
@@ -6810,7 +6831,7 @@ var FEEDBACK_FORM_URL =
                 a.remove();
                 let c = document.createElement("span");
                 ((c.className = "og-placeholder"),
-                  (c.textContent = T("图片无法预览")),
+                  (c.textContent = __t("图片无法预览")),
                   s.appendChild(c));
               },
               { once: !0 },
@@ -6819,7 +6840,7 @@ var FEEDBACK_FORM_URL =
         } else {
           let a = document.createElement("span");
           ((a.className = "og-placeholder"),
-            (a.textContent = t ? T("图片无法预览") : T("＋ 图片")),
+            (a.textContent = t ? __t("图片无法预览") : __t("＋ 图片")),
             s.appendChild(a));
         }
       } else if (n.type === "note") {
@@ -6897,7 +6918,7 @@ var FEEDBACK_FORM_URL =
           let c = document.createElement("button");
           ((c.type = "button"),
             (c.className = "og-link-open"),
-            c.setAttribute("aria-label", T("\u6253\u5F00\u94FE\u63A5")),
+            c.setAttribute("aria-label", __t("\u6253\u5F00\u94FE\u63A5")),
             c.appendChild(v("externalLink")),
             c.addEventListener("click", (d) => {
               (d.preventDefault(), d.stopPropagation(), this.openLinkValue(n));
@@ -6933,19 +6954,21 @@ var FEEDBACK_FORM_URL =
     openLinkValue(e) {
       let t = mt(e);
       if (!t) {
-        new E.Notice(T("\u65E0\u6CD5\u6253\u5F00\uFF1A\u4E0D\u662F\u6709\u6548\u7684\u94FE\u63A5"));
+        new E.Notice(
+          __t("\u65E0\u6CD5\u6253\u5F00\uFF1A\u4E0D\u662F\u6709\u6548\u7684\u94FE\u63A5"),
+        );
         return;
       }
       try {
         window.open(t, "_blank");
       } catch {
-        new E.Notice(T("\u65E0\u6CD5\u6253\u5F00\u94FE\u63A5"));
+        new E.Notice(__t("\u65E0\u6CD5\u6253\u5F00\u94FE\u63A5"));
       }
     }
     openFeedbackForm() {
       let e = mt(FEEDBACK_FORM_URL);
       if (!e) {
-        new E.Notice(T("\u53CD\u9988\u8868\u5355\u94FE\u63A5\u6682\u672A\u914D\u7F6E"));
+        new E.Notice(__t("\u53CD\u9988\u8868\u5355\u94FE\u63A5\u6682\u672A\u914D\u7F6E"));
         return;
       }
       this.openLinkValue(e);
@@ -7277,7 +7300,7 @@ var FEEDBACK_FORM_URL =
         r = this.parseEditedInput(t, n);
       if (((this.editing = null), !r.ok)) {
         (new E.Notice(
-          T("\u4E0D\u662F\u6709\u6548\u7684\u6570\u5B57\uFF0C\u5DF2\u4FDD\u7559\u539F\u503C"),
+          __t("\u4E0D\u662F\u6709\u6548\u7684\u6570\u5B57\uFF0C\u5DF2\u4FDD\u7559\u539F\u503C"),
         ),
           this.renderTable());
         return;
@@ -7364,33 +7387,39 @@ var FEEDBACK_FORM_URL =
         l = this.sort?.columnId === t && this.sort.dir === "asc",
         a = this.sort?.columnId === t && this.sort.dir === "desc",
         c = {
-          text: [T("\u6309\u6587\u672C\u5347\u5E8F"), T("\u6309\u6587\u672C\u964D\u5E8F")],
-          number: [T("\u6309\u6570\u5B57\u5347\u5E8F"), T("\u6309\u6570\u5B57\u964D\u5E8F")],
-          progress: [T("\u6309\u8FDB\u5EA6\u5347\u5E8F"), T("\u6309\u8FDB\u5EA6\u964D\u5E8F")],
-          link: [T("\u6309\u94FE\u63A5\u5347\u5E8F"), T("\u6309\u94FE\u63A5\u964D\u5E8F")],
+          text: [__t("\u6309\u6587\u672C\u5347\u5E8F"), __t("\u6309\u6587\u672C\u964D\u5E8F")],
+          number: [__t("\u6309\u6570\u5B57\u5347\u5E8F"), __t("\u6309\u6570\u5B57\u964D\u5E8F")],
+          progress: [__t("\u6309\u8FDB\u5EA6\u5347\u5E8F"), __t("\u6309\u8FDB\u5EA6\u964D\u5E8F")],
+          link: [__t("\u6309\u94FE\u63A5\u5347\u5E8F"), __t("\u6309\u94FE\u63A5\u964D\u5E8F")],
           image: [
-            T("\u6309\u56FE\u7247\u8DEF\u5F84\u5347\u5E8F"),
-            T("\u6309\u56FE\u7247\u8DEF\u5F84\u964D\u5E8F"),
+            __t("\u6309\u56FE\u7247\u8DEF\u5F84\u5347\u5E8F"),
+            __t("\u6309\u56FE\u7247\u8DEF\u5F84\u964D\u5E8F"),
           ],
           note: [
-            T("\u6309\u7B14\u8BB0\u8DEF\u5F84\u5347\u5E8F"),
-            T("\u6309\u7B14\u8BB0\u8DEF\u5F84\u964D\u5E8F"),
+            __t("\u6309\u7B14\u8BB0\u8DEF\u5F84\u5347\u5E8F"),
+            __t("\u6309\u7B14\u8BB0\u8DEF\u5F84\u964D\u5E8F"),
           ],
-          checkbox: [T("\u672A\u52FE\u9009\u5728\u524D"), T("\u5DF2\u52FE\u9009\u5728\u524D")],
-          date: [T("\u6309\u65E5\u671F\u5347\u5E8F"), T("\u6309\u65E5\u671F\u964D\u5E8F")],
-          select: [T("\u6309\u9009\u9879\u987A\u5E8F"), T("\u6309\u9009\u9879\u5012\u5E8F")],
-          multiselect: [T("\u6309\u9009\u9879\u987A\u5E8F"), T("\u6309\u9009\u9879\u5012\u5E8F")],
-          autoNumber: [T("\u6309\u7F16\u53F7\u5347\u5E8F"), T("\u6309\u7F16\u53F7\u964D\u5E8F")],
+          checkbox: [__t("\u672A\u52FE\u9009\u5728\u524D"), __t("\u5DF2\u52FE\u9009\u5728\u524D")],
+          date: [__t("\u6309\u65E5\u671F\u5347\u5E8F"), __t("\u6309\u65E5\u671F\u964D\u5E8F")],
+          select: [__t("\u6309\u9009\u9879\u987A\u5E8F"), __t("\u6309\u9009\u9879\u5012\u5E8F")],
+          multiselect: [
+            __t("\u6309\u9009\u9879\u987A\u5E8F"),
+            __t("\u6309\u9009\u9879\u5012\u5E8F"),
+          ],
+          autoNumber: [
+            __t("\u6309\u7F16\u53F7\u5347\u5E8F"),
+            __t("\u6309\u7F16\u53F7\u964D\u5E8F"),
+          ],
           createdTime: [
-            T("\u6309\u521B\u5EFA\u65F6\u95F4\u5347\u5E8F"),
-            T("\u6309\u521B\u5EFA\u65F6\u95F4\u964D\u5E8F"),
+            __t("\u6309\u521B\u5EFA\u65F6\u95F4\u5347\u5E8F"),
+            __t("\u6309\u521B\u5EFA\u65F6\u95F4\u964D\u5E8F"),
           ],
           lastModifiedTime: [
-            T("\u6309\u4FEE\u6539\u65F6\u95F4\u5347\u5E8F"),
-            T("\u6309\u4FEE\u6539\u65F6\u95F4\u964D\u5E8F"),
+            __t("\u6309\u4FEE\u6539\u65F6\u95F4\u5347\u5E8F"),
+            __t("\u6309\u4FEE\u6539\u65F6\u95F4\u964D\u5E8F"),
           ],
         },
-        [d, u] = c[n.type] || [T("按字段升序"), T("按字段降序")],
+        [d, u] = c[n.type] || [__t("按字段升序"), __t("按字段降序")],
         h = [
           { label: d, icon: "arrowUp", checked: l, onSelect: () => this.toggleSort(t, "asc") },
           { label: u, icon: "arrowDown", checked: a, onSelect: () => this.toggleSort(t, "desc") },
@@ -7399,7 +7428,7 @@ var FEEDBACK_FORM_URL =
         h.push(
           { separator: !0 },
           {
-            label: T("\u6E05\u9664\u6392\u5E8F"),
+            label: __t("\u6E05\u9664\u6392\u5E8F"),
             icon: "x",
             onSelect: () => {
               ((this.sort = null),
@@ -7412,7 +7441,7 @@ var FEEDBACK_FORM_URL =
           },
         );
       let p = ie.map((f) => ({
-          label: T(se[f]),
+          label: __t(se[f]),
           icon: r[f],
           checked: f === n.type,
           onSelect: () => {
@@ -7422,51 +7451,51 @@ var FEEDBACK_FORM_URL =
         m = this.hiddenColumns.has(t),
         g = [
           {
-            label: T("\u91CD\u547D\u540D"),
+            label: __t("\u91CD\u547D\u540D"),
             icon: "pencil",
             onSelect: () => this.promptRenameColumn(t),
           },
         ];
       ((n.type === "select" || n.type === "multiselect") &&
         g.push({
-          label: T("\u7BA1\u7406\u9009\u9879\u2026"),
+          label: __t("\u7BA1\u7406\u9009\u9879\u2026"),
           icon: "listChecks",
           onSelect: () => this.openOptionsModal(t),
         }),
         g.push(
           { separator: !0 },
-          { label: T("\u6392\u5E8F"), icon: "arrowUpDown", checked: l || a, submenu: h },
+          { label: __t("\u6392\u5E8F"), icon: "arrowUpDown", checked: l || a, submenu: h },
           {
             label:
               this.groupBy === t
-                ? T("\u53D6\u6D88\u6309\u6B64\u5B57\u6BB5\u5206\u7EC4")
-                : T("\u6309\u6B64\u5B57\u6BB5\u5206\u7EC4"),
+                ? __t("\u53D6\u6D88\u6309\u6B64\u5B57\u6BB5\u5206\u7EC4")
+                : __t("\u6309\u6B64\u5B57\u6BB5\u5206\u7EC4"),
             icon: "group",
             checked: this.groupBy === t,
             onSelect: () => this.setGroupBy(this.groupBy === t ? null : t),
           },
-          { label: T("\u5B57\u6BB5\u7C7B\u578B"), icon: r[n.type], submenu: p },
+          { label: __t("\u5B57\u6BB5\u7C7B\u578B"), icon: r[n.type], submenu: p },
           { separator: !0 },
           {
-            label: T("\u5411\u5DE6\u79FB\u52A8"),
+            label: __t("\u5411\u5DE6\u79FB\u52A8"),
             icon: "arrowLeft",
             disabled: this.doc.columns[0]?.id === t,
             onSelect: () => this.commit(Je(this.doc, t, -1)),
           },
           {
-            label: T("\u5411\u53F3\u79FB\u52A8"),
+            label: __t("\u5411\u53F3\u79FB\u52A8"),
             icon: "arrowRight",
             disabled: this.doc.columns[this.doc.columns.length - 1]?.id === t,
             onSelect: () => this.commit(Je(this.doc, t, 1)),
           },
           {
-            label: m ? T("\u663E\u793A\u5B57\u6BB5") : T("\u9690\u85CF\u5B57\u6BB5"),
+            label: m ? __t("\u663E\u793A\u5B57\u6BB5") : __t("\u9690\u85CF\u5B57\u6BB5"),
             icon: m ? "eye" : "eyeOff",
             onSelect: () => this.toggleColumnHidden(t),
           },
           { separator: !0 },
           {
-            label: T("\u5220\u9664\u5B57\u6BB5"),
+            label: __t("\u5220\u9664\u5B57\u6BB5"),
             icon: "trash",
             danger: !0,
             onSelect: () => this.deleteColumnWithConfirm(t),
@@ -7482,7 +7511,7 @@ var FEEDBACK_FORM_URL =
         const exp = this.expandedRowId === t;
         s.addItem((r) =>
           r
-            .setTitle(exp ? T("收起记录") : T("展开记录"))
+            .setTitle(exp ? __t("收起记录") : __t("展开记录"))
             .setIcon(exp ? "shrink" : "expand")
             .onClick(() => this.toggleRowDrawer(t)),
         );
@@ -7490,7 +7519,7 @@ var FEEDBACK_FORM_URL =
       (s.addSeparator(),
         s.addItem((r) =>
           r
-            .setTitle(T("\u5728\u4E0A\u65B9\u63D2\u5165\u884C"))
+            .setTitle(__t("\u5728\u4E0A\u65B9\u63D2\u5165\u884C"))
             .setIcon("arrow-up")
             .onClick(() => {
               let l = me(this.doc, n);
@@ -7499,7 +7528,7 @@ var FEEDBACK_FORM_URL =
         ),
         s.addItem((r) =>
           r
-            .setTitle(T("\u5728\u4E0B\u65B9\u63D2\u5165\u884C"))
+            .setTitle(__t("\u5728\u4E0B\u65B9\u63D2\u5165\u884C"))
             .setIcon("arrow-down")
             .onClick(() => {
               let l = me(this.doc, n + 1);
@@ -7508,7 +7537,7 @@ var FEEDBACK_FORM_URL =
         ),
         s.addItem((r) =>
           r
-            .setTitle(T("\u590D\u5236\u8FD9\u4E00\u884C"))
+            .setTitle(__t("\u590D\u5236\u8FD9\u4E00\u884C"))
             .setIcon("copy")
             .onClick(() => {
               let l = Tt(this.doc, t);
@@ -7518,14 +7547,14 @@ var FEEDBACK_FORM_URL =
         s.addSeparator(),
         s.addItem((r) =>
           r
-            .setTitle(T("\u4E0A\u79FB"))
+            .setTitle(__t("\u4E0A\u79FB"))
             .setIcon("arrow-up")
             .setDisabled(n === 0)
             .onClick(() => this.commit(tt(this.doc, t, -1))),
         ),
         s.addItem((r) =>
           r
-            .setTitle(T("\u4E0B\u79FB"))
+            .setTitle(__t("\u4E0B\u79FB"))
             .setIcon("arrow-down")
             .setDisabled(n === this.doc.rows.length - 1)
             .onClick(() => this.commit(tt(this.doc, t, 1))),
@@ -7533,7 +7562,7 @@ var FEEDBACK_FORM_URL =
         s.addSeparator(),
         s.addItem((r) =>
           r
-            .setTitle(T("\u5220\u9664\u8FD9\u4E00\u884C"))
+            .setTitle(__t("\u5220\u9664\u8FD9\u4E00\u884C"))
             .setIcon("trash-2")
             .setWarning(!0)
             .onClick(() => this.deleteRowWithUndo(t)),
@@ -7550,7 +7579,7 @@ var FEEDBACK_FORM_URL =
       this.closeRowDrawer(!0);
       this.expandedRowId = e;
       const el = document.createElement("aside");
-      ((el.className = "og-record-drawer"), el.setAttribute("aria-label", T("记录详情")));
+      ((el.className = "og-record-drawer"), el.setAttribute("aria-label", __t("记录详情")));
       ((this.rowDrawerEl = el), this.contentEl.appendChild(el));
       (this.renderRowDrawer(), this.currentView().type === "table" && this.renderTable());
       const key = (ev) => {
@@ -7597,7 +7626,7 @@ var FEEDBACK_FORM_URL =
       const t =
         this.doc.columns.find((n) => n.type === "text" || n.type === "link") ?? this.doc.columns[0];
       const n = t ? W(t, e.cells[t.id]).trim() : "";
-      return n || T("未命名记录");
+      return n || __t("未命名记录");
     }
     duplicateRowFromDrawer(e) {
       const res = Tt(this.doc, e);
@@ -7626,21 +7655,21 @@ var FEEDBACK_FORM_URL =
       const dup = actions.createEl("button", {
         cls: "og-icon-btn og-rd-action",
         type: "button",
-        attr: { "aria-label": T("复制记录"), title: T("复制记录") },
+        attr: { "aria-label": __t("复制记录"), title: __t("复制记录") },
       });
       (dup.appendChild(v("copy")),
         dup.addEventListener("click", () => this.duplicateRowFromDrawer(rowId)));
       const del = actions.createEl("button", {
         cls: "og-icon-btn og-rd-action is-danger",
         type: "button",
-        attr: { "aria-label": T("删除记录"), title: T("删除记录") },
+        attr: { "aria-label": __t("删除记录"), title: __t("删除记录") },
       });
       (del.appendChild(v("trash")),
         del.addEventListener("click", () => this.deleteRowWithUndo(rowId)));
       const close = actions.createEl("button", {
         cls: "og-icon-btn og-rd-close",
         type: "button",
-        attr: { "aria-label": T("收起记录"), title: T("收起记录") },
+        attr: { "aria-label": __t("收起记录"), title: __t("收起记录") },
       });
       (close.appendChild(v("x")), close.addEventListener("click", () => this.closeRowDrawer()));
       const body = el.createDiv({ cls: "og-rd-body" }),
@@ -7688,7 +7717,9 @@ var FEEDBACK_FORM_URL =
     }
     onAddRow() {
       if (this.doc.columns.length === 0) {
-        new E.Notice(T("\u5148\u6DFB\u52A0\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C"));
+        new E.Notice(
+          __t("\u5148\u6DFB\u52A0\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C"),
+        );
         return;
       }
       let e = me(this.doc);
@@ -7717,8 +7748,8 @@ var FEEDBACK_FORM_URL =
       let t = this.doc.columns.find((n) => n.id === e);
       t &&
         new Q(this.app, {
-          title: T("\u91CD\u547D\u540D\u5B57\u6BB5"),
-          label: T("\u5B57\u6BB5\u540D\u79F0"),
+          title: __t("\u91CD\u547D\u540D\u5B57\u6BB5"),
+          label: __t("\u5B57\u6BB5\u540D\u79F0"),
           value: t.name,
           onSubmit: (n) => {
             this.commit(St(this.doc, e, n));
@@ -7736,8 +7767,8 @@ var FEEDBACK_FORM_URL =
       let s = Ft(this.doc, e, t);
       if (s === this.doc) return;
       this.commit(s);
-      let r = T(se[n.type]),
-        l = T(se[t]);
+      let r = __t(se[n.type]),
+        l = __t(se[t]);
       if (t === "select" || t === "multiselect") {
         let a = s.columns.find((c) => c.id === e)?.options?.length ?? 0;
         new E.Notice(
@@ -7779,15 +7810,15 @@ var FEEDBACK_FORM_URL =
           CURRENT_LANG === "en"
             ? `Delete field "${t.name}"`
             : `\u5220\u9664\u5B57\u6BB5\u300C${t.name}\u300D`,
-        label: T("\u786E\u8BA4"),
-        placeholder: T(
+        label: __t("\u786E\u8BA4"),
+        placeholder: __t(
           "\u8F93\u5165 \u5220\u9664 \u786E\u8BA4\uFF08\u6B64\u5B57\u6BB5\u5DF2\u6709\u6570\u636E\uFF0C\u5220\u9664\u540E\u53EF\u64A4\u9500\uFF09",
         ),
-        confirmLabel: T("\u5220\u9664\u5B57\u6BB5"),
+        confirmLabel: __t("\u5220\u9664\u5B57\u6BB5"),
         validate: (r) =>
-          r === T("\u5220\u9664")
+          r === __t("\u5220\u9664")
             ? null
-            : T("\u8BF7\u8F93\u5165\u300C\u5220\u9664\u300D\u786E\u8BA4"),
+            : __t("\u8BF7\u8F93\u5165\u300C\u5220\u9664\u300D\u786E\u8BA4"),
         onSubmit: () => {
           (s(), this.commit(Qe(this.doc, e)), this.renderFilterBar());
         },
@@ -7805,7 +7836,7 @@ var FEEDBACK_FORM_URL =
           }) &&
           t &&
           new E.Notice(
-            T("\u5DF2\u5220\u9664\u4E00\u884C\uFF08\u53EF\u7528\u64A4\u9500\u6062\u590D\uFF09"),
+            __t("\u5DF2\u5220\u9664\u4E00\u884C\uFF08\u53EF\u7528\u64A4\u9500\u6062\u590D\uFF09"),
             2e3,
           );
       }
@@ -7851,7 +7882,7 @@ var FEEDBACK_FORM_URL =
     uniqueExportPath(e) {
       let t = this.file,
         n = t && t.parent && t.parent.path && t.parent.path !== "/" ? t.parent.path : "",
-        s = t?.basename || T("\u8868\u683C"),
+        s = t?.basename || __t("\u8868\u683C"),
         r = s,
         l = 1;
       for (;;) {
@@ -7874,12 +7905,12 @@ var FEEDBACK_FORM_URL =
       }
       if (!n || typeof n.showSaveDialog !== "function") return;
       let s = await n.showSaveDialog({
-        title: T("\u5BFC\u51FA\u591A\u7EF4\u8868\u683C"),
+        title: __t("\u5BFC\u51FA\u591A\u7EF4\u8868\u683C"),
         defaultPath: `${t}.${e}`,
         filters:
           e === "zip"
-            ? [{ name: T("ZIP \u538B\u7F29\u5305"), extensions: ["zip"] }]
-            : [{ name: T("Excel \u5DE5\u4F5C\u7C3F"), extensions: ["xlsx"] }],
+            ? [{ name: __t("ZIP \u538B\u7F29\u5305"), extensions: ["zip"] }]
+            : [{ name: __t("Excel \u5DE5\u4F5C\u7C3F"), extensions: ["xlsx"] }],
       });
       if (!s || s.canceled || !s.filePath) return null;
       return s.filePath;
@@ -7888,7 +7919,7 @@ var FEEDBACK_FORM_URL =
       if (!this.file) return;
       if (!this.loadedOnce || this.loadError) {
         new E.Notice(
-          T(
+          __t(
             "\u5F53\u524D\u8868\u683C\u5C1A\u672A\u6210\u529F\u52A0\u8F7D\uFF0C\u65E0\u6CD5\u5BFC\u51FA",
           ),
         );
@@ -7896,7 +7927,7 @@ var FEEDBACK_FORM_URL =
       }
       if (this.exporting) return;
       if (this.doc.columns.length === 0) {
-        new E.Notice(T("\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u5BFC\u51FA"));
+        new E.Notice(__t("\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u5BFC\u51FA"));
         return;
       }
       this.exporting = !0;
@@ -7905,7 +7936,7 @@ var FEEDBACK_FORM_URL =
           t = Ut(e, this.file.basename),
           n = t.byteLength > rt,
           s = n ? "zip" : "xlsx",
-          l = this.file.basename || T("\u8868\u683C"),
+          l = this.file.basename || __t("\u8868\u683C"),
           i = await this.pickExportPath(s, l);
         if (i === null) return;
         let r,
@@ -7977,19 +8008,19 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
       (await this.loadSettings(),
         this.registerView(Ee, (e) => new K(e, this)),
         this.registerExtensions([Pe], Ee),
-        this.addRibbonIcon("table", T("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"), () => {
+        this.addRibbonIcon("table", __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"), () => {
           this.createNewGrid();
         }),
         this.addCommand({
           id: "create-grid",
-          name: T("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"),
+          name: __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"),
           callback: () => {
             this.createNewGrid();
           },
         }),
         this.addCommand({
           id: "export-xlsx",
-          name: T("\u5BFC\u51FA\u4E3A XLSX"),
+          name: __t("\u5BFC\u51FA\u4E3A XLSX"),
           checkCallback: (e) => {
             let t = this.getActiveGrid();
             return t ? (e || t.exportXlsx(), !0) : !1;
@@ -7997,7 +8028,7 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
         }),
         this.addCommand({
           id: "focus-search",
-          name: T("\u5728\u5F53\u524D\u591A\u7EF4\u8868\u683C\u4E2D\u641C\u7D22"),
+          name: __t("\u5728\u5F53\u524D\u591A\u7EF4\u8868\u683C\u4E2D\u641C\u7D22"),
           checkCallback: (e) => {
             let t = this.getActiveGrid();
             return t ? (e || t.focusSearch(), !0) : !1;
@@ -8054,7 +8085,7 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
         t = (0, N.normalizePath)(e || "/");
       try {
         e && (this.app.vault.getAbstractFileByPath(t) || (await this.app.vault.createFolder(t)));
-        let n = nt(e, T("\u672A\u547D\u540D")),
+        let n = nt(e, __t("\u672A\u547D\u540D")),
           s = 1;
         for (; this.app.vault.getAbstractFileByPath(n);)
           ((n = nt(e, CURRENT_LANG === "en" ? `Untitled ${s}` : `\u672A\u547D\u540D ${s}`)),
@@ -8083,15 +8114,15 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
       let { containerEl: i } = this;
       (i.empty(),
         new N.Setting(i)
-          .setName(T("界面语言", "Interface language"))
+          .setName(__t("界面语言", "Interface language"))
           .setDesc(
-            T(
+            __t(
               "默认跟随 Obsidian 语言：简体中文使用中文，其他语言一律使用英文；也可以手动指定。",
               "Follows Obsidian language by default: Simplified Chinese uses Chinese; all other languages use English. You can also choose manually.",
             ),
           )
           .addDropdown((e) => {
-            e.addOption("auto", T("自动（跟随 Obsidian）", "Auto (follow Obsidian)"));
+            e.addOption("auto", __t("自动（跟随 Obsidian）", "Auto (follow Obsidian)"));
             e.addOption("zh", "简体中文");
             e.addOption("en", "English");
             e.setValue(this.plugin.settings.language || "auto").onChange(async (t) => {
@@ -8103,10 +8134,10 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
             });
           }),
         new N.Setting(i)
-          .setName(T("新建文件的默认文件夹"))
-          .setDesc(T("从库内已有文件夹中选择；选择「库根目录」表示直接放在库根目录。"))
+          .setName(__t("新建文件的默认文件夹"))
+          .setDesc(__t("从库内已有文件夹中选择；选择「库根目录」表示直接放在库根目录。"))
           .addDropdown((e) => {
-            e.addOption("", T("库根目录"));
+            e.addOption("", __t("库根目录"));
             const cur = (this.plugin.settings.newFileFolder || "").trim(),
               folders = this.app.vault
                 .getAllLoadedFiles()
@@ -8122,9 +8153,9 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
             });
           }),
         new N.Setting(i)
-          .setName(T("\u7A7A\u6587\u4EF6\u81EA\u52A8\u5957\u7528\u9ED8\u8BA4\u6A21\u677F"))
+          .setName(__t("\u7A7A\u6587\u4EF6\u81EA\u52A8\u5957\u7528\u9ED8\u8BA4\u6A21\u677F"))
           .setDesc(
-            T(
+            __t(
               "\u6253\u5F00\u4E00\u4E2A\u7A7A\u7684 .grid \u6587\u4EF6\u65F6\uFF0C\u76F4\u63A5\u751F\u6210\u300C\u540D\u79F0 / \u72B6\u6001 / \u6807\u7B7E / \u622A\u6B62\u65E5\u671F / \u5907\u6CE8\u300D\u8FD9\u51E0\u4E2A\u9ED8\u8BA4\u5B57\u6BB5\u3002",
             ),
           )
@@ -8135,7 +8166,7 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
           ),
         i.createEl("p", {
           cls: "setting-item-description",
-          text: T(
+          text: __t(
             "\u6570\u636E\u5C31\u662F\u540C\u4E00\u4E2A .grid \u6587\u4EF6\u91CC\u7684 JSON\uFF0C\u4E0D\u4F1A\u62C6\u6210\u4E00\u5806\u7B14\u8BB0\u3002\u53EF\u7528\u547D\u4EE4\u9762\u677F\u300C\u65B0\u5EFA\u591A\u7EF4\u8868\u683C\u300D\uFF0C\u6216\u70B9\u5DE6\u4FA7\u680F\u7684\u8868\u683C\u56FE\u6807\u3002",
           ),
         }));
