@@ -4690,3 +4690,14 @@ button.og-row-expand:hover {
 .og-sel-header .og-sel-check {
   flex: 0 0 auto;
 }
+
+/* 多单元格范围选择 */
+table.og-table td.og-cell.is-cell-selected,
+.og-row:hover .og-cell.is-cell-selected {
+  background-color: color-mix(in srgb, var(--og-accent) 14%, var(--og-bg)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--og-accent) 55%, transparent);
+}
+
+table.og-table td.og-cell.is-cell-selected.is-focused {
+  box-shadow: inset 0 0 0 2px var(--og-accent);
+}

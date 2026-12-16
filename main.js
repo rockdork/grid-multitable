@@ -3173,6 +3173,10 @@ var FEEDBACK_FORM_URL =
       this.cornerEl = null;
       this.editing = null;
       this.focused = null;
+      this.selectedCells = new Set();
+      this.cellAnchor = null;
+      this.cellDragCleanup = null;
+      this.suppressCellClickUntil = 0;
       this.loadError = null;
       this.loadedOnce = !1;
       this.dirty = !1;
@@ -3214,6 +3218,7 @@ var FEEDBACK_FORM_URL =
         this.closeGroupPanel(),
         this.closeSortPanel(),
         this.closeRowDrawer(!0),
+        this.endCellSelectionDrag(),
         this.finishAnnouncementEdit(),
         this.noticeTimer && window.clearTimeout(this.noticeTimer),
         await this.flushSave());
@@ -3244,6 +3249,9 @@ var FEEDBACK_FORM_URL =
         this.closeGroupPanel(),
         this.closeSortPanel(),
         this.closeRowDrawer(!0),
+        this.endCellSelectionDrag(),
+        this.selectedCells.clear(),
+        (this.cellAnchor = null),
         this.endColumnDrag(),
         this.endRowDrag(),
         this.selectedRows.clear(),
@@ -3253,6 +3261,10 @@ var FEEDBACK_FORM_URL =
         (this.loadedOnce = !1),
         (this.editing = null),
         (this.focused = null),
+        this.selectedCells.clear(),
+        (this.cellAnchor = null),
+        this.endCellSelectionDrag(),
+        (this.suppressCellClickUntil = 0),
         (this.announcementEditing = !1),
         (this.announcementTextarea = null),
         (this.announcementExpanded = !1));
@@ -3272,6 +3284,10 @@ var FEEDBACK_FORM_URL =
         (this._lastPath = this.file?.path || null),
         (this.editing = null),
         (this.focused = null),
+        this.selectedCells.clear(),
+        (this.cellAnchor = null),
+        this.endCellSelectionDrag(),
+        (this.suppressCellClickUntil = 0),
         (this.announcementEditing = !1),
         (this.announcementTextarea = null),
         (this.announcementExpanded = !1),
@@ -6309,10 +6325,14 @@ var FEEDBACK_FORM_URL =
         }
       } else this.fillCellDisplay(s, n, t);
       return (
+        this.selectedCells &&
+          this.selectedCells.has(`${e}|${n.id}`) &&
+          s.classList.add("is-cell-selected"),
         this.focused &&
           this.focused.rowId === e &&
           this.focused.colId === n.id &&
           s.classList.add("is-focused"),
+        s.addEventListener("mousedown", (l) => this.onCellMouseDown(l, e, n.id)),
         s.addEventListener("click", (l) => this.onCellClick(l, e, n)),
         s.addEventListener("dblclick", (l) => {
           de(n.type) && (l.stopPropagation(), this.startEdit(e, n.id));
@@ -6465,8 +6485,105 @@ var FEEDBACK_FORM_URL =
       (c < 0 ? ((c = r.length - 1), (d -= 1)) : c >= r.length && ((c = 0), (d += 1)),
         !(d < 0 || d >= s.length || r.length === 0) && this.focusCell(s[d].id, r[c].id));
     }
+    cellKey(e, t) {
+      return e + "|" + t;
+    }
+    applyCellSelectionToDom() {
+      const e = this.gridWrapEl;
+      if (!e) return;
+      e.querySelectorAll("td.og-cell").forEach((t) => {
+        const n = t.dataset.rowId,
+          r = t.dataset.colId;
+        t.classList.toggle("is-cell-selected", !!n && !!r && this.selectedCells.has(`${n}|${r}`));
+      });
+    }
+    clearCellSelection() {
+      if (this.selectedCells.size === 0 && !this.cellAnchor) return;
+      (this.selectedCells.clear(), (this.cellAnchor = null), this.applyCellSelectionToDom());
+    }
+    selectCellRange(e, t) {
+      const n = this.displayedOrder(),
+        r = this.visibleColumns(),
+        l = n.findIndex((s) => s.id === e.rowId),
+        a = n.findIndex((s) => s.id === t.rowId),
+        c = r.findIndex((s) => s.id === e.colId),
+        d = r.findIndex((s) => s.id === t.colId);
+      if (l < 0 || a < 0 || c < 0 || d < 0) return;
+      const u = Math.min(l, a),
+        h = Math.max(l, a),
+        p = Math.min(c, d),
+        m = Math.max(c, d);
+      this.selectedCells.clear();
+      for (let g = u; g <= h; g++)
+        for (let f = p; f <= m; f++) this.selectedCells.add(`${n[g].id}|${r[f].id}`);
+      this.applyCellSelectionToDom();
+    }
+    endCellSelectionDrag() {
+      this.cellDragCleanup && (this.cellDragCleanup(), (this.cellDragCleanup = null));
+    }
+    onCellMouseDown(e, t, n) {
+      if (e.button !== 0) return;
+      const r = e.target;
+      if (r && r.closest && r.closest("input,textarea,select,button,a")) return;
+      if (e.shiftKey) {
+        if (this.cellAnchor) {
+          (e.preventDefault(),
+            this.selectCellRange(this.cellAnchor, { rowId: t, colId: n }),
+            (this.suppressCellClickUntil = Date.now() + 250));
+        }
+        return;
+      }
+      this.clearCellSelection();
+      const l = { rowId: t, colId: n };
+      ((this.cellAnchor = l), this.endCellSelectionDrag());
+      let a = !1;
+      const c = (s) => {
+          const u = s.target && s.target.closest ? s.target.closest("td.og-cell") : null;
+          if (!u || !this.gridWrapEl || !this.gridWrapEl.contains(u)) return;
+          const h = u.dataset.rowId,
+            p = u.dataset.colId;
+          if (!h || !p) return;
+          ((h !== t || p !== n) && (a = !0),
+            a && (s.preventDefault(), this.selectCellRange(l, { rowId: h, colId: p })));
+        },
+        d = () => {
+          (this.endCellSelectionDrag(),
+            a &&
+              ((this.suppressCellClickUntil = Date.now() + 250), this.applyCellSelectionToDom()));
+        };
+      (document.addEventListener("mousemove", c),
+        document.addEventListener("mouseup", d),
+        (this.cellDragCleanup = () => {
+          (document.removeEventListener("mousemove", c),
+            document.removeEventListener("mouseup", d));
+        }));
+    }
+    clearSelectedCells() {
+      if (this.selectedCells.size === 0) return;
+      let e = this.doc,
+        t = !1;
+      for (const n of Array.from(this.selectedCells)) {
+        const r = n.indexOf("|"),
+          l = n.slice(0, r),
+          a = n.slice(r + 1),
+          c = this.doc.columns.find((u) => u.id === a);
+        if (!c || Te(c.type)) continue;
+        const d = this.doc.rows.find((u) => u.id === l);
+        if (!d || d.cells[a] === void 0 || d.cells[a] === null) continue;
+        const u = S(e, l, a, null);
+        u !== e && ((e = u), (t = !0));
+      }
+      t && (this.commit(e, `cellclear:${Date.now()}`), this.applyCellSelectionToDom());
+    }
     onCellClick(e, t, n) {
       if (e.defaultPrevented) return;
+      if (this.suppressCellClickUntil) {
+        if (Date.now() < this.suppressCellClickUntil) {
+          this.suppressCellClickUntil = 0;
+          return;
+        }
+        this.suppressCellClickUntil = 0;
+      }
       let s = e.currentTarget;
       if (n.type === "select" || n.type === "multiselect") {
         (this.setFocused(t, n.id), this.openOptionPopover(s, t, n));
@@ -6524,6 +6641,28 @@ var FEEDBACK_FORM_URL =
         (e.preventDefault(), this.redo());
         return;
       }
+      if (
+        e.shiftKey &&
+        !c &&
+        (e.key === "ArrowUp" ||
+          e.key === "ArrowDown" ||
+          e.key === "ArrowLeft" ||
+          e.key === "ArrowRight")
+      ) {
+        e.preventDefault();
+        const anchor = this.cellAnchor || { rowId: t, colId: n.id };
+        let nr = l,
+          nc = a;
+        if (e.key === "ArrowUp") nr = l - 1;
+        else if (e.key === "ArrowDown") nr = l + 1;
+        else if (e.key === "ArrowLeft") nc = a - 1;
+        else nc = a + 1;
+        if (nr >= 0 && nr < s.length && nc >= 0 && nc < r.length) {
+          const target = { rowId: s[nr].id, colId: r[nc].id };
+          (this.selectCellRange(anchor, target), this.focusCell(target.rowId, target.colId));
+        }
+        return;
+      }
       let d = l,
         u = a;
       switch (e.key) {
@@ -6569,6 +6708,10 @@ var FEEDBACK_FORM_URL =
           return;
         case "Delete":
         case "Backspace": {
+          if (this.selectedCells.size > 0) {
+            (e.preventDefault(), this.clearSelectedCells());
+            return;
+          }
           if (Te(n.type)) return;
           A(this.doc, t, n.id) !== void 0 &&
             (e.preventDefault(),
@@ -6584,7 +6727,10 @@ var FEEDBACK_FORM_URL =
         d >= 0 &&
           d < s.length &&
           r.length > 0 &&
-          (e.preventDefault(), this.focusCell(s[d].id, r[u].id)));
+          (e.preventDefault(),
+          this.clearCellSelection(),
+          this.focusCell(s[d].id, r[u].id),
+          (this.cellAnchor = { rowId: s[d].id, colId: r[u].id })));
     }
     startEdit(e, t) {
       let n = this.doc.columns.find((s) => s.id === t);
