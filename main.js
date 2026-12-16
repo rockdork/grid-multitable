@@ -373,6 +373,21 @@ const EN_UI = {
   高: "Tall",
   黄: "Yellow",
   "＋ 图片": "+ Image",
+  "上传中…": "Uploading...",
+  关闭: "Close",
+  图片文件已丢失: "Image file missing",
+  删除图片: "Delete image",
+  移除引用: "Remove reference",
+  重新上传: "Upload again",
+  "点击上传图片": "Click to upload an image",
+  "或将图片拖到此处": "or drop an image here",
+  "请选择图片文件": "Please choose an image file.",
+  "仅从这一格移除，不会删除库内文件。":
+    "Removes it from this cell only; the vault file is not deleted.",
+  "库内找不到该图片文件，可重新上传或移除引用。":
+    "The image file is missing from the vault. Upload it again or remove the reference.",
+  "支持 PNG、JPG、GIF、WebP 等图片格式。":
+    "Supports PNG, JPG, GIF, WebP, and other image formats.",
 };
 const Jt = "view_default",
   ht = {
@@ -1831,10 +1846,12 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
       pathEl = wrap.createSpan({ cls: "og-rowedit-image-path" });
     const sync = () => {
       preview.empty();
-      const src = view ? view.imageSrcForValue(cur) : null;
-      if (src) {
+      const info = view
+        ? view.imageInfoForValue(cur)
+        : { hasValue: !!cur, exists: false, src: null, path: cur };
+      if (info.src) {
         const img = activeDocument.createElement("img");
-        ((img.src = src),
+        ((img.src = info.src),
           (img.alt = ""),
           img.addEventListener(
             "error",
@@ -1845,9 +1862,21 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
             { once: !0 },
           ),
           preview.appendChild(img));
-      } else preview.createSpan({ cls: "og-rowedit-image-empty", text: __t("未选择图片") });
-      ((pickBtn.textContent = cur ? __t("更换图片") : __t("选择图片")),
+      } else if (info.hasValue && !info.exists)
+        preview.createSpan({
+          cls: "og-rowedit-image-empty is-missing",
+          text: __t("图片文件已丢失"),
+        });
+      else if (info.hasValue)
+        preview.createSpan({ cls: "og-rowedit-image-empty", text: __t("图片无法预览") });
+      else preview.createSpan({ cls: "og-rowedit-image-empty", text: __t("未选择图片") });
+      ((pickBtn.textContent = cur
+        ? info.hasValue && !info.exists
+          ? __t("重新上传")
+          : __t("更换图片")
+        : __t("选择图片")),
         clearBtn.classList.toggle("is-hidden", !cur),
+        (clearBtn.textContent = info.hasValue && !info.exists ? __t("移除引用") : __t("清除")),
         (pathEl.textContent = cur),
         (pathEl.title = cur),
         pathEl.classList.toggle("is-hidden", !cur));
@@ -2722,6 +2751,253 @@ const Be = class o {
     k();
     let e = new o(i);
     return ((be = e), e);
+  }
+};
+let imagePop = null;
+function closeImagePopover() {
+  imagePop && imagePop.close();
+}
+const ImagePopover = class {
+  constructor(params) {
+    this.params = params;
+    this.cleanup = [];
+    this.closed = !1;
+    this.busy = !1;
+    this.el = activeDocument.createElement("div");
+    ((this.el.className = "og-popover og-imagepop"),
+      this.el.setAttribute("role", "dialog"),
+      this.el.setAttribute("aria-label", __t("图片")),
+      (this.el.tabIndex = -1),
+      activeDocument.body.appendChild(this.el));
+    (this.render(),
+      this.position());
+    const onDown = (ev) => {
+        const t = ev.target;
+        if (!isNode(t) || this.el.contains(t)) return;
+        const anchor = this.getAnchor();
+        if (anchor && anchor.contains(t)) return;
+        this.close();
+      },
+      onKey = (ev) => {
+        ev.key === "Escape" && (ev.preventDefault(), ev.stopPropagation(), this.close());
+      },
+      onResize = () => this.position(),
+      onScroll = (ev) => {
+        this.el.contains(ev.target) || this.close();
+      };
+    (activeDocument.addEventListener("mousedown", onDown, !0),
+      activeDocument.addEventListener("keydown", onKey, !0),
+      winOf(this.el).addEventListener("resize", onResize),
+      activeDocument.addEventListener("scroll", onScroll, !0),
+      this.cleanup.push(
+        () => activeDocument.removeEventListener("mousedown", onDown, !0),
+        () => activeDocument.removeEventListener("keydown", onKey, !0),
+        () => winOf(this.el).removeEventListener("resize", onResize),
+        () => activeDocument.removeEventListener("scroll", onScroll, !0),
+      ));
+  }
+  getAnchor() {
+    const { view, rowId, colId } = this.params;
+    return (
+      view.gridWrapEl?.querySelector(
+        `.og-cell[data-row-id="${F(rowId)}"][data-col-id="${F(colId)}"]`,
+      ) ?? null
+    );
+  }
+  currentValue() {
+    const { view, rowId, colId } = this.params;
+    return A(view.doc, rowId, colId);
+  }
+  position() {
+    const anchor = this.getAnchor();
+    if (!anchor) {
+      this.close();
+      return;
+    }
+    const rect = anchor.getBoundingClientRect(),
+      win = winOf(this.el),
+      w = this.el.offsetWidth,
+      h = this.el.offsetHeight,
+      margin = 8,
+      gap = 6;
+    let left = Math.max(margin, Math.min(rect.left, win.innerWidth - w - margin)),
+      top = rect.bottom + gap;
+    if (top + h > win.innerHeight - margin) top = Math.max(margin, rect.top - h - gap);
+    (top = Math.max(margin, Math.min(win.innerHeight - h - margin, top)),
+      (this.el.style.left = `${Math.round(left)}px`),
+      (this.el.style.top = `${Math.round(top)}px`));
+  }
+  isImageFile(file) {
+    if (!file) return !1;
+    if (String(file.type || "").toLowerCase().startsWith("image/")) return !0;
+    return /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name || "");
+  }
+  async uploadFile(file) {
+    if (this.closed || this.busy) return;
+    if (!this.isImageFile(file)) {
+      new E.Notice(__t("请选择图片文件"));
+      return;
+    }
+    this.busy = !0;
+    (this.render(), this.position());
+    const { view, rowId, colId } = this.params;
+    let dest = null;
+    try {
+      dest = await view.importImageFileToVault(file);
+    } catch (err) {
+      this.busy = !1;
+      if (!this.closed) {
+        (this.render(), this.position());
+        new E.Notice(
+          CURRENT_LANG === "en"
+            ? `Failed to upload image: ${err instanceof Error ? err.message : String(err)}`
+            : `图片上传失败：${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      return;
+    }
+    this.busy = !1;
+    if (dest) view.updateRowCellInline(rowId, colId, dest);
+    if (!this.closed) (this.render(), this.position());
+  }
+  render() {
+    const { view, rowId, colId } = this.params;
+    const col = view.doc.columns.find((c) => c.id === colId);
+    if (!col) {
+      this.close();
+      return;
+    }
+    const value = this.currentValue(),
+      path = typeof value == "string" ? value.trim() : "",
+      info = view.imageInfoForValue(path),
+      missing = info.hasValue && !info.exists,
+      broken = info.hasValue && info.exists && !info.src,
+      src = info.src;
+    this.el.empty();
+    const head = this.el.createDiv({ cls: "og-imgpop-head" });
+    head.createSpan({ cls: "og-imgpop-title", text: col.name || __t("图片") });
+    const closeBtn = head.createEl("button", { cls: "og-icon-btn og-imgpop-close", type: "button" });
+    (closeBtn.setAttribute("aria-label", __t("关闭")),
+      closeBtn.setAttribute("title", __t("关闭")),
+      closeBtn.appendChild(v("x")),
+      closeBtn.addEventListener("click", () => this.close()));
+    const zone = this.el.createDiv({ cls: "og-imgpop-zone" });
+    (zone.setAttribute("role", "button"),
+      zone.setAttribute("tabindex", "0"),
+      zone.setAttribute(
+        "aria-label",
+        info.hasValue ? __t("更换图片") : __t("选择图片"),
+      ),
+      zone.classList.toggle("is-missing", missing && !this.busy),
+      zone.classList.toggle("is-busy", this.busy));
+    const input = activeDocument.createElement("input");
+    ((input.type = "file"),
+      (input.accept = "image/*"),
+      (input.hidden = !0),
+      input.addEventListener("click", (ev) => ev.stopPropagation()),
+      input.addEventListener("change", () => {
+        const f = input.files && input.files[0];
+        input.value = "";
+        f && this.uploadFile(f);
+      }),
+      this.el.appendChild(input));
+    const pick = () => {
+        this.busy || input.click();
+      },
+      onDrop = (ev) => {
+        (ev.preventDefault(), zone.classList.remove("is-dragover"));
+        const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        f && this.uploadFile(f);
+      };
+    (zone.addEventListener("click", pick),
+      zone.addEventListener("keydown", (ev) => {
+        (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), pick());
+      }),
+      zone.addEventListener("dragover", (ev) => {
+        (ev.preventDefault(),
+          ev.dataTransfer && (ev.dataTransfer.dropEffect = "copy"),
+          zone.classList.add("is-dragover"));
+      }),
+      zone.addEventListener("dragleave", () => zone.classList.remove("is-dragover")),
+      zone.addEventListener("drop", onDrop));
+    if (this.busy) {
+      const box = zone.createDiv({ cls: "og-imgpop-empty" });
+      (box.appendChild(v("image", "og-imgpop-empty-ic")),
+        box.createSpan({ cls: "og-imgpop-upload-sub", text: __t("上传中…") }));
+    } else if (src) {
+      const img = activeDocument.createElement("img");
+      ((img.className = "og-imgpop-preview"),
+        (img.src = src),
+        (img.alt = ""),
+        (img.draggable = !1),
+        img.addEventListener(
+          "error",
+          () => {
+            (img.remove(),
+              zone
+                .createDiv({ cls: "og-imgpop-empty" })
+                .createSpan({ cls: "og-imgpop-upload-sub", text: __t("图片无法预览") }));
+          },
+          { once: !0 },
+        ),
+        zone.appendChild(img));
+    } else if (missing) {
+      const box = zone.createDiv({ cls: "og-imgpop-empty og-imgpop-missing" });
+      (box.appendChild(v("image", "og-imgpop-empty-ic")),
+        box.createSpan({ cls: "og-imgpop-missing-title", text: __t("图片文件已丢失") }));
+    } else if (broken) {
+      const box = zone.createDiv({ cls: "og-imgpop-empty" });
+      (box.appendChild(v("image", "og-imgpop-empty-ic")),
+        box.createSpan({ cls: "og-imgpop-upload-sub", text: __t("图片无法预览") }));
+    } else {
+      const box = zone.createDiv({ cls: "og-imgpop-empty" });
+      (box.appendChild(v("image", "og-imgpop-empty-ic")),
+        box.createSpan({ cls: "og-imgpop-upload-title", text: __t("点击上传图片") }),
+        box.createSpan({ cls: "og-imgpop-upload-sub", text: __t("或将图片拖到此处") }));
+    }
+    if (path) {
+      const pathEl = this.el.createDiv({ cls: "og-imgpop-path", text: path });
+      pathEl.setAttribute("title", path);
+    }
+    const actions = this.el.createDiv({ cls: "og-imgpop-actions" });
+    const uploadBtn = actions.createEl("button", {
+      cls: "og-imgpop-btn is-primary",
+      type: "button",
+      text: path ? (missing ? __t("重新上传") : __t("更换图片")) : __t("选择图片"),
+    });
+    uploadBtn.addEventListener("click", pick);
+    if (path) {
+      const removeBtn = actions.createEl("button", {
+        cls: "og-imgpop-btn is-danger",
+        type: "button",
+        text: missing ? __t("移除引用") : __t("删除图片"),
+      });
+      removeBtn.addEventListener("click", () => {
+        view.updateRowCellInline(rowId, colId, null);
+        this.closed || (this.render(), this.position());
+      });
+    }
+    this.el.createDiv({
+      cls: "og-imgpop-hint",
+      text: missing
+        ? __t("库内找不到该图片文件，可重新上传或移除引用。")
+        : path
+          ? __t("仅从这一格移除，不会删除库内文件。")
+          : __t("支持 PNG、JPG、GIF、WebP 等图片格式。"),
+    });
+  }
+  close() {
+    if (!this.closed) {
+      this.closed = !0;
+      for (const fn of this.cleanup) fn();
+      ((this.cleanup = []), this.el.remove(), imagePop === this && (imagePop = null));
+    }
+  }
+  static open(params) {
+    closeImagePopover();
+    const pop = new ImagePopover(params);
+    imagePop = pop;
+    return pop;
   }
 };
 let ye = null;
@@ -3648,6 +3924,7 @@ const FEEDBACK_FORM_URL =
         U(),
         q(),
         z(),
+        closeImagePopover(),
         this.closeFilterPanel(),
         this.closeGroupPanel(),
         this.closeSortPanel(),
@@ -3678,6 +3955,7 @@ const FEEDBACK_FORM_URL =
         U(),
         q(),
         z(),
+        closeImagePopover(),
         this.closeFilterPanel(),
         this.closeGroupPanel(),
         this.closeSortPanel(),
@@ -3700,7 +3978,7 @@ const FEEDBACK_FORM_URL =
         (this.announcementExpanded = !1));
     }
     async onLoadFile(e) {
-      (this.closeFilterPanel(),
+      (closeImagePopover(), this.closeFilterPanel(),
         this.closeGroupPanel(),
         this.closeSortPanel(),
         this.closeRowDrawer(!0),
@@ -3871,6 +4149,7 @@ const FEEDBACK_FORM_URL =
         (U(),
           q(),
           z(),
+          closeImagePopover(),
           this.closeFilterPanel(),
           this.closeGroupPanel(),
           this.closeSortPanel(),
@@ -5533,6 +5812,7 @@ const FEEDBACK_FORM_URL =
         (x(),
         (this.editing = null),
         this.selectedRows.clear(),
+        this.clearCellSelection(),
         this.commit(Dt(this.doc, e)),
         new E.Notice(
           CURRENT_LANG === "en"
@@ -5542,6 +5822,7 @@ const FEEDBACK_FORM_URL =
         ));
     }
     renderTable() {
+      closeImagePopover();
       let e = this.gridWrapEl;
       if (!e) return;
       let n = e.scrollTop,
@@ -5718,7 +5999,7 @@ const FEEDBACK_FORM_URL =
         this.renderSelectionBar(),
         this.editing)
       ) {
-        let y = `input.og-cell-input[data-row-id="${F(this.editing.rowId)}"][data-col-id="${F(this.editing.colId)}"]`,
+        let y = `.og-cell-input[data-row-id="${F(this.editing.rowId)}"][data-col-id="${F(this.editing.colId)}"]`,
           L = e.querySelector(y);
         L ? (L.focus(), L.dataset.selectOnFocus === "1" && L.select()) : (this.editing = null);
       }
@@ -6030,15 +6311,21 @@ const FEEDBACK_FORM_URL =
         return r;
       }
       if (e.type === "image") {
-        let r = activeDocument.createElement("span");
-        let l = this.imageSrcForValue(t);
+        let r = activeDocument.createElement("span"),
+          info = this.imageInfoForValue(t);
         r.className = "og-card-image-wrap";
-        if (l) {
+        if (info.src) {
           let a = activeDocument.createElement("img");
           ((a.className = "og-card-image-thumb"),
-            (a.src = l),
+            (a.src = info.src),
             (a.alt = ""),
             (a.loading = "lazy"),
+            r.appendChild(a));
+        } else if (info.hasValue) {
+          let a = activeDocument.createElement("span");
+          ((a.className = "og-card-image-missing"),
+            (a.title = info.path),
+            (a.textContent = __t("图片文件已丢失")),
             r.appendChild(a));
         } else {
           let a = activeDocument.createElement("span");
@@ -6200,34 +6487,39 @@ const FEEDBACK_FORM_URL =
       const e = await this.pickImageFile();
       return e ? await this.importImageFileToVault(e) : null;
     }
-    async pickImageForCell(e, t) {
+    openImagePopover(e, t) {
+      if (!t || t.type !== "image") return;
+      (x(),
+        k(),
+        U(),
+        q(),
+        z(),
+        this.setFocused(e, t.id),
+        ImagePopover.open({ view: this, rowId: e, colId: t.id }));
+    }
+    imageInfoForValue(e) {
+      if (typeof e != "string") return { hasValue: !1, exists: !1, src: null, path: "" };
+      let t = e.trim();
+      if (!t) return { hasValue: !1, exists: !1, src: null, path: "" };
+      if (/^data:image\//i.test(t) || /^app:\/\//i.test(t))
+        return { hasValue: !0, exists: !0, src: t, path: t };
+      let n = (0, E.normalizePath)(t.replace(/^\/+/, ""));
+      let a = null;
       try {
-        const n = await this.pickAndImportImage();
-        if (!n) return;
-        const s = S(this.doc, e, t, n);
-        s !== this.doc && this.commit(s, `image:${e}:${t}`);
-      } catch (s) {
-        new E.Notice(
-          CURRENT_LANG === "en"
-            ? `Failed to select image: ${s instanceof Error ? s.message : String(s)}`
-            : `选择图片失败：${s instanceof Error ? s.message : String(s)}`,
-        );
+        a = this.app.vault.getAbstractFileByPath(n) || null;
+      } catch {
+        a = null;
+      }
+      if (!a) return { hasValue: !0, exists: !1, src: null, path: n };
+      try {
+        return { hasValue: !0, exists: !0, src: this.app.vault.adapter.getResourcePath(n), path: n };
+      } catch {
+        return { hasValue: !0, exists: !0, src: null, path: n };
       }
     }
     imageSrcForValue(e) {
-      if (typeof e != "string") return null;
-      let t = e.trim();
-      if (!t) return null;
-      if (/^data:image\//i.test(t) || /^app:\/\//i.test(t)) return t;
-      let n = (0, E.normalizePath)(t.replace(/^\/+/, "")),
-        s = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(n);
-      try {
-        if (this.app.vault.getAbstractFileByPath(n) || s)
-          return this.app.vault.adapter.getResourcePath(n);
-      } catch {
-        return null;
-      }
-      return null;
+      let t = this.imageInfoForValue(e);
+      return t.hasValue && t.exists ? t.src : null;
     }
     renderGalleryView(e, t) {
       e.empty();
@@ -6809,30 +7101,45 @@ const FEEDBACK_FORM_URL =
           s.appendChild(a));
       } else if (n.type === "image") {
         s.classList.add("og-cell-image");
-        let l = this.imageSrcForValue(t);
-        if (l) {
+        let info = this.imageInfoForValue(t);
+        if (info.src) {
           let a = activeDocument.createElement("img");
           ((a.className = "og-image-thumb"),
-            (a.src = l),
+            (a.src = info.src),
             (a.alt = ""),
             (a.loading = "lazy"),
-            (a.title = typeof t == "string" ? t : ""),
+            (a.title = info.path),
             a.addEventListener(
               "error",
               () => {
                 a.remove();
                 let c = activeDocument.createElement("span");
-                ((c.className = "og-placeholder"),
-                  (c.textContent = __t("图片无法预览")),
-                  s.appendChild(c));
+                ((s.classList.add("is-missing"),
+                  (c.className = "og-image-missing"),
+                  (c.title = info.path),
+                  (c.textContent = __t("图片文件已丢失")),
+                  s.appendChild(c)));
               },
               { once: !0 },
             ),
             s.appendChild(a));
+        } else if (info.hasValue && !info.exists) {
+          s.classList.add("is-missing");
+          let a = activeDocument.createElement("span");
+          ((a.className = "og-image-missing"),
+            (a.title = info.path),
+            (a.textContent = __t("图片文件已丢失")),
+            s.appendChild(a));
+        } else if (info.hasValue) {
+          let a = activeDocument.createElement("span");
+          ((a.className = "og-placeholder"),
+            (a.title = info.path),
+            (a.textContent = __t("图片无法预览")),
+            s.appendChild(a));
         } else {
           let a = activeDocument.createElement("span");
           ((a.className = "og-placeholder"),
-            (a.textContent = t ? __t("图片无法预览") : __t("＋ 图片")),
+            (a.textContent = __t("＋ 图片")),
             s.appendChild(a));
         }
       } else if (n.type === "note") {
@@ -7123,7 +7430,7 @@ const FEEDBACK_FORM_URL =
         return;
       }
       if (n.type === "image") {
-        (this.setFocused(t, n.id), this.pickImageForCell(t, n.id));
+        this.openImagePopover(t, n);
         return;
       }
       if (n.type === "note") {
@@ -7211,7 +7518,7 @@ const FEEDBACK_FORM_URL =
           } else if (n.type === "date") {
             let h = e.currentTarget;
             this.openDatePopover(h, t, n);
-          } else if (n.type === "image") this.pickImageForCell(t, n.id);
+          } else if (n.type === "image") this.openImagePopover(t, n);
           else if (n.type === "note") {
             let h = A(this.doc, t, n.id);
             typeof h == "string" && h.trim()
@@ -7297,7 +7604,7 @@ const FEEDBACK_FORM_URL =
       this.commit(S(this.doc, e, t.id, l));
     }
     openDatePopover(e, t, n) {
-      x();
+      (x(), closeImagePopover());
       let s = A(this.doc, t, n.id);
       Be.open({
         anchor: e,
@@ -7310,7 +7617,7 @@ const FEEDBACK_FORM_URL =
       });
     }
     openOptionPopover(e, t, n) {
-      k();
+      (k(), closeImagePopover());
       let s = this.doc.columns.find((l) => l.id === n.id);
       if (!s) return;
       let r = A(this.doc, t, s.id);
@@ -7486,9 +7793,25 @@ const FEEDBACK_FORM_URL =
         ),
         new oe({ x: e.clientX, y: e.clientY, anchor: s, entries: g }));
     }
+    rowMenuDeleteTargets(t) {
+      let ids = new Set();
+      if (this.selectedRows.has(t) && this.selectedRows.size > 1)
+        this.selectedRows.forEach((id) => ids.add(id));
+      else if (this.selectedCells.size > 1) {
+        let rows = new Set();
+        for (const key of this.selectedCells) {
+          let sep = key.indexOf("|");
+          sep > 0 && rows.add(key.slice(0, sep));
+        }
+        if (rows.size > 1 && rows.has(t)) rows.forEach((id) => ids.add(id));
+      }
+      ids.size === 0 && ids.add(t);
+      return ids;
+    }
     openRowMenu(e, t) {
       let n = this.doc.rows.findIndex((r) => r.id === t);
       if (n < 0) return;
+      let targets = this.rowMenuDeleteTargets(t);
       let s = new E.Menu();
       {
         const exp = this.expandedRowId === t;
@@ -7545,10 +7868,16 @@ const FEEDBACK_FORM_URL =
         s.addSeparator(),
         s.addItem((r) =>
           r
-            .setTitle(__t("\u5220\u9664\u8FD9\u4E00\u884C"))
+            .setTitle(
+              targets.size > 1
+                ? CURRENT_LANG === "en"
+                  ? `Delete ${targets.size} rows`
+                  : `\u5220\u9664\u6240\u9009 ${targets.size} \u884C`
+                : __t("\u5220\u9664\u8FD9\u4E00\u884C"),
+            )
             .setIcon("trash-2")
             .setWarning(!0)
-            .onClick(() => this.deleteRowWithUndo(t)),
+            .onClick(() => this.deleteRowsWithUndo(targets)),
         ),
         e && typeof e.clientX == "number" ? s.showAtMouseEvent(e) : s.showAtPosition({ x: 0, y: 0 }));
     }
@@ -7806,8 +8135,28 @@ const FEEDBACK_FORM_URL =
         },
       }).open();
     }
+    deleteRowsWithUndo(e) {
+      let ids = Array.from(e instanceof Set ? e : e || []).filter((id) =>
+        this.doc.rows.some((r) => r.id === id),
+      );
+      if (ids.length === 0) return;
+      if (ids.length === 1) {
+        this.deleteRowWithUndo(ids[0]);
+        return;
+      }
+      (x(), (this.editing = null));
+      for (const id of ids) this.selectedRows.delete(id);
+      this.clearCellSelection();
+      this.commit(Dt(this.doc, ids));
+      new E.Notice(
+        CURRENT_LANG === "en"
+          ? `Deleted ${ids.length} rows (undoable)`
+          : `\u5DF2\u5220\u9664 ${ids.length} \u884C\uFF08\u53EF\u64A4\u9500\uFF09`,
+        2e3,
+      );
+    }
     deleteRowWithUndo(e) {
-      this.selectedRows.delete(e);
+      (this.selectedRows.delete(e), this.clearCellSelection());
       let t = this.doc.columns[0];
       if (this.doc.columns.length > 0) {
         let n = this.doc.rows.find((r) => r.id === e);

@@ -4496,6 +4496,211 @@ button.og-rowedit-image-btn.is-subtle:hover {
   white-space: nowrap;
 }
 
+/* ---------- 图片弹窗 ---------- */
+
+.og-popover.og-imagepop {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  max-height: min(480px, calc(100vh - 16px));
+  gap: 8px;
+  padding: 12px;
+  overflow: auto;
+}
+
+.og-imgpop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.og-imgpop-title {
+  overflow: hidden;
+  color: var(--og-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.og-imgpop-close {
+  flex: 0 0 auto;
+}
+
+.og-imgpop-zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  max-height: 260px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px dashed var(--og-border);
+  border-radius: var(--og-radius-m);
+  background: var(--og-surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+  flex: 0 0 auto;
+}
+
+.og-imgpop-zone:hover,
+.og-imgpop-zone:focus-visible,
+.og-imgpop-zone.is-dragover {
+  border-color: var(--og-accent);
+  background: var(--og-accent-soft);
+  outline: none;
+}
+
+.og-imgpop-zone.is-missing {
+  border-color: color-mix(in srgb, var(--og-danger) 50%, var(--og-border));
+  background: color-mix(in srgb, var(--og-danger) 6%, var(--og-surface));
+}
+
+.og-imgpop-zone.is-busy {
+  cursor: default;
+}
+
+.og-imgpop-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 258px;
+  object-fit: contain;
+}
+
+.og-imgpop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 14px;
+  text-align: center;
+}
+
+.og-imgpop-empty-ic {
+  width: 30px;
+  height: 30px;
+  color: var(--og-faint);
+}
+
+.og-imgpop-missing .og-imgpop-empty-ic,
+.og-imgpop-missing-title {
+  color: var(--og-danger);
+}
+
+.og-imgpop-upload-title {
+  color: var(--og-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.og-imgpop-upload-sub {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--og-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.og-imgpop-path {
+  overflow: hidden;
+  color: var(--og-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.og-imgpop-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+button.og-imgpop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--og-border);
+  border-radius: var(--og-radius-m);
+  background: var(--og-surface);
+  color: var(--og-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+button.og-imgpop-btn:hover {
+  background: var(--og-hover);
+}
+
+button.og-imgpop-btn.is-primary {
+  border-color: var(--og-accent);
+  background: var(--og-accent);
+  color: var(--text-on-accent, #fff);
+}
+
+button.og-imgpop-btn.is-primary:hover {
+  background: color-mix(in srgb, var(--og-accent) 88%, #000);
+}
+
+button.og-imgpop-btn.is-danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--og-danger);
+}
+
+button.og-imgpop-btn.is-danger:hover {
+  background: color-mix(in srgb, var(--og-danger) 12%, transparent);
+}
+
+.og-imgpop-hint {
+  color: var(--og-faint);
+  font-size: 11.5px;
+  line-height: 1.5;
+  flex: 0 0 auto;
+}
+
+/* 图片字段：库内文件已丢失 */
+
+.og-cell.og-cell-image.is-missing {
+  cursor: pointer;
+}
+
+.og-image-missing,
+.og-card-image-missing {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--og-danger);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.og-card-image-missing {
+  display: block;
+  padding: 6px 8px;
+  border: 1px dashed color-mix(in srgb, var(--og-danger) 45%, var(--og-border));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--og-danger) 6%, var(--og-surface));
+}
+
+.og-rowedit-image-empty.is-missing {
+  color: var(--og-danger);
+}
+
 /* ---------- 笔记引用字段 ---------- */
 
 .og-cell.og-cell-note {
