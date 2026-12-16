@@ -1,4 +1,4 @@
-# Grid Multitable / Grid 多维表格
+# Grid Multitable
 
 A local multidimensional table database inside Obsidian, stored in a single `.grid` JSON file. No notes are split off and no external service is required.
 
@@ -37,7 +37,7 @@ Copy the following files into your vault:
 └── styles.css
 ```
 
-Restart Obsidian, then enable **Grid 多维表格** under Community plugins.
+Restart Obsidian, then enable **Grid Multitable** under Community plugins.
 
 ### Usage
 
@@ -120,7 +120,7 @@ Some icon path styles are inspired by [Lucide](https://lucide.dev/) and [Feather
 └── styles.css
 ```
 
-重启 Obsidian，或在「第三方插件」中启用 **Grid 多维表格**。
+重启 Obsidian，或在「第三方插件」中启用 **Grid Multitable**。
 
 ### 使用
 
