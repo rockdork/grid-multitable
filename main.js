@@ -8164,6 +8164,28 @@ var zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language:
               ((this.plugin.settings.applyTemplateToBlank = t), await this.plugin.saveSettings());
             }),
           ),
+        new N.Setting(i)
+          .setName(__t("问题反馈", "Feedback"))
+          .setDesc(
+            __t(
+              "遇到问题或有优化建议，可以提交反馈表单。",
+              "Found a bug or have a suggestion? Open the feedback form.",
+            ),
+          )
+          .addButton((e) => {
+            e.setButtonText(__t("提交反馈", "Submit feedback")).onClick(() => {
+              const t = mt(FEEDBACK_FORM_URL);
+              if (!t) {
+                new N.Notice(__t("反馈表单链接暂未配置", "Feedback form link is not configured."));
+                return;
+              }
+              try {
+                window.open(t, "_blank");
+              } catch {
+                new N.Notice(__t("无法打开链接", "Unable to open link"));
+              }
+            });
+          }),
         i.createEl("p", {
           cls: "setting-item-description",
           text: __t(
