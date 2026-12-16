@@ -4363,6 +4363,21 @@ button.og-fp-clear:hover {
   flex: 0 0 auto;
 }
 
+.og-rd-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 2px;
+  padding-right: 4px;
+  border-right: 1px solid var(--og-border-soft);
+}
+
+button.og-rd-action:disabled {
+  opacity: 0.32;
+  cursor: default;
+  background: transparent;
+}
+
 button.og-rd-action {
   color: var(--og-muted);
 }

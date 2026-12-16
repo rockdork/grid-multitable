@@ -18,7 +18,7 @@ A local multidimensional table database inside Obsidian, stored in a single `.gr
   - Grouping with group sort (A → Z / Z → A)
   - Sorting (ascending / descending)
   - Filters, sort, grouping, hidden fields, row height, and view settings are saved per view
-- **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; supports duplicating and deleting records
+- **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate to the previous or next record without closing it, and duplicate or delete records
 - **Image field**: Click an image cell to open a small upload popover; preview the current image, upload or drop a replacement, or remove the reference from that cell (the vault file is kept). Imported images are saved in your Obsidian attachment folder and previewed in table cells, cards, and the drawer; if an image file is deleted from the vault, cells show it as missing and the popover lets you re-upload or remove the reference
 - **Note reference field**: Search and reference Markdown notes in the current vault; click to open the referenced note
 - **XLSX export**: Export the current table via the system save dialog
@@ -101,7 +101,7 @@ Some icon path styles are inspired by [Lucide](https://lucide.dev/) and [Feather
   - 分组与分组排序（A → Z / Z → A）
   - 排序（升序 / 降序）
   - 按视图独立保存筛选、排序、分组、隐藏字段、行高与视图配置
-- **记录详情抽屉**：点击图片/日历条目、看板卡片、画册卡片，或表格行首展开按钮，从右侧抽屉编辑全部字段；支持复制记录、删除记录
+- **记录详情抽屉**：点击图片/日历条目、看板卡片、画册卡片，或表格行首展开按钮，从右侧抽屉编辑全部字段；可直接切换到上一条/下一条记录，并支持复制记录、删除记录
 - **图片字段**：点击图片单元格会打开一个小上传浮窗，可预览当前图片、上传或拖入新图片、或移除这一格的引用（不删除库内文件）。图片自动保存到 Obsidian 默认附件文件夹，并在表格、卡片和抽屉中直接预览；若图片文件已从库中删除，会显示为已丢失，可在浮窗里重新上传或移除引用
 - **笔记引用字段**：搜索并引用库内 Markdown 笔记，点击即可打开对应笔记
 - **导出 XLSX**：导出当前表格，支持系统保存位置选择

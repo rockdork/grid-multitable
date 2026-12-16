@@ -65,9 +65,11 @@ const EN_UI = {
   一般: "Normal",
   三: "Wed",
   上一年: "Previous year",
+  上一条记录: "Previous record",
   上个月: "Previous month",
   上移: "Move up",
   下一年: "Next year",
+  下一条记录: "Next record",
   下个月: "Next month",
   下移: "Move down",
   不为空: "Is not empty",
@@ -7884,6 +7886,28 @@ const FEEDBACK_FORM_URL =
     toggleRowDrawer(e) {
       this.expandedRowId === e && this.rowDrawerEl ? this.closeRowDrawer() : this.openRowDrawer(e);
     }
+    drawerRowOrder() {
+      let ids = this.displayedOrder().map((r) => r.id);
+      if (this.expandedRowId && !ids.includes(this.expandedRowId))
+        ids = this.doc.rows.map((r) => r.id);
+      return ids;
+    }
+    navigateRowDrawer(e) {
+      if (!this.expandedRowId) return;
+      const order = this.drawerRowOrder(),
+        idx = order.indexOf(this.expandedRowId);
+      if (idx < 0) return;
+      const nextId = order[idx + e];
+      if (!nextId) return;
+      ((this.editing = null),
+        x(),
+        k(),
+        closeImagePopover(),
+        U(),
+        q(),
+        z(),
+        this.openRowDrawer(nextId));
+    }
     openRowDrawer(e) {
       if (!this.loadedOnce || this.loadError) return;
       const row = this.doc.rows.find((r) => r.id === e);
@@ -7911,6 +7935,7 @@ const FEEDBACK_FORM_URL =
       const outside = (ev) => {
         const t = ev.target;
         if (!isNode(t)) return;
+        if (t.isConnected === false) return;
         if (this.rowDrawerEl && this.rowDrawerEl.contains(t)) return;
         if (
           isEl(t) &&
@@ -7964,6 +7989,25 @@ const FEEDBACK_FORM_URL =
         titleWrap = head.createDiv({ cls: "og-rd-titlewrap" });
       titleWrap.createDiv({ cls: "og-rd-title", text: this.recordDisplayTitle(row) });
       const actions = head.createDiv({ cls: "og-rd-actions" });
+      const order = this.drawerRowOrder(),
+        at = order.indexOf(rowId),
+        nav = actions.createDiv({ cls: "og-rd-nav" }),
+        makeNav = (delta, icon, active) => {
+          const btn = nav.createEl("button", {
+            cls: "og-icon-btn og-rd-action",
+            type: "button",
+            attr: {
+              "aria-label": __t(delta < 0 ? "上一条记录" : "下一条记录"),
+              title: __t(delta < 0 ? "上一条记录" : "下一条记录"),
+            },
+          });
+          (btn.appendChild(v(icon)),
+            (btn.disabled = !active),
+            btn.addEventListener("click", () => this.navigateRowDrawer(delta)));
+          return btn;
+        };
+      makeNav(-1, "chevronLeft", at > 0);
+      makeNav(1, "chevronRight", at >= 0 && at < order.length - 1);
       const dup = actions.createEl("button", {
         cls: "og-icon-btn og-rd-action",
         type: "button",
