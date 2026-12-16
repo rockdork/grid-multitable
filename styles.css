@@ -222,15 +222,6 @@ input.og-search:focus-visible {
   box-shadow: 0 0 0 3px var(--og-accent-ring);
 }
 
-select.og-filter-col {
-  max-width: 116px;
-  font-weight: 600;
-}
-
-select.og-filter-op {
-  color: var(--text-muted) !important;
-}
-
 /* ==========================================================================
    公告栏（工具栏下方、表格上方）
    ========================================================================== */
@@ -1222,23 +1213,6 @@ button.og-opt-swatch.og-swatch-gray { background: #6b7280; color: #6b7280; }
 /* ==========================================================================
    批量操作栏（选中行后出现）
    ========================================================================== */
-
-.og-selbar {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  background: var(--og-surface);
-  border-bottom: 1px solid var(--og-border-soft);
-  color: var(--og-text);
-  font-size: 13px;
-  flex: 0 0 auto;
-}
-
-.og-selbar.is-visible {
-  display: flex;
-}
 
 .og-selbar-ic {
   width: 15px;
@@ -3259,12 +3233,6 @@ table.og-table .is-tablet tr.og-row input.og-row-check {
   left: 2px;
 }
 
-.is-phone .og-selbar,
-.is-tablet .og-selbar {
-  padding: 0 10px;
-  gap: 6px;
-}
-
 .is-phone .og-announce,
 .is-tablet .og-announce {
   margin: 8px 10px 10px;
@@ -3280,11 +3248,6 @@ table.og-table .is-tablet tr.og-row input.og-row-check {
 .is-phone button.og-announce-toggle,
 .is-tablet button.og-announce-toggle {
   padding: 0 5px;
-}
-
-.is-phone .og-selbar button.og-selbar-btn span,
-.is-tablet .og-selbar button.og-selbar-btn span {
-  display: none;
 }
 
 .is-phone button.og-add-row-btn,
@@ -3794,10 +3757,6 @@ button.og-fp-remove:hover {
 .og-fp-remove-ic {
   width: 18px;
   height: 18px;
-}
-
-.og-filter-chip {
-  cursor: pointer;
 }
 
 /* 添加行按钮居中，分组模式下不再重复显示底部全局添加行 */

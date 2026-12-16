@@ -35,6 +35,18 @@ function initLanguage(e) {
   CURRENT_LANG =
     e === "zh" || e === "en" ? e : isSimplifiedChinese(detectObsidianLanguage()) ? "zh" : "en";
 }
+function winOf(o) {
+  return (
+    (o && (o.win || (o.ownerDocument && o.ownerDocument.defaultView))) ||
+    (typeof window < "u" ? window : null)
+  );
+}
+function isNode(o) {
+  return !!o && typeof o.nodeType == "number";
+}
+function isEl(o) {
+  return !!o && o.nodeType === 1;
+}
 function __t(e, t) {
   return CURRENT_LANG === "en"
     ? t !== void 0
@@ -1538,14 +1550,10 @@ const vn = "http://www.w3.org/2000/svg",
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     minusCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
-    panelRight:
-      '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/><path d="m8 10 2 2-2 2"/>',
     expand:
       '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>',
     shrink:
       '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/>',
-    feedback:
-      '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/>',
     note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
     chevronDown: '<path d="m6 9 6 6 6-6"/>',
     chevronUp: '<path d="m18 15-6-6-6 6"/>',
@@ -1555,8 +1563,6 @@ const vn = "http://www.w3.org/2000/svg",
     chevronsRight: '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>',
     group:
       '<rect x="3" y="4" width="18" height="6" rx="1.6"/><path d="M3 14h18"/><path d="M3 19h12"/>',
-    moreVertical:
-      '<circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
     trash:
       '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
     type: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
@@ -2264,8 +2270,8 @@ const Re = class o {
       l = () => this.close();
     (activeDocument.addEventListener("mousedown", n, !0),
       activeDocument.addEventListener("keydown", s, !0),
-      window.addEventListener("resize", r),
-      window.addEventListener("blur", l));
+      winOf(this.el).addEventListener("resize", r),
+      winOf(this.el).addEventListener("blur", l));
     let a = (c) => {
       this.el.contains(c.target) || this.close();
     };
@@ -2273,8 +2279,8 @@ const Re = class o {
       this.cleanup.push(
         () => activeDocument.removeEventListener("mousedown", n, !0),
         () => activeDocument.removeEventListener("keydown", s, !0),
-        () => window.removeEventListener("resize", r),
-        () => window.removeEventListener("blur", l),
+        () => winOf(this.el).removeEventListener("resize", r),
+        () => winOf(this.el).removeEventListener("blur", l),
         () => activeDocument.removeEventListener("scroll", a, !0),
       ),
       this.renderList(),
@@ -2286,10 +2292,10 @@ const Re = class o {
       t = 8,
       n = this.el.offsetWidth,
       s = this.el.offsetHeight,
-      r = Math.min(e.left, window.innerWidth - n - t);
+      r = Math.min(e.left, winOf(this.el).innerWidth - n - t);
     r = Math.max(t, r);
     let l = e.bottom + 4;
-    (l + s > window.innerHeight - t && (l = Math.max(t, e.top - s - 4)),
+    (l + s > winOf(this.el).innerHeight - t && (l = Math.max(t, e.top - s - 4)),
       (this.el.style.left = `${Math.round(r)}px`),
       (this.el.style.top = `${Math.round(l)}px`));
   }
@@ -2543,14 +2549,14 @@ const Be = class o {
       };
     (activeDocument.addEventListener("mousedown", n, !0),
       activeDocument.addEventListener("keydown", s, !0),
-      window.addEventListener("resize", r),
-      window.addEventListener("blur", l),
+      winOf(this.el).addEventListener("resize", r),
+      winOf(this.el).addEventListener("blur", l),
       activeDocument.addEventListener("scroll", a, !0),
       this.cleanup.push(
         () => activeDocument.removeEventListener("mousedown", n, !0),
         () => activeDocument.removeEventListener("keydown", s, !0),
-        () => window.removeEventListener("resize", r),
-        () => window.removeEventListener("blur", l),
+        () => winOf(this.el).removeEventListener("resize", r),
+        () => winOf(this.el).removeEventListener("blur", l),
         () => activeDocument.removeEventListener("scroll", a, !0),
       ),
       this.el.focus({ preventScroll: !0 }));
@@ -2560,10 +2566,10 @@ const Be = class o {
       e = 8,
       t = this.el.offsetWidth,
       n = this.el.offsetHeight,
-      s = Math.min(i.left, window.innerWidth - t - e);
+      s = Math.min(i.left, winOf(this.el).innerWidth - t - e);
     s = Math.max(e, s);
     let r = i.bottom + 4;
-    (r + n > window.innerHeight - e && (r = Math.max(e, i.top - n - 4)),
+    (r + n > winOf(this.el).innerHeight - e && (r = Math.max(e, i.top - n - 4)),
       (this.el.style.left = `${Math.round(s)}px`),
       (this.el.style.top = `${Math.round(r)}px`));
   }
@@ -2754,14 +2760,14 @@ const Oe = class {
       };
     (activeDocument.addEventListener("mousedown", e, !0),
       activeDocument.addEventListener("keydown", t, !0),
-      window.addEventListener("resize", n),
-      window.addEventListener("blur", s),
+      winOf(this.el).addEventListener("resize", n),
+      winOf(this.el).addEventListener("blur", s),
       activeDocument.addEventListener("scroll", r, !0),
       this.cleanup.push(
         () => activeDocument.removeEventListener("mousedown", e, !0),
         () => activeDocument.removeEventListener("keydown", t, !0),
-        () => window.removeEventListener("resize", n),
-        () => window.removeEventListener("blur", s),
+        () => winOf(this.el).removeEventListener("resize", n),
+        () => winOf(this.el).removeEventListener("blur", s),
         () => activeDocument.removeEventListener("scroll", r, !0),
       ),
       setRowHeightPopover(this),
@@ -2779,10 +2785,10 @@ const Oe = class {
       e = 8,
       t = this.el.offsetWidth,
       n = this.el.offsetHeight,
-      s = Math.min(i.left, window.innerWidth - t - e);
+      s = Math.min(i.left, winOf(this.el).innerWidth - t - e);
     s = Math.max(e, s);
     let r = i.bottom + 6;
-    (r + n > window.innerHeight - e && (r = Math.max(e, i.top - n - 6)),
+    (r + n > winOf(this.el).innerHeight - e && (r = Math.max(e, i.top - n - 6)),
       (this.el.style.left = `${Math.round(s)}px`),
       (this.el.style.top = `${Math.round(r)}px`));
   }
@@ -2880,7 +2886,7 @@ const Ge = class {
         let h = u.target;
         this.el.contains(h) ||
           this.params.anchor.contains(h) ||
-          (h instanceof Element && h.closest(".og-colmenu,.og-cm-submenu")) ||
+          (isEl(h) && h.closest(".og-colmenu,.og-cm-submenu")) ||
           this.close();
       },
       l = (u) => {
@@ -2893,14 +2899,14 @@ const Ge = class {
       };
     (activeDocument.addEventListener("mousedown", r, !0),
       activeDocument.addEventListener("keydown", l, !0),
-      window.addEventListener("resize", a),
-      window.addEventListener("blur", c),
+      winOf(this.el).addEventListener("resize", a),
+      winOf(this.el).addEventListener("blur", c),
       activeDocument.addEventListener("scroll", d, !0),
       this.cleanup.push(
         () => activeDocument.removeEventListener("mousedown", r, !0),
         () => activeDocument.removeEventListener("keydown", l, !0),
-        () => window.removeEventListener("resize", a),
-        () => window.removeEventListener("blur", c),
+        () => winOf(this.el).removeEventListener("resize", a),
+        () => winOf(this.el).removeEventListener("blur", c),
         () => activeDocument.removeEventListener("scroll", d, !0),
       ),
       setFieldManagerPopover(this),
@@ -2918,10 +2924,10 @@ const Ge = class {
       e = 8,
       t = this.el.offsetWidth,
       n = this.el.offsetHeight,
-      s = Math.min(i.left, window.innerWidth - t - e);
+      s = Math.min(i.left, winOf(this.el).innerWidth - t - e);
     s = Math.max(e, s);
     let r = i.bottom + 6;
-    (r + n > window.innerHeight - e && (r = Math.max(e, window.innerHeight - n - e)),
+    (r + n > winOf(this.el).innerHeight - e && (r = Math.max(e, winOf(this.el).innerHeight - n - e)),
       (this.el.style.left = `${Math.round(s)}px`),
       (this.el.style.top = `${Math.round(r)}px`));
   }
@@ -3055,7 +3061,7 @@ const Ge = class {
       !i)
     )
       return;
-    let e = this.listEl.querySelector(`.og-fm-row[data-col-id="${Cn(i.columnId)}"]`);
+    let e = this.listEl.querySelector(`.og-fm-row[data-col-id="${F(i.columnId)}"]`);
     e && e.classList.add(i.before ? "is-drop-before" : "is-drop-after");
   }
   endDrag() {
@@ -3068,11 +3074,6 @@ const Ge = class {
           .forEach((i) => i.classList.remove("is-dragging")));
   }
 };
-function Cn(o) {
-  return typeof CSS < "u" && typeof CSS.escape == "function"
-    ? CSS.escape(o)
-    : o.replace(/["\\]/g, "\\$&");
-}
 let I = null;
 function setColumnMenuPopover(i) {
   I = i;
@@ -3120,14 +3121,14 @@ const oe = class {
       };
     (activeDocument.addEventListener("mousedown", e, !0),
       activeDocument.addEventListener("keydown", t, !0),
-      window.addEventListener("resize", n),
-      window.addEventListener("blur", s),
+      winOf(this.el).addEventListener("resize", n),
+      winOf(this.el).addEventListener("blur", s),
       activeDocument.addEventListener("scroll", r, !0),
       this.cleanup.push(
         () => activeDocument.removeEventListener("mousedown", e, !0),
         () => activeDocument.removeEventListener("keydown", t, !0),
-        () => window.removeEventListener("resize", n),
-        () => window.removeEventListener("blur", s),
+        () => winOf(this.el).removeEventListener("resize", n),
+        () => winOf(this.el).removeEventListener("blur", s),
         () => activeDocument.removeEventListener("scroll", r, !0),
       ));
     let l = (a) => this.onNavKey(a);
@@ -3150,10 +3151,10 @@ const oe = class {
     let e = this.el.offsetWidth,
       t = this.el.offsetHeight,
       n = this.params.x;
-    (n + e > window.innerWidth - 8 && (n = this.params.x - e),
-      (n = Math.max(8, Math.min(window.innerWidth - e - 8, n))));
+    (n + e > winOf(this.el).innerWidth - 8 && (n = this.params.x - e),
+      (n = Math.max(8, Math.min(winOf(this.el).innerWidth - e - 8, n))));
     let s = this.params.y + 2;
-    (s + t > window.innerHeight - 8 && (s = Math.max(8, window.innerHeight - t - 8)),
+    (s + t > winOf(this.el).innerHeight - 8 && (s = Math.max(8, winOf(this.el).innerHeight - t - 8)),
       (this.el.style.left = `${Math.round(n)}px`),
       (this.el.style.top = `${Math.round(s)}px`));
   }
@@ -3225,10 +3226,10 @@ const oe = class {
       r = t.offsetWidth,
       l = t.offsetHeight,
       a = s.right - 4;
-    (a + r > window.innerWidth - n && (a = s.left - r + 4),
-      (a = Math.max(n, Math.min(window.innerWidth - r - n, a))));
+    (a + r > winOf(this.el).innerWidth - n && (a = s.left - r + 4),
+      (a = Math.max(n, Math.min(winOf(this.el).innerWidth - r - n, a))));
     let c = s.top - 6;
-    (c + l > window.innerHeight - n && (c = Math.max(n, window.innerHeight - l - n)),
+    (c + l > winOf(this.el).innerHeight - n && (c = Math.max(n, winOf(this.el).innerHeight - l - n)),
       (c = Math.max(n, c)),
       (t.style.left = `${Math.round(a)}px`),
       (t.style.top = `${Math.round(c)}px`));
@@ -3241,7 +3242,7 @@ const oe = class {
         (this.submenuParent = null)));
   }
   activeContainer() {
-    let i = activeDocument.activeElement;
+    let i = winOf(this.el).document.activeElement;
     return this.subEl && i && this.subEl.contains(i) ? this.subEl : this.el;
   }
   onNavKey(i) {
@@ -3249,7 +3250,7 @@ const oe = class {
       t = Array.from(e.querySelectorAll(".og-cm-item:not(:disabled)"));
     if (i.key === "ArrowDown" || i.key === "ArrowUp") {
       if ((i.preventDefault(), i.stopPropagation(), t.length === 0)) return;
-      let n = t.indexOf(activeDocument.activeElement),
+      let n = t.indexOf(winOf(this.el).document.activeElement),
         s;
       (n < 0
         ? (s = i.key === "ArrowDown" ? 0 : t.length - 1)
@@ -3258,7 +3259,7 @@ const oe = class {
       return;
     }
     if (i.key === "ArrowRight") {
-      let n = activeDocument.activeElement;
+      let n = winOf(this.el).document.activeElement;
       n &&
         n.classList.contains("has-submenu") &&
         e === this.el &&
@@ -3615,6 +3616,7 @@ const FEEDBACK_FORM_URL =
       this.lastSavedText = "";
       this.writing = !1;
       this.saveTimer = null;
+      this.saveQueue = null;
       this.noticeTimer = null;
       this.viewBtnKey = "";
       this.rowHeightMenuOpen = !1;
@@ -3692,9 +3694,6 @@ const FEEDBACK_FORM_URL =
         (this.loadedOnce = !1),
         (this.editing = null),
         (this.focused = null),
-        this.selectedCells.clear(),
-        (this.cellAnchor = null),
-        this.endCellSelectionDrag(),
         (this.suppressCellClickUntil = 0),
         (this.announcementEditing = !1),
         (this.announcementTextarea = null),
@@ -3806,7 +3805,12 @@ const FEEDBACK_FORM_URL =
           ((this.saveTimer = null), this.flushSave());
         }, Hn)));
     }
-    async flushSave() {
+    flushSave() {
+      const run = (this.saveQueue || Promise.resolve()).then(() => this.flushSaveNow());
+      this.saveQueue = run.catch(() => {});
+      return run;
+    }
+    async flushSaveNow() {
       if (!this.dirty || !this.file || !this.loadedOnce) return;
       (this.saveTimer && (window.clearTimeout(this.saveTimer), (this.saveTimer = null)),
         this.syncViewStateToDoc());
@@ -3927,7 +3931,6 @@ const FEEDBACK_FORM_URL =
       }
       (this.buildShell(),
         this.renderAnnouncementBar(),
-        this.renderFilterBar(),
         this.renderTable(),
         this.renderToolbarState(),
         this.renderFooter());
@@ -4047,7 +4050,7 @@ const FEEDBACK_FORM_URL =
             let m = p.relatedTarget;
             (m && this.contentEl.contains(m)) ||
               window.setTimeout(() => {
-                this.contentEl.contains(activeDocument.activeElement) || this.clearFocused();
+                this.contentEl.contains(winOf(this.contentEl).document.activeElement) || this.clearFocused();
               }, 0);
           })));
       let h = this.toolbarEl.createDiv({ cls: "og-tb-history" });
@@ -4360,7 +4363,6 @@ const FEEDBACK_FORM_URL =
         this.selectedRows.clear(),
         x(),
         k(),
-        this.renderFilterBar(),
         this.renderTable(),
         this.renderToolbarState(),
         this.renderFooter());
@@ -4380,7 +4382,6 @@ const FEEDBACK_FORM_URL =
         x(),
         k(),
         this.commit(t.doc),
-        this.renderFilterBar(),
         this.renderFooter());
     }
     promptRenameView() {
@@ -4410,7 +4411,6 @@ const FEEDBACK_FORM_URL =
           (this.editing = null),
           this.selectedRows.clear(),
           this.commit(t),
-          this.renderFilterBar(),
           this.renderFooter());
       }
     }
@@ -4709,13 +4709,12 @@ const FEEDBACK_FORM_URL =
           t.split(`
 `).length > 2 || t.length > 120
         );
-      let n = getComputedStyle(e),
+      let n = winOf(e).getComputedStyle(e),
         s = parseFloat(n.lineHeight) || 20.15,
         r = (parseFloat(n.paddingTop) || 0) + (parseFloat(n.paddingBottom) || 0),
         l = s * 2 + r + 1;
       return e.scrollHeight > l;
     }
-    renderFilterBar() {}
     toggleFilterPanel() {
       this.filterPopEl ? this.closeFilterPanel() : this.openFilterPanel();
     }
@@ -4733,11 +4732,11 @@ const FEEDBACK_FORM_URL =
       (activeDocument.body.appendChild(el), (this.filterPopEl = el), (this.filterPopCleanup = []));
       const onDown = (ev) => {
         const t = ev.target;
-        if (!(t instanceof Node)) return;
+        if (!isNode(t)) return;
         if (
           el.contains(t) ||
           anchor.contains(t) ||
-          (t instanceof Element && t.closest(".og-colmenu,.og-cm-submenu"))
+          (isEl(t) && t.closest(".og-colmenu,.og-cm-submenu"))
         )
           return;
         this.closeFilterPanel();
@@ -4752,13 +4751,13 @@ const FEEDBACK_FORM_URL =
         onBlur = () => this.closeFilterPanel();
       (activeDocument.addEventListener("mousedown", onDown, !0),
         activeDocument.addEventListener("keydown", onKey, !0),
-        window.addEventListener("resize", onResize),
-        window.addEventListener("blur", onBlur));
+        winOf(this.contentEl).addEventListener("resize", onResize),
+        winOf(this.contentEl).addEventListener("blur", onBlur));
       this.filterPopCleanup.push(
         () => activeDocument.removeEventListener("mousedown", onDown, !0),
         () => activeDocument.removeEventListener("keydown", onKey, !0),
-        () => window.removeEventListener("resize", onResize),
-        () => window.removeEventListener("blur", onBlur),
+        () => winOf(this.contentEl).removeEventListener("resize", onResize),
+        () => winOf(this.contentEl).removeEventListener("blur", onBlur),
       );
       (this.renderFilterPanel(), this.positionFilterPanel());
       el.focus({ preventScroll: !0 });
@@ -4777,10 +4776,10 @@ const FEEDBACK_FORM_URL =
         n = 8,
         s = e.offsetWidth,
         r = e.offsetHeight;
-      let l = Math.min(t.left, window.innerWidth - s - n);
+      let l = Math.min(t.left, winOf(this.contentEl).innerWidth - s - n);
       l = Math.max(n, l);
       let c = t.bottom + 8;
-      (c + r > window.innerHeight - n && (c = Math.max(n, t.top - r - 8)),
+      (c + r > winOf(this.contentEl).innerHeight - n && (c = Math.max(n, t.top - r - 8)),
         (e.style.left = `${Math.round(l)}px`),
         (e.style.top = `${Math.round(c)}px`));
     }
@@ -5013,7 +5012,6 @@ const FEEDBACK_FORM_URL =
     applyFilterPanelChange(rebuildPanel) {
       (this.persistViewState(),
         rebuildPanel && this.renderFilterPanel(),
-        this.renderFilterBar(),
         this.renderToolbarState(),
         this.renderTable(),
         this.renderFooter());
@@ -5040,11 +5038,11 @@ const FEEDBACK_FORM_URL =
       (activeDocument.body.appendChild(el), (this.groupPopEl = el), (this.groupPopCleanup = []));
       const onDown = (ev) => {
         const t = ev.target;
-        if (!(t instanceof Node)) return;
+        if (!isNode(t)) return;
         if (
           el.contains(t) ||
           anchor.contains(t) ||
-          (t instanceof Element && t.closest(".og-colmenu,.og-cm-submenu"))
+          (isEl(t) && t.closest(".og-colmenu,.og-cm-submenu"))
         )
           return;
         this.closeGroupPanel();
@@ -5059,13 +5057,13 @@ const FEEDBACK_FORM_URL =
         onBlur = () => this.closeGroupPanel();
       (activeDocument.addEventListener("mousedown", onDown, !0),
         activeDocument.addEventListener("keydown", onKey, !0),
-        window.addEventListener("resize", onResize),
-        window.addEventListener("blur", onBlur));
+        winOf(this.contentEl).addEventListener("resize", onResize),
+        winOf(this.contentEl).addEventListener("blur", onBlur));
       this.groupPopCleanup.push(
         () => activeDocument.removeEventListener("mousedown", onDown, !0),
         () => activeDocument.removeEventListener("keydown", onKey, !0),
-        () => window.removeEventListener("resize", onResize),
-        () => window.removeEventListener("blur", onBlur),
+        () => winOf(this.contentEl).removeEventListener("resize", onResize),
+        () => winOf(this.contentEl).removeEventListener("blur", onBlur),
       );
       (this.renderGroupPanel(), this.positionGroupPanel());
       el.focus({ preventScroll: !0 });
@@ -5084,10 +5082,10 @@ const FEEDBACK_FORM_URL =
         n = 8,
         s = e.offsetWidth,
         r = e.offsetHeight;
-      let l = Math.min(t.left, window.innerWidth - s - n);
+      let l = Math.min(t.left, winOf(this.contentEl).innerWidth - s - n);
       l = Math.max(n, l);
       let c = t.bottom + 8;
-      (c + r > window.innerHeight - n && (c = Math.max(n, t.top - r - 8)),
+      (c + r > winOf(this.contentEl).innerHeight - n && (c = Math.max(n, t.top - r - 8)),
         (e.style.left = `${Math.round(l)}px`),
         (e.style.top = `${Math.round(c)}px`));
     }
@@ -5197,11 +5195,11 @@ const FEEDBACK_FORM_URL =
       (activeDocument.body.appendChild(el), (this.sortPopEl = el), (this.sortPopCleanup = []));
       const onDown = (ev) => {
         const t = ev.target;
-        if (!(t instanceof Node)) return;
+        if (!isNode(t)) return;
         if (
           el.contains(t) ||
           anchor.contains(t) ||
-          (t instanceof Element && t.closest(".og-colmenu,.og-cm-submenu"))
+          (isEl(t) && t.closest(".og-colmenu,.og-cm-submenu"))
         )
           return;
         this.closeSortPanel();
@@ -5216,13 +5214,13 @@ const FEEDBACK_FORM_URL =
         onBlur = () => this.closeSortPanel();
       (activeDocument.addEventListener("mousedown", onDown, !0),
         activeDocument.addEventListener("keydown", onKey, !0),
-        window.addEventListener("resize", onResize),
-        window.addEventListener("blur", onBlur));
+        winOf(this.contentEl).addEventListener("resize", onResize),
+        winOf(this.contentEl).addEventListener("blur", onBlur));
       this.sortPopCleanup.push(
         () => activeDocument.removeEventListener("mousedown", onDown, !0),
         () => activeDocument.removeEventListener("keydown", onKey, !0),
-        () => window.removeEventListener("resize", onResize),
-        () => window.removeEventListener("blur", onBlur),
+        () => winOf(this.contentEl).removeEventListener("resize", onResize),
+        () => winOf(this.contentEl).removeEventListener("blur", onBlur),
       );
       (this.renderSortPanel(), this.positionSortPanel());
       el.focus({ preventScroll: !0 });
@@ -5241,10 +5239,10 @@ const FEEDBACK_FORM_URL =
         n = 8,
         s = e.offsetWidth,
         r = e.offsetHeight;
-      let l = Math.min(t.left, window.innerWidth - s - n);
+      let l = Math.min(t.left, winOf(this.contentEl).innerWidth - s - n);
       l = Math.max(n, l);
       let c = t.bottom + 8;
-      (c + r > window.innerHeight - n && (c = Math.max(n, t.top - r - 8)),
+      (c + r > winOf(this.contentEl).innerHeight - n && (c = Math.max(n, t.top - r - 8)),
         (e.style.left = `${Math.round(l)}px`),
         (e.style.top = `${Math.round(c)}px`));
     }
@@ -5417,7 +5415,6 @@ const FEEDBACK_FORM_URL =
         (this.editing = null),
         x(),
         this.renderToolbarState(),
-        this.renderFilterBar(),
         this.renderTable(),
         this.renderFooter());
     }
@@ -6035,7 +6032,7 @@ const FEEDBACK_FORM_URL =
       if (e.type === "image") {
         let r = activeDocument.createElement("span");
         let l = this.imageSrcForValue(t);
-        ((r.className = "og-card-image-wrap"));
+        r.className = "og-card-image-wrap";
         if (l) {
           let a = activeDocument.createElement("img");
           ((a.className = "og-card-image-thumb"),
@@ -6147,20 +6144,21 @@ const FEEDBACK_FORM_URL =
           (input.hidden = !0),
           activeDocument.body.appendChild(input));
         let done = !1;
+        const win = winOf(input);
         const onFocus = () =>
-          window.setTimeout(() => {
+          win.setTimeout(() => {
             if (!done && (!input.files || !input.files.length)) finish(null);
           }, 500);
         const finish = (f) => {
           if (done) return;
           ((done = !0),
-            window.removeEventListener("focus", onFocus),
+            win.removeEventListener("focus", onFocus),
             input.remove(),
             resolve(f || null));
         };
         input.addEventListener("change", () => finish((input.files && input.files[0]) || null));
         input.addEventListener("cancel", () => finish(null));
-        window.addEventListener("focus", onFocus, { once: !0 });
+        win.addEventListener("focus", onFocus, { once: !0 });
         input.click();
       });
     }
@@ -7349,7 +7347,7 @@ const FEEDBACK_FORM_URL =
     openColumnMenu(e, t) {
       let n = this.doc.columns.find((f) => f.id === t);
       if (!n) return;
-      let s = e.currentTarget instanceof Element ? e.currentTarget : null;
+      let s = isEl(e.currentTarget) ? e.currentTarget : null;
       if (Ie(s)) {
         z();
         return;
@@ -7419,7 +7417,6 @@ const FEEDBACK_FORM_URL =
             onSelect: () => {
               ((this.sort = null),
                 this.persistViewState(),
-                this.renderFilterBar(),
                 this.renderToolbarState(),
                 this.renderTable(),
                 this.renderFooter());
@@ -7553,7 +7550,7 @@ const FEEDBACK_FORM_URL =
             .setWarning(!0)
             .onClick(() => this.deleteRowWithUndo(t)),
         ),
-        e instanceof MouseEvent ? s.showAtMouseEvent(e) : s.showAtPosition({ x: 0, y: 0 }));
+        e && typeof e.clientX == "number" ? s.showAtMouseEvent(e) : s.showAtPosition({ x: 0, y: 0 }));
     }
     toggleRowDrawer(e) {
       this.expandedRowId === e && this.rowDrawerEl ? this.closeRowDrawer() : this.openRowDrawer(e);
@@ -7584,10 +7581,10 @@ const FEEDBACK_FORM_URL =
       (activeDocument.addEventListener("keydown", key, !0), (this.rowDrawerKeyHandler = key));
       const outside = (ev) => {
         const t = ev.target;
-        if (!(t instanceof Node)) return;
+        if (!isNode(t)) return;
         if (this.rowDrawerEl && this.rowDrawerEl.contains(t)) return;
         if (
-          t instanceof Element &&
+          isEl(t) &&
           t.closest(".og-row-expand,.og-cal-chip,.og-kanban-card,.og-gallery-card,.og-popover")
         )
           return;
@@ -7784,8 +7781,7 @@ const FEEDBACK_FORM_URL =
               r.startsWith(`${e}|`) && this.collapsedGroups.delete(r);
             }),
             this.persistViewState(),
-            this.renderToolbarState(),
-            this.renderFilterBar());
+            this.renderToolbarState());
         };
       if (!n) {
         (s(), this.commit(Qe(this.doc, e)));
@@ -7806,7 +7802,7 @@ const FEEDBACK_FORM_URL =
             ? null
             : __t("\u8BF7\u8F93\u5165\u300C\u5220\u9664\u300D\u786E\u8BA4"),
         onSubmit: () => {
-          (s(), this.commit(Qe(this.doc, e)), this.renderFilterBar());
+          (s(), this.commit(Qe(this.doc, e)));
         },
       }).open();
     }
@@ -7833,7 +7829,6 @@ const FEEDBACK_FORM_URL =
         ? (this.sort = null)
         : (this.sort = { columnId: e, dir: t }),
         this.persistViewState(),
-        this.renderFilterBar(),
         this.renderToolbarState(),
         this.renderTable(),
         this.renderFooter());
