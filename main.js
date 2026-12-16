@@ -6853,6 +6853,14 @@ var FEEDBACK_FORM_URL =
           number: ["\u6309\u6570\u5B57\u5347\u5E8F", "\u6309\u6570\u5B57\u964D\u5E8F"],
           progress: ["\u6309\u8FDB\u5EA6\u5347\u5E8F", "\u6309\u8FDB\u5EA6\u964D\u5E8F"],
           link: ["\u6309\u94FE\u63A5\u5347\u5E8F", "\u6309\u94FE\u63A5\u964D\u5E8F"],
+          image: [
+            "\u6309\u56FE\u7247\u8DEF\u5F84\u5347\u5E8F",
+            "\u6309\u56FE\u7247\u8DEF\u5F84\u964D\u5E8F",
+          ],
+          note: [
+            "\u6309\u7B14\u8BB0\u8DEF\u5F84\u5347\u5E8F",
+            "\u6309\u7B14\u8BB0\u8DEF\u5F84\u964D\u5E8F",
+          ],
           checkbox: ["\u672A\u52FE\u9009\u5728\u524D", "\u5DF2\u52FE\u9009\u5728\u524D"],
           date: ["\u6309\u65E5\u671F\u5347\u5E8F", "\u6309\u65E5\u671F\u964D\u5E8F"],
           select: ["\u6309\u9009\u9879\u987A\u5E8F", "\u6309\u9009\u9879\u5012\u5E8F"],
@@ -6867,7 +6875,7 @@ var FEEDBACK_FORM_URL =
             "\u6309\u4FEE\u6539\u65F6\u95F4\u964D\u5E8F",
           ],
         },
-        [d, u] = c[n.type],
+        [d, u] = c[n.type] || ["按字段升序", "按字段降序"],
         h = [
           { label: d, icon: "arrowUp", checked: l, onSelect: () => this.toggleSort(t, "asc") },
           { label: u, icon: "arrowDown", checked: a, onSelect: () => this.toggleSort(t, "desc") },
