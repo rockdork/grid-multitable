@@ -1,10 +1,97 @@
-# Grid 多维表格
+# Grid Multitable / Grid 多维表格
 
-在 Obsidian 中用一个 `.grid` 文件管理本地多维表格数据，体验接近飞书多维表格。数据完全保存在当前库的 `.grid` JSON 文件里，不拆分笔记，不依赖外部服务。
+A local multidimensional table database inside Obsidian, stored in a single `.grid` JSON file. No notes are split off and no external service is required.
 
-Grid Multitable turns a single `.grid` file into a local multi-dimensional table database inside Obsidian.
+[English](#english) · [简体中文](#简体中文)
 
-## 功能
+---
+
+## English
+
+### Features
+
+- **Field types**: Text, Number, Progress, Link, Image, Note reference, Checkbox, Date, Single select, Multi select, Auto number, Created time, Last modified time
+- **Bilingual UI**: Follows Obsidian's language by default — Simplified Chinese shows Chinese; all other languages show English. You can also force 简体中文 or English in the plugin settings.
+- **Four view types**: Table, Board, Gallery, Calendar
+- **View capabilities**:
+  - Filters (match all conditions / match any condition)
+  - Grouping with group sort (A → Z / Z → A)
+  - Sorting (ascending / descending)
+  - Filters, sort, grouping, hidden fields, row height, and view settings are saved per view
+- **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; supports duplicating and deleting records
+- **Image field**: Pick an image from your computer; it is imported into your Obsidian attachment folder and previewed in table cells, cards, and the drawer
+- **Note reference field**: Search and reference Markdown notes in the current vault; click to open the referenced note
+- **XLSX export**: Export the current table via the system save dialog
+- **Undo / redo, search, announcement, inline editing**
+
+### Installation
+
+#### Manual installation
+
+Copy the following files into your vault:
+
+```text
+<your-vault>/.obsidian/plugins/grid-multitable/
+├── main.js
+├── manifest.json
+└── styles.css
+```
+
+Restart Obsidian, then enable **Grid 多维表格** under Community plugins.
+
+### Usage
+
+1. Create a `.grid` file in any folder, or click the table icon in the ribbon to create one.
+2. Add fields from **Fields** in the toolbar.
+3. Use **Filter**, **Group**, and **Sort** in the toolbar to configure the current view; open them again to edit or clear conditions.
+4. Hover the left edge of a table row and click the expand button, or click a record in Board / Gallery / Calendar, to open the record detail drawer on the right.
+5. Click an Image cell to choose an image; click a Note reference cell to pick or open a vault note.
+6. Click **Export** in the toolbar to export XLSX.
+
+### Platform
+
+Desktop Obsidian only (`isDesktopOnly: true`). XLSX export uses the system save dialog and local file writes.
+
+### Privacy and data access
+
+- Table data is stored only in the local `.grid` file in your vault. The plugin has no telemetry, accounts, uploads, or remote sync.
+- **External link**: Clicking **Submit feedback** in the plugin settings opens a Tencent Docs form in your browser to submit suggestions. No network request is made unless you click it.
+- **Files outside the vault**: When you choose an image for an Image field, the plugin reads the local image you selected through the system file picker and copies it into your vault's default attachment folder; it does not read other unselected files.
+- **Note references**: Only opens Markdown notes inside the current Obsidian vault.
+- **Export**: Uses the system save dialog to write XLSX to the location you choose.
+
+### Development
+
+This repository is an Obsidian plugin with no third-party runtime dependencies:
+
+- `main.js`: readable source code and the plugin entry file, no build step
+- `styles.css`: plugin styles
+- `manifest.json`: plugin manifest
+- `versions.json`: version to minimum Obsidian version mapping
+
+Local check:
+
+```bash
+node --check main.js
+```
+
+### Feedback
+
+Found a bug or have a suggestion? Open plugin settings and click **Submit feedback**, or visit:
+
+<https://docs.qq.com/smartsheet/form/AdcPaBcltOKC%2Ft00i2h%2FvJ4raj?tab=t00i2h>
+
+### License
+
+[MIT License](LICENSE).
+
+Some icon path styles are inspired by [Lucide](https://lucide.dev/) (ISC License) and [Feather Icons](https://feathericons.com/) (MIT License).
+
+---
+
+## 简体中文
+
+### 功能
 
 - **字段类型**：文本、数字、进度、链接、图片、笔记引用、复选框、日期、单选、多选、编号、创建时间、最后修改时间
 - **中英双语界面**：默认跟随 Obsidian 语言——简体中文显示中文，其他语言一律显示英文；也可在插件设置中手动指定简体中文或 English
@@ -14,19 +101,15 @@ Grid Multitable turns a single `.grid` file into a local multi-dimensional table
   - 分组与分组排序（A → Z / Z → A）
   - 排序（升序 / 降序）
   - 按视图独立保存筛选、排序、分组、隐藏字段、行高与视图配置
-- **记录详情抽屉**：点击图片/日历卡片、看板卡片、画册卡片，或表格行首展开按钮，从右侧抽屉编辑全部字段；支持复制记录、删除记录
+- **记录详情抽屉**：点击图片/日历条目、看板卡片、画册卡片，或表格行首展开按钮，从右侧抽屉编辑全部字段；支持复制记录、删除记录
 - **图片字段**：从本地选择图片，自动保存到 Obsidian 默认附件文件夹，并在表格、卡片和抽屉中直接预览
 - **笔记引用字段**：搜索并引用库内 Markdown 笔记，点击即可打开对应笔记
 - **导出 XLSX**：导出当前表格，支持系统保存位置选择
 - **撤销 / 重做、搜索、公告、行内编辑**
 
-## 安装
+### 安装
 
-### 从社区插件市场安装
-
-在 Obsidian 设置 → 第三方插件 → 浏览中搜索 **Grid 多维表格** 安装并启用。
-
-### 手动安装
+#### 手动安装
 
 将以下文件放入你的库目录：
 
@@ -37,9 +120,9 @@ Grid Multitable turns a single `.grid` file into a local multi-dimensional table
 └── styles.css
 ```
 
-重启 Obsidian 或在「第三方插件」中启用 **Grid 多维表格**。
+重启 Obsidian，或在「第三方插件」中启用 **Grid 多维表格**。
 
-## 使用
+### 使用
 
 1. 在任意文件夹新建 `.grid` 文件，或在左侧功能区点击表格图标新建文件。
 2. 通过工具栏「字段管理」添加字段。
@@ -48,19 +131,19 @@ Grid Multitable turns a single `.grid` file into a local multi-dimensional table
 5. 在图片字段单元格中点击选择图片；在笔记引用字段中点击选择或打开库内笔记。
 6. 点击工具栏「导出」导出 XLSX。
 
-## 平台支持
+### 平台支持
 
 仅支持桌面端 Obsidian（`isDesktopOnly: true`）。XLSX 导出使用系统保存对话框和本地文件写入。
 
-## 隐私与数据访问说明
+### 隐私与数据访问说明
 
 - 表格数据只保存在你的本地 Obsidian 库 `.grid` 文件中，插件没有遥测、账号、上传或远程同步。
-- **外部链接**：点击工具栏右上角的反馈按钮时，会在浏览器打开腾讯文档收集表单（用于提交优化建议）；不点击不会发起任何网络访问。
+- **外部链接**：在插件设置页点击「提交反馈」时，会在浏览器打开腾讯文档收集表单（用于提交优化建议）；不点击不会发起任何网络访问。
 - **库外文件访问**：使用图片字段选择图片时，会通过系统文件选择框读取你选中的本地图片，并复制到当前库的默认附件文件夹；不会读取其他未选择的文件。
 - **笔记引用**：只打开当前 Obsidian 库内的 Markdown 笔记。
 - **导出**：桌面端导出时使用系统保存对话框将 XLSX 写入你指定的位置。
 
-## 开发
+### 开发
 
 本仓库是一个无第三方运行时依赖的 Obsidian 插件：
 
@@ -75,13 +158,13 @@ Grid Multitable turns a single `.grid` file into a local multi-dimensional table
 node --check main.js
 ```
 
-## 反馈
+### 反馈
 
-发现 bug 或有优化建议，可点击插件工具栏右上角反馈按钮，或访问：
+发现 bug 或有优化建议，可在插件设置页点击「提交反馈」，或访问：
 
 <https://docs.qq.com/smartsheet/form/AdcPaBcltOKC%2Ft00i2h%2FvJ4raj?tab=t00i2h>
 
-## 许可
+### 许可
 
 本项目使用 [MIT License](LICENSE)。
 
