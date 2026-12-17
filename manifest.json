@@ -3,7 +3,8 @@
   "name": "Grid Multitable",
   "version": "1.0.4",
   "minAppVersion": "1.8.7",
-  "description": "A local multitable database in a single .grid file with table, board, gallery, and calendar views, filters, grouping, sorting, image and note fields, and XLSX export. 本地多维表格数据库，支持表格、看板、画册、日历、筛选、分组、排序、图片、笔记引用与 XLSX 导出.",
-  "author": "shizhu",
-  "isDesktopOnly": true
+  "description": "A local multitable database in a single .grid file with table, board, gallery, and calendar views, filters, grouping, sorting, image and note fields, and XLSX export. 本地多维表格数据库，支持表格、看板、画册、日历、筛选、分组、排序、图片、笔记引用与 XLSX 导出。",
+  "author": "rockdork",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/rockdork"
 }

@@ -22,7 +22,7 @@ const N = require("obsidian");
 const E = require("obsidian");
 let CURRENT_LANG = "zh";
 function isSimplifiedChinese(e) {
-  return /^zh(?:-cn|-hans)?$/i.test(String(e || "").trim());
+  return /^zh/i.test(String(e || "").trim());
 }
 function detectObsidianLanguage() {
   try {
@@ -3842,8 +3842,7 @@ async function qt(o, i, e = {}) {
     ? { data: o, zipped: !1 }
     : { data: await Mn([{ name: i, data: o }], e.compress !== !1), zipped: !0 };
 }
-const FEEDBACK_FORM_URL =
-    "https://docs.qq.com/smartsheet/form/AdcPaBcltOKC%2Ft00i2h%2FvJ4raj?tab=t00i2h",
+const REPO_URL = "https://github.com/rockdork/grid-multitable",
   Ee = "obsidian-grid-view",
   Pe = "grid",
   Hn = 250,
@@ -8482,85 +8481,87 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
     }
     display() {
       let { containerEl: i } = this;
-      (i.empty(),
-        new N.Setting(i)
-          .setName(__t("界面语言", "Interface language"))
-          .setDesc(
-            __t(
-              "默认跟随 Obsidian 语言：简体中文使用中文，其他语言一律使用英文；也可以手动指定。",
-              "Follows Obsidian language by default: Simplified Chinese uses Chinese; all other languages use English. You can also choose manually.",
-            ),
-          )
-          .addDropdown((e) => {
-            e.addOption("auto", __t("自动（跟随 Obsidian）", "Auto (follow Obsidian)"));
-            e.addOption("zh", "简体中文");
-            e.addOption("en", "English");
-            e.setValue(this.plugin.settings.language || "auto").onChange(async (t) => {
-              ((this.plugin.settings.language = t),
-                initLanguage(t),
-                await this.plugin.saveSettings(),
-                this.display(),
-                this.plugin.refreshLanguage?.());
-            });
-          }),
-        new N.Setting(i)
-          .setName(__t("新建文件的默认文件夹"))
-          .setDesc(__t("从库内已有文件夹中选择；选择「库根目录」表示直接放在库根目录。"))
-          .addDropdown((e) => {
-            e.addOption("", __t("库根目录"));
-            const cur = (this.plugin.settings.newFileFolder || "").trim(),
-              folders = this.app.vault
-                .getAllLoadedFiles()
-                .filter((t) => t instanceof N.TFolder && t.path && t.path !== "/")
-                .map((t) => t.path)
-                .sort((t, n) =>
-                  t.localeCompare(n, "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
-                );
-            for (const f of folders) e.addOption(f, f);
-            if (cur && !folders.includes(cur)) e.addOption(cur, cur);
-            e.setValue(cur).onChange(async (t) => {
-              ((this.plugin.settings.newFileFolder = t.trim()), await this.plugin.saveSettings());
-            });
-          }),
-        new N.Setting(i)
-          .setName(__t("\u7A7A\u6587\u4EF6\u81EA\u52A8\u5957\u7528\u9ED8\u8BA4\u6A21\u677F"))
-          .setDesc(
-            __t(
-              "\u6253\u5F00\u4E00\u4E2A\u7A7A\u7684 .grid \u6587\u4EF6\u65F6\uFF0C\u76F4\u63A5\u751F\u6210\u300C\u540D\u79F0 / \u72B6\u6001 / \u6807\u7B7E / \u622A\u6B62\u65E5\u671F / \u5907\u6CE8\u300D\u8FD9\u51E0\u4E2A\u9ED8\u8BA4\u5B57\u6BB5\u3002",
-            ),
-          )
-          .addToggle((e) =>
-            e.setValue(this.plugin.settings.applyTemplateToBlank).onChange(async (t) => {
-              ((this.plugin.settings.applyTemplateToBlank = t), await this.plugin.saveSettings());
-            }),
+      i.empty();
+      new N.Setting(i)
+        .setName(__t("界面语言", "Interface language"))
+        .setDesc(__t("默认跟随 Obsidian。", "Follow Obsidian by default."))
+        .addDropdown((e) => {
+          e.addOption("auto", __t("自动（跟随 Obsidian）", "Auto (follow Obsidian)"));
+          e.addOption("zh", "简体中文");
+          e.addOption("en", "English");
+          e.setValue(this.plugin.settings.language || "auto").onChange(async (t) => {
+            ((this.plugin.settings.language = t),
+              initLanguage(t),
+              await this.plugin.saveSettings(),
+              this.display(),
+              this.plugin.refreshLanguage?.());
+          });
+        });
+      new N.Setting(i)
+        .setName(__t("新建文件的默认文件夹", "Default folder for new files"))
+        .setDesc(
+          __t(
+            "从库内已有文件夹中选择；旧文件不会自动迁移。",
+            "Pick an existing vault folder; existing files are not moved.",
           ),
-        new N.Setting(i)
-          .setName(__t("问题反馈", "Feedback"))
-          .setDesc(
-            __t(
-              "遇到问题或有优化建议，可以提交反馈表单。",
-              "Found a bug or have a suggestion? Open the feedback form.",
-            ),
-          )
-          .addButton((e) => {
-            e.setButtonText(__t("提交反馈", "Submit feedback")).onClick(() => {
-              const t = mt(FEEDBACK_FORM_URL);
-              if (!t) {
-                new N.Notice(__t("反馈表单链接暂未配置", "Feedback form link is not configured."));
-                return;
-              }
-              try {
-                window.open(t, "_blank", "noopener,noreferrer");
-              } catch {
-                new N.Notice(__t("无法打开链接", "Unable to open link"));
-              }
-            });
-          }),
-        i.createEl("p", {
-          cls: "setting-item-description",
-          text: __t(
-            "\u6570\u636E\u5C31\u662F\u540C\u4E00\u4E2A .grid \u6587\u4EF6\u91CC\u7684 JSON\uFF0C\u4E0D\u4F1A\u62C6\u6210\u4E00\u5806\u7B14\u8BB0\u3002\u53EF\u7528\u547D\u4EE4\u9762\u677F\u300C\u65B0\u5EFA\u591A\u7EF4\u8868\u683C\u300D\uFF0C\u6216\u70B9\u5DE6\u4FA7\u680F\u7684\u8868\u683C\u56FE\u6807\u3002",
+        )
+        .addDropdown((e) => {
+          e.addOption("", __t("库根目录", "Vault root"));
+          const cur = (this.plugin.settings.newFileFolder || "").trim(),
+            folders = this.app.vault
+              .getAllLoadedFiles()
+              .filter((t) => t instanceof N.TFolder && t.path && t.path !== "/")
+              .map((t) => t.path)
+              .sort((t, n) =>
+                t.localeCompare(n, "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
+              );
+          for (const f of folders) e.addOption(f, f);
+          if (cur && !folders.includes(cur)) e.addOption(cur, cur);
+          e.setValue(cur).onChange(async (t) => {
+            ((this.plugin.settings.newFileFolder = t.trim()), await this.plugin.saveSettings());
+          });
+        });
+      new N.Setting(i)
+        .setName(__t("空文件自动套用默认模板", "Apply default template to empty files"))
+        .setDesc(
+          __t(
+            "打开空 .grid 文件时自动生成默认字段。",
+            "Generate the default fields when opening an empty .grid file.",
           ),
-        }));
+        )
+        .addToggle((e) =>
+          e.setValue(this.plugin.settings.applyTemplateToBlank).onChange(async (t) => {
+            ((this.plugin.settings.applyTemplateToBlank = t), await this.plugin.saveSettings());
+          }),
+        );
+      new N.Setting(i)
+        .setName(__t("问题反馈", "Feedback"))
+        .setDesc(
+          __t(
+            "遇到问题或有优化建议，请在 GitHub 提交 Issue。",
+            "Found a bug or have a suggestion? Open an issue on GitHub.",
+          ),
+        )
+        .addButton((e) => {
+          e.setButtonText(__t("提交反馈", "Submit feedback")).onClick(() => {
+            try {
+              window.open(REPO_URL + "/issues", "_blank", "noopener,noreferrer");
+            } catch {
+              new N.Notice(__t("无法打开链接", "Unable to open link"));
+            }
+          });
+        });
+      new N.Setting(i)
+        .setName(__t("关于", "About"))
+        .setDesc(`v${this.plugin.manifest.version} · rockdork`)
+        .addButton((e) => {
+          e.setButtonText(__t("GitHub 仓库", "GitHub repository")).onClick(() => {
+            try {
+              window.open(REPO_URL, "_blank", "noopener,noreferrer");
+            } catch {
+              new N.Notice(__t("无法打开链接", "Unable to open link"));
+            }
+          });
+        });
     }
   };
