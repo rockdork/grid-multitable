@@ -5358,7 +5358,17 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           () => this.redo(),
           !1,
           !0,
-        )));
+        )),
+        (this.moreBtn = this.makeButton(
+          h,
+          "moreHorizontal",
+          __t("\u66F4\u591A", "More"),
+          (p) => this.openMoreMenu(p),
+          !1,
+          !0,
+        )),
+        this.moreBtn.setAttribute("aria-haspopup", "menu"),
+        this.moreBtn.setAttribute("title", __t("\u66F4\u591A", "More")));
       ((this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
         (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
         this.gridWrapEl.addEventListener("paste", (ev) => this.onGridPaste(ev)),
@@ -5376,6 +5386,38 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         a.addEventListener("click", s),
         a
       );
+    }
+    openMoreMenu(e) {
+      const menu = new E.Menu();
+      menu.addItem((item) =>
+        item
+          .setTitle(__t("\u8BBE\u7F6E\u4E2D\u5FC3", "Settings"))
+          .setIcon("settings")
+          .onClick(() => this.openPluginSettings()),
+      );
+      const anchor = e && e.currentTarget;
+      const rect =
+        anchor && typeof anchor.getBoundingClientRect === "function"
+          ? anchor.getBoundingClientRect()
+          : null;
+      rect
+        ? menu.showAtPosition({ x: rect.left, y: rect.bottom + 6 })
+        : e && typeof e.clientX === "number"
+          ? menu.showAtMouseEvent(e)
+          : menu.showAtPosition({ x: 0, y: 0 });
+    }
+    openPluginSettings() {
+      const setting = this.app.setting;
+      if (
+        setting &&
+        typeof setting.open === "function" &&
+        typeof setting.openTabById === "function"
+      ) {
+        setting.open();
+        setting.openTabById(this.plugin.manifest.id);
+        return;
+      }
+      this.app.commands?.executeCommandById?.("app:open-settings");
     }
     renderToolbarState() {
       if (!this.loadedOnce) return;
