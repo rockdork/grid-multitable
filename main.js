@@ -610,19 +610,40 @@ function condRuleMatch(col, value, rule) {
   const text = W(col, value).trim(),
     lower = text.toLowerCase(),
     ql = q.toLowerCase();
-  const num = typeof value === "number" ? value : Number(text.replace(/,/g, "")),
-    qn = q === "" ? NaN : Number(q.replace(/,/g, ""));
-  const numeric = Number.isFinite(num) && Number.isFinite(qn);
   if (op === "includes" || op === "excludes") {
-    const names = Array.isArray(value)
-      ? value.map((v) => {
-          const opt = M(col, v);
-          return opt ? opt.name : v;
-        })
-      : [];
-    const hit = names.some((n) => String(n).trim().toLowerCase() === ql);
+    const ids = Array.isArray(value) ? value.map((v) => String(v)) : [];
+    const targetOpt = M(col, q);
+    const targetNames = new Set([q.toLowerCase()]);
+    if (targetOpt) {
+      targetNames.add(targetOpt.id.toLowerCase());
+      targetNames.add(targetOpt.name.trim().toLowerCase());
+    }
+    const hit =
+      ids.some((id) => {
+        if (targetNames.has(id.toLowerCase())) return true;
+        const opt = M(col, id);
+        return !!opt && targetNames.has(opt.name.trim().toLowerCase());
+      }) || targetNames.has(lower);
     return op === "includes" ? hit : !hit;
   }
+  if (col.type === "select" && (op === "eq" || op === "ne")) {
+    const targetOpt = M(col, q);
+    const raw = typeof value === "string" ? value : "";
+    const targetNames = new Set([ql]);
+    if (targetOpt) {
+      targetNames.add(targetOpt.id.toLowerCase());
+      targetNames.add(targetOpt.name.trim().toLowerCase());
+    }
+    const hit =
+      targetNames.has(lower) ||
+      (raw !== "" && targetNames.has(raw.toLowerCase())) ||
+      (targetNames.size === 1 && targetNames.has(ql) && lower === ql);
+    return op === "eq" ? hit : !hit;
+  }
+  const numericCol = col.type === "number" || col.type === "progress" || col.type === "autoNumber" || (col.type === "formula" && typeof value === "number");
+  const num = numericCol && typeof value === "number" ? value : NaN;
+  const qn = q === "" ? NaN : Number(q.replace(/,/g, ""));
+  const numeric = Number.isFinite(num) && Number.isFinite(qn);
   if (op === "eq" || op === "ne") {
     if (col.type === "checkbox" && typeof rule.value === "boolean") {
       const hit = value === rule.value;
@@ -2109,8 +2130,13 @@ function parsePastedValue(o, i) {
 function fn(o, i, e) {
   let t = e.trim().toLowerCase();
   if (!t) return !0;
-  for (let n of o.columns) if (W(n, cellValueOf(o.columns, i, n)).toLowerCase().includes(t)) return !0;
-  return !1;
+  const terms = t.split(/\s+/).filter(Boolean);
+  if (terms.length === 1) {
+    for (let n of o.columns) if (W(n, cellValueOf(o.columns, i, n)).toLowerCase().includes(t)) return !0;
+    return !1;
+  }
+  const cells = o.columns.map((n) => W(n, cellValueOf(o.columns, i, n)).toLowerCase());
+  return terms.every((term) => cells.some((c) => c.includes(term)));
 }
 function A(o, i, e) {
   let t = o.rows.find((n) => n.id === i);
@@ -5308,6 +5334,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           attr: {
             placeholder: __t("\u641C\u7D22\u8868\u683C\u2026"),
             "aria-label": __t("\u641C\u7D22\u8868\u683C"),
+            title: __t("搜索表格（空格分隔多个关键词）", "Search table (separate keywords with spaces)"),
           },
         })),
         this.searchEl.addEventListener("input", () => {
@@ -9989,17 +10016,31 @@ const CondFormatModal = class extends O.Modal {
   opLabel(col, op) {
     return Se(col.type).find((o) => o.op === op)?.label ?? op;
   }
+  colorLabel(color) {
+    const labels = {
+      blue: ["蓝色", "Blue"],
+      green: ["绿色", "Green"],
+      yellow: ["黄色", "Yellow"],
+      orange: ["橙色", "Orange"],
+      red: ["红色", "Red"],
+      purple: ["紫色", "Purple"],
+      pink: ["粉色", "Pink"],
+      teal: ["青色", "Teal"],
+      gray: ["灰色", "Gray"],
+    };
+    return labels[color] ? __t(labels[color][0], labels[color][1]) : color;
+  }
   ruleDesc(rule) {
     const col = this.columns.find((c) => c.id === rule.columnId);
     if (!col) return __t("（字段已删除）", "(field removed)");
     const op = this.opLabel(col, rule.op);
     const noVal = rule.op === "isEmpty" || rule.op === "notEmpty" || rule.op === "isTrue" || rule.op === "isFalse";
-    const valueText =
-      col.type === "checkbox" && typeof rule.value === "boolean"
-        ? rule.value
-          ? __t("已勾选", "checked")
-          : __t("未勾选", "unchecked")
-        : String(rule.value ?? "");
+    let valueText = String(rule.value ?? "");
+    if (col.type === "select" || col.type === "multiselect") {
+      const opt = M(col, String(rule.value ?? ""));
+      if (opt) valueText = opt.name;
+    } else if (col.type === "checkbox" && typeof rule.value === "boolean")
+      valueText = rule.value ? __t("已勾选", "checked") : __t("未勾选", "unchecked");
     return `${col.name} ${op}${noVal ? "" : ` ${valueText}`}`;
   }
   onOpen() {
@@ -10026,8 +10067,9 @@ const CondFormatModal = class extends O.Modal {
           text: __t("删除", "Remove"),
         });
         del.addEventListener("click", () => {
-          this.onChange(this.rules.filter((r) => r.id !== rule.id));
-          this.close();
+          this.rules = this.rules.filter((r) => r.id !== rule.id);
+          this.onChange(this.rules.slice());
+          this.onOpen();
         });
       }
     }
@@ -10057,7 +10099,7 @@ const CondFormatModal = class extends O.Modal {
       if (!col || op.needsValue === "none") return;
       if (op.needsValue === "option" || col.type === "select" || col.type === "multiselect") {
         const sel = valWrap.createEl("select", { cls: "og-cf-select og-cf-val" });
-        for (const o of col.options ?? []) sel.createEl("option", { text: o.name, value: o.name });
+        for (const o of col.options ?? []) sel.createEl("option", { text: o.name, value: o.id });
         return;
       }
       const type = op.needsValue === "number" ? "number" : col.type === "date" ? "date" : "text";
@@ -10074,7 +10116,7 @@ const CondFormatModal = class extends O.Modal {
       const btn = colorRow.createEl("button", {
         cls: `og-opt-swatch og-swatch-${color}${color === this.selectedColor ? " is-active" : ""}`,
         type: "button",
-        attr: { "aria-label": color, title: color },
+        attr: { "aria-label": this.colorLabel(color), title: this.colorLabel(color) },
       });
       btn.addEventListener("click", () => {
         this.selectedColor = color;
@@ -10090,6 +10132,10 @@ const CondFormatModal = class extends O.Modal {
         this.errorEl.setText(__t("请先添加字段", "Add a field first"));
         return;
       }
+      if (this.rules.length >= 30) {
+        this.errorEl.setText(__t("最多添加 30 条规则", "Up to 30 rules are supported"));
+        return;
+      }
       const op = curOp();
       let value = "";
       const vEl = valWrap.querySelector(".og-cf-val");
@@ -10099,13 +10145,13 @@ const CondFormatModal = class extends O.Modal {
           this.errorEl.setText(__t("请填写比较值", "Enter a value"));
           return;
         }
-        if (op.needsValue === "number" || op.needsValue === "option") value = value;
       }
-      this.onChange([
+      this.rules = [
         ...this.rules,
         { id: D("cf"), columnId: col.id, op: op.op, value, color: this.selectedColor },
-      ]);
-      this.close();
+      ];
+      this.onChange(this.rules.slice());
+      this.onOpen();
     });
   }
   onClose() {
@@ -10172,9 +10218,9 @@ function detectDelimiter(text) {
 const CSV_TRUE = new Set(["true", "yes", "y", "是", "对", "✓", "✔", "√"]),
   CSV_FALSE = new Set(["false", "no", "n", "否", "错", "✗", "✘", "×"]);
 function parseCsvNumber(raw) {
-  const t = String(raw).trim().replace(/,/g, "");
-  if (!/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
+  const rawText = String(raw).trim();
+  if (!/^[+-]?(?:(?:0|[1-9]\d*)|(?:[1-9]\d{0,2}(?:,\d{3})+))(?:\.\d+)?$/.test(rawText)) return null;
+  const n = Number(rawText.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
 }
 function parseCsvDate(raw) {
@@ -10598,7 +10644,10 @@ const GlobalSearchModal = class extends O.Modal {
       const shown = hit.matched.slice(0, 2);
       shown.forEach((cell, ci) => {
         if (ci > 0) snippetEl.appendText("  ·  ");
-        snippetEl.createSpan({ cls: "og-gs-field", text: `${cell.col.name}：` });
+        snippetEl.createSpan({
+          cls: "og-gs-field",
+          text: CURRENT_LANG === "en" ? `${cell.col.name}: ` : `${cell.col.name}：`,
+        });
         appendHighlightedTerms(snippetEl, searchSnippet(cell.val, terms), terms);
       });
       if (hit.matched.length > 2)
@@ -10629,6 +10678,11 @@ const CsvImportModal = class extends O.Modal {
     this.busy = !1;
   }
   readFileBuffer(buf) {
+    const bytes = new Uint8Array(buf);
+    if (bytes.length >= 2) {
+      if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+      if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(buf);
+    }
     try {
       return new TextDecoder("utf-8", { fatal: !0 }).decode(buf);
     } catch {
@@ -10710,12 +10764,17 @@ const CsvImportModal = class extends O.Modal {
         cls: "og-csv-placeholder",
         text: __t("选择文件后可在这里预览前几行。", "Pick a file to preview its first rows here."),
       });
-      if (!this.text) return;
+      if (!this.text) {
+        importBtn.disabled = true;
+        return;
+      }
       const res = this.buildDoc();
       if (res.error) {
+        importBtn.disabled = true;
         this.errorEl.setText(res.error);
         return;
       }
+      importBtn.disabled = false;
       const typeNames = {
         text: __t("文本", "Text"),
         number: __t("数字", "Number"),
@@ -10760,6 +10819,23 @@ const CsvImportModal = class extends O.Modal {
       if (!file) return;
       this.errorEl.empty();
       try {
+        if (file.size > 20 * 1024 * 1024) {
+          this.text = "";
+          this.fileName = "";
+          nameInput.value = "";
+          pickName.setText(file.name || "");
+          importBtn.disabled = true;
+          meta.empty();
+          preview.empty();
+          preview.createDiv({
+            cls: "og-csv-placeholder",
+            text: __t("文件过大（上限 20 MB）", "File is too large (20 MB max)"),
+          });
+          this.errorEl.setText(
+            __t("文件过大（上限 20 MB）", "File is too large (20 MB max)"),
+          );
+          return;
+        }
         const buf = await file.arrayBuffer();
         const text = this.readFileBuffer(buf);
         this.text = text;
@@ -10768,6 +10844,8 @@ const CsvImportModal = class extends O.Modal {
         refresh();
       } catch (err) {
         this.text = "";
+        importBtn.disabled = true;
+        pickName.setText("");
         this.errorEl.setText(
           CURRENT_LANG === "en"
             ? `Failed to read file: ${err instanceof Error ? err.message : String(err)}`
@@ -10801,7 +10879,6 @@ const CsvImportModal = class extends O.Modal {
       this.delimMode = delimSel.value;
       refresh();
     });
-    refresh();
     const btns = contentEl.createDiv({ cls: "og-modal-buttons" });
     btns.createEl("button", { cls: "og-btn", type: "button", text: __t("取消", "Cancel") }).addEventListener("click", () => this.close());
     const importBtn = btns.createEl("button", {
@@ -10809,6 +10886,8 @@ const CsvImportModal = class extends O.Modal {
       type: "button",
       text: __t("导入", "Import"),
     });
+    importBtn.disabled = true;
+    refresh();
     importBtn.addEventListener("click", async () => {
       if (this.busy) return;
       let name = nameInput.value.trim() || this.fileName || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
@@ -11072,8 +11151,20 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         await leaf.openFile(file, { active: !0 });
         this.app.workspace.setActiveLeaf(leaf, { focus: !0 });
         const view = leaf.view;
-        if (view && typeof view.revealSearchRow === "function")
-          window.setTimeout(() => view.revealSearchRow(rowId, query), 80);
+        if (!view || typeof view.revealSearchRow !== "function") return;
+        let attempts = 0;
+        const reveal = () => {
+          if (!view.doc || view.loadError) return;
+          if (view.doc.rows?.some((r) => r.id === rowId)) {
+            view.revealSearchRow(rowId, query);
+            return;
+          }
+          if (attempts < 40) {
+            attempts += 1;
+            window.setTimeout(reveal, 60);
+          }
+        };
+        window.setTimeout(reveal, 50);
       }).open();
     }
     openCsvImportModal() {
