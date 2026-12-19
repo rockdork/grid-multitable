@@ -16,15 +16,21 @@ Keywords: Obsidian multitable, database, grid, table, board, gallery, calendar, 
   - Grouping with group sort (A → Z / Z → A)
   - Multi-column sorting (reorder priority, ascending / descending)
   - Pin first column (from the table view menu; stays visible while scrolling horizontally)
-  - Filters, sort, grouping, hidden fields, row height, wrap, summaries, pinned first column, and view settings are saved per view
+  - Conditional formatting (table view menu → Conditional formatting…; color cells by field conditions for text / number / date / single select / multi select / checkbox, with multiple rules)
+  - Row height presets and a Wrap text toggle (wrap long text within column width)
+  - Column summaries (sum / average / min / max / count / empty / unique / checked)
+  - Copy and paste cell ranges as TSV
+  - Filters, sort, grouping, hidden fields, row height, wrap, summaries, conditional rules, pinned first column, and view settings are saved per view
 - **Formula field**: reference fields with `{Field name}`, supports `+ - * / %`, comparisons, logic, `&` text concatenation, and `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`; read-only, usable in filters, sorting, summaries, copy/paste and XLSX export
 - **Calendar view**: drag a chip to another day to reschedule
 - **Templates**: run **New grid from template** from the command palette for Blank, Project tasks, Content topics, or Reading list; the tasks template includes a days-left formula and a calendar view
+- **CSV / TSV import**: run **Import grid from CSV / TSV** from the command palette or the template dialog, pick a file, and preview it; delimiters and UTF-8 / GBK encoding are detected automatically, the first-row header can be toggled, and numbers, dates and checkboxes are inferred into a new `.grid` file
+- **Global search**: run **Search all grids** from the command palette to search records across every `.grid` file in the vault; space-separated keywords must all match, and clicking a result opens the file and focuses the record
 - **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate to the previous or next record without closing it, and duplicate or delete records
 - **Image field**: Click an image cell to open a small upload popover; preview the current image, upload or drop a replacement, or remove the reference from that cell (the vault file is kept). Imported images are saved in your Obsidian attachment folder and previewed in table cells, cards, and the drawer; if an image file is deleted from the vault, cells show it as missing and the popover lets you re-upload or remove the reference
 - **Note reference field**: Search and reference Markdown notes in the current vault; click to open the referenced note
 - **XLSX export**: Export the current table via the system save dialog
-- **Undo / redo, search, announcement, inline editing**
+- **Undo / redo, current-grid search, global search, announcement, inline editing**
 
 ## Installation
 
@@ -81,6 +87,7 @@ Desktop Obsidian only (`isDesktopOnly: true`), Obsidian 1.8.7 or later. XLSX exp
 - Desktop only; no mobile layout.
 - No account, collaboration, or cloud sync.
 - Formulas only reference fields in the same table and use built-in functions; no cross-table lookups or rollups.
+- CSV / TSV import infers text, number, date and checkbox fields only; it does not infer single/multi select columns. Dates support `YYYY-MM-DD` and `YYYY/MM/DD`.
 - Images are referenced from vault files; deleting a vault image marks the cell as missing.
 
 ## Development

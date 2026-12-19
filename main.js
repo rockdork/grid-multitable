@@ -588,6 +588,66 @@ const Z = class extends Error {};
 function ne(o) {
   return typeof o == "object" && o !== null && !Array.isArray(o);
 }
+function normalizeCondRule(o) {
+  if (!ne(o)) return null;
+  const columnId = typeof o.columnId === "string" ? o.columnId : "",
+    op = typeof o.op === "string" ? o.op : "",
+    color = j.includes(o.color) ? o.color : "blue";
+  if (!columnId || !op) return null;
+  let value = o.value;
+  if (value == null) value = "";
+  if (!["string", "number", "boolean"].includes(typeof value)) return null;
+  return { id: typeof o.id === "string" && o.id ? o.id : D("cf"), columnId, op, value, color };
+}
+function condRuleMatch(col, value, rule) {
+  const op = rule.op;
+  if (op === "isEmpty") return ke(value);
+  if (op === "notEmpty") return !ke(value);
+  if (op === "isTrue") return value === true;
+  if (op === "isFalse") return value !== true;
+  if (ke(value)) return false;
+  const q = String(rule.value ?? "").trim();
+  const text = W(col, value).trim(),
+    lower = text.toLowerCase(),
+    ql = q.toLowerCase();
+  const num = typeof value === "number" ? value : Number(text.replace(/,/g, "")),
+    qn = q === "" ? NaN : Number(q.replace(/,/g, ""));
+  const numeric = Number.isFinite(num) && Number.isFinite(qn);
+  if (op === "includes" || op === "excludes") {
+    const names = Array.isArray(value)
+      ? value.map((v) => {
+          const opt = M(col, v);
+          return opt ? opt.name : v;
+        })
+      : [];
+    const hit = names.some((n) => String(n).trim().toLowerCase() === ql);
+    return op === "includes" ? hit : !hit;
+  }
+  if (op === "eq" || op === "ne") {
+    if (col.type === "checkbox" && typeof rule.value === "boolean") {
+      const hit = value === rule.value;
+      return op === "eq" ? hit : !hit;
+    }
+    const hit = numeric ? num === qn : lower === ql;
+    return op === "eq" ? hit : !hit;
+  }
+  if (["contains", "notContains", "startsWith", "endsWith"].includes(op)) {
+    const hit =
+      op === "contains"
+        ? lower.includes(ql)
+        : op === "notContains"
+          ? !lower.includes(ql)
+          : op === "startsWith"
+            ? lower.startsWith(ql)
+            : lower.endsWith(ql);
+    return hit;
+  }
+  if (["gt", "gte", "lt", "lte"].includes(op)) {
+    const cmp = numeric ? num - qn : text.localeCompare(q, "zh-Hans-CN", { numeric: true, sensitivity: "base" });
+    return op === "gt" ? cmp > 0 : op === "gte" ? cmp >= 0 : op === "lt" ? cmp < 0 : cmp <= 0;
+  }
+  return false;
+}
 function Ue(o, i) {
   return Number.isFinite(o) ? Math.max(qe, Math.min(ze, Math.round(o))) : P(i);
 }
@@ -784,6 +844,14 @@ function De(o) {
       }
       c.wrapText === !0 && (p.wrapText = !0);
       c.pinFirstColumn === !0 && (p.pinFirstColumn = !0);
+      if (Array.isArray(c.conditionalFormats)) {
+        const cf = [];
+        for (const r of c.conditionalFormats) {
+          const nr = normalizeCondRule(r);
+          nr && cf.length < 30 && cf.push(nr);
+        }
+        cf.length && (p.conditionalFormats = cf);
+      }
       if (Array.isArray(c.hiddenColumns)) {
         let hc = [];
         for (let x of c.hiddenColumns) typeof x == "string" && x && !hc.includes(x) && hc.push(x);
@@ -1008,6 +1076,10 @@ function Qe(o, i) {
         if (Array.isArray(r.hiddenColumns) && r.hiddenColumns.includes(i)) {
           let c = r.hiddenColumns.filter((l) => l !== i);
           (c.length ? (r.hiddenColumns = c) : delete r.hiddenColumns, (a = !0));
+        }
+        if (Array.isArray(r.conditionalFormats) && r.conditionalFormats.some((c) => c.columnId === i)) {
+          let c = r.conditionalFormats.filter((l) => l.columnId !== i);
+          (c.length ? (r.conditionalFormats = c) : delete r.conditionalFormats, (a = !0));
         }
         return a ? r : s;
       })),
@@ -2425,6 +2497,10 @@ const vn = "http://www.w3.org/2000/svg",
     arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     table:
       '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M9 4v16"/><path d="M15 4v16"/>',
+    upload:
+      '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+    palette:
+      '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
     pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     inbox:
       '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
@@ -4773,6 +4849,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.summaries = {};
       this.wrapText = !1;
       this.pinFirstColumn = !1;
+      this.conditionalFormats = [];
       this.groupBy = null;
       this.groupSort = "asc";
       this.collapsedGroups = new Set();
@@ -4922,6 +4999,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.summaries = {}),
         (this.wrapText = !1),
         (this.pinFirstColumn = !1),
+        (this.conditionalFormats = []),
         (this.query = ""),
         (this.groupBy = null),
         (this.groupSort = "asc"),
@@ -5348,6 +5426,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           summaries: Object.keys(this.summaries).length > 0 ? { ...this.summaries } : null,
           wrapText: this.wrapText ? !0 : null,
           pinFirstColumn: this.pinFirstColumn ? !0 : null,
+          conditionalFormats: this.conditionalFormats.length
+            ? this.conditionalFormats.map((r) => ({ ...r }))
+            : null,
           hiddenColumns: Array.from(this.hiddenColumns),
         };
       return (
@@ -5395,6 +5476,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         }
       ((this.wrapText = e?.wrapText === !0),
         (this.pinFirstColumn = e?.pinFirstColumn === !0 && e?.type === "table"),
+        (this.conditionalFormats = Array.isArray(e?.conditionalFormats)
+          ? e.conditionalFormats.map((r) => ({ ...r }))
+          : []),
         (this.groupBy = typeof e?.groupBy == "string" && n(e.groupBy) ? e.groupBy : null),
         (this.groupSort = e?.groupSort === "desc" ? "desc" : "asc"),
         (this.hiddenColumns = new Set(
@@ -5529,7 +5613,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             : [{ label: __t("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
         });
       } else if (n.type === "table") {
-        r.push({
+        (r.push({
           label: __t("固定首列"),
           icon: "pin",
           checked: !!this.pinFirstColumn,
@@ -5537,7 +5621,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             this.pinFirstColumn = !this.pinFirstColumn;
             (this.persistViewState(), this.applyViewPreferences(), this.renderTable());
           },
-        });
+        }),
+          r.push({
+            label: __t("条件格式…", "Conditional formatting…"),
+            icon: "palette",
+            onSelect: () => this.openCondFormatModal(),
+          }));
       } else if (n.type === "calendar") {
         let a = l.filter((c) => c.type === "date"),
           c = a.map((h) => ({
@@ -8165,6 +8254,15 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           .querySelectorAll("tr.og-row.is-dragging")
           .forEach((t) => t.classList.remove("is-dragging"));
     }
+    applyCondFormatClasses(el, col, value) {
+      if (!el) return;
+      for (const cls of [...el.classList]) if (cls.startsWith("is-cond-")) el.classList.remove(cls);
+      if (!this.conditionalFormats?.length) return;
+      const hit = this.conditionalFormats.find(
+        (r) => r.columnId === col.id && condRuleMatch(col, value, r),
+      );
+      hit && el.classList.add(`is-cond-${hit.color}`);
+    }
     buildCell(e, t, n) {
       let s = activeDocument.createElement("td");
       if (
@@ -8377,6 +8475,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         }
       } else this.fillCellDisplay(s, n, t);
       return (
+        this.applyCondFormatClasses(s, n, t),
         this.selectedCells &&
           this.selectedCells.has(`${e}|${n.id}`) &&
           s.classList.add("is-cell-selected"),
@@ -8469,6 +8568,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         t.type === "formula" && typeof n === "string" && n.startsWith("#") && s.classList.add("is-formula-error"),
         (s.textContent = r),
         e.appendChild(s));
+      this.applyCondFormatClasses(e, t, n);
     }
     openLinkValue(e) {
       let t = mt(e);
@@ -9565,6 +9665,17 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         this.commit(t, `options:${e}`);
       }).open();
     }
+    openCondFormatModal() {
+      new CondFormatModal(
+        this.app,
+        this.doc.columns,
+        this.conditionalFormats || [],
+        (rules) => {
+          this.conditionalFormats = rules;
+          (this.persistViewState(), this.renderTable());
+        },
+      ).open();
+    }
     promptFormulaColumn(e) {
       const col = this.doc.columns.find((c) => c.id === e);
       if (!col || col.type !== "formula") return;
@@ -9623,6 +9734,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             (this.filterGroup = pruneFilterTree(this.filterGroup, (r) => r !== e)),
             (this.sorts = this.sorts.filter((r) => r.columnId !== e)),
             delete this.summaries[e],
+            (this.conditionalFormats = (this.conditionalFormats || []).filter((r) => r.columnId !== e)),
             this.hiddenColumns.delete(e),
             this.collapsedGroups.forEach((r) => {
               r.startsWith(`${e}|`) && this.collapsedGroups.delete(r);
@@ -9830,6 +9942,24 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     focusSearch() {
       (this.searchEl?.focus(), this.searchEl?.select());
     }
+    revealSearchRow(rowId, query) {
+      if (!this.doc?.rows?.some((r) => r.id === rowId)) return;
+      if (this.searchEl) {
+        this.query = query || "";
+        this.searchEl.value = this.query;
+      }
+      this.renderTable();
+      this.renderFooter();
+      this.openRowDrawer(rowId);
+      const rowEl = this.gridWrapEl?.querySelector(
+        `tr.og-row[data-row-id="${F(rowId)}"]`,
+      );
+      if (rowEl) {
+        rowEl.scrollIntoView({ block: "center" });
+        rowEl.classList.add("is-search-hit");
+        window.setTimeout(() => rowEl.classList.remove("is-search-hit"), 1800);
+      }
+    }
   };
 function at(o) {
   let i = activeDocument.createElement("col");
@@ -9847,6 +9977,287 @@ function F(o) {
   return typeof CSS < "u" && typeof CSS.escape == "function"
     ? CSS.escape(o)
     : o.replace(/["\\]/g, "\\$&");
+}
+const CondFormatModal = class extends O.Modal {
+  constructor(app, columns, rules, onChange) {
+    super(app);
+    this.columns = columns;
+    this.rules = rules.map((r) => ({ ...r }));
+    this.onChange = onChange;
+    this.selectedColor = j[0];
+  }
+  opLabel(col, op) {
+    return Se(col.type).find((o) => o.op === op)?.label ?? op;
+  }
+  ruleDesc(rule) {
+    const col = this.columns.find((c) => c.id === rule.columnId);
+    if (!col) return __t("（字段已删除）", "(field removed)");
+    const op = this.opLabel(col, rule.op);
+    const noVal = rule.op === "isEmpty" || rule.op === "notEmpty" || rule.op === "isTrue" || rule.op === "isFalse";
+    const valueText =
+      col.type === "checkbox" && typeof rule.value === "boolean"
+        ? rule.value
+          ? __t("已勾选", "checked")
+          : __t("未勾选", "unchecked")
+        : String(rule.value ?? "");
+    return `${col.name} ${op}${noVal ? "" : ` ${valueText}`}`;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    (this.modalEl.addClass("og-modal-shell"),
+      this.titleEl.setText(__t("条件格式", "Conditional formatting")),
+      contentEl.empty(),
+      contentEl.addClass("og-modal"),
+      contentEl.addClass("og-cf-modal"));
+    const rulesBox = contentEl.createDiv({ cls: "og-cf-rules" });
+    if (!this.rules.length) {
+      rulesBox.createDiv({
+        cls: "og-cf-empty",
+        text: __t("还没有条件格式规则", "No conditional formatting rules yet"),
+      });
+    } else {
+      for (const rule of this.rules) {
+        const row = rulesBox.createDiv({ cls: "og-cf-rule" });
+        row.createSpan({ cls: `og-cf-dot og-swatch-${rule.color}` });
+        row.createSpan({ cls: "og-cf-rule-text", text: this.ruleDesc(rule) });
+        const del = row.createEl("button", {
+          cls: "og-cf-del",
+          type: "button",
+          text: __t("删除", "Remove"),
+        });
+        del.addEventListener("click", () => {
+          this.onChange(this.rules.filter((r) => r.id !== rule.id));
+          this.close();
+        });
+      }
+    }
+    const form = contentEl.createDiv({ cls: "og-cf-form" });
+    form.createDiv({ cls: "og-cf-form-title", text: __t("新增规则", "Add a rule") });
+    const fields = form.createDiv({ cls: "og-cf-fields" });
+    const colSel = fields.createEl("select", { cls: "og-cf-select og-cf-col" });
+    for (const col of this.columns) {
+      colSel.createEl("option", { text: col.name, value: col.id });
+    }
+    const opSel = fields.createEl("select", { cls: "og-cf-select og-cf-op" });
+    const valWrap = fields.createDiv({ cls: "og-cf-valwrap" });
+    const colorRow = form.createDiv({ cls: "og-cf-colors" });
+    const curCol = () => this.columns.find((c) => c.id === colSel.value) || this.columns[0];
+    const curOp = () => Se(curCol()?.type || "text").find((o) => o.op === opSel.value) || { op: opSel.value, needsValue: "text" };
+    const syncOp = () => {
+      const col = curCol();
+      const ops = Se(col?.type || "text");
+      opSel.empty();
+      for (const o of ops) opSel.createEl("option", { text: o.label, value: o.op });
+      syncVal();
+    };
+    const syncVal = () => {
+      valWrap.empty();
+      const col = curCol(),
+        op = curOp();
+      if (!col || op.needsValue === "none") return;
+      if (op.needsValue === "option" || col.type === "select" || col.type === "multiselect") {
+        const sel = valWrap.createEl("select", { cls: "og-cf-select og-cf-val" });
+        for (const o of col.options ?? []) sel.createEl("option", { text: o.name, value: o.name });
+        return;
+      }
+      const type = op.needsValue === "number" ? "number" : col.type === "date" ? "date" : "text";
+      valWrap.createEl("input", {
+        cls: "og-modal-input og-cf-val",
+        type,
+        attr: { placeholder: __t("值", "Value") },
+      });
+    };
+    colSel.addEventListener("change", syncOp);
+    opSel.addEventListener("change", syncVal);
+    syncOp();
+    for (const color of j) {
+      const btn = colorRow.createEl("button", {
+        cls: `og-opt-swatch og-swatch-${color}${color === this.selectedColor ? " is-active" : ""}`,
+        type: "button",
+        attr: { "aria-label": color, title: color },
+      });
+      btn.addEventListener("click", () => {
+        this.selectedColor = color;
+        colorRow.querySelectorAll(".og-opt-swatch").forEach((b) => b.classList.toggle("is-active", b === btn));
+      });
+    }
+    this.errorEl = form.createDiv({ cls: "og-modal-error" });
+    const btns = form.createDiv({ cls: "og-modal-buttons" });
+    btns.createEl("button", { cls: "og-btn", type: "button", text: __t("关闭", "Close") }).addEventListener("click", () => this.close());
+    btns.createEl("button", { cls: "og-btn mod-cta", type: "button", text: __t("添加", "Add") }).addEventListener("click", () => {
+      const col = curCol();
+      if (!col) {
+        this.errorEl.setText(__t("请先添加字段", "Add a field first"));
+        return;
+      }
+      const op = curOp();
+      let value = "";
+      const vEl = valWrap.querySelector(".og-cf-val");
+      if (op.needsValue !== "none") {
+        value = vEl ? vEl.value.trim() : "";
+        if (value === "") {
+          this.errorEl.setText(__t("请填写比较值", "Enter a value"));
+          return;
+        }
+        if (op.needsValue === "number" || op.needsValue === "option") value = value;
+      }
+      this.onChange([
+        ...this.rules,
+        { id: D("cf"), columnId: col.id, op: op.op, value, color: this.selectedColor },
+      ]);
+      this.close();
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+function parseDelimitedText(input, delim) {
+  let text = String(input ?? "");
+  text.charCodeAt(0) === 0xfeff && (text = text.slice(1));
+  const rows = [];
+  let row = [],
+    field = "",
+    inQuotes = !1,
+    unclosed = !1;
+  const pushField = () => (row.push(field), (field = ""));
+  const pushRow = () => {
+    (pushField(), rows.push(row), (row = []));
+  };
+  for (let i = 0; i < text.length; ) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') ((field += '"'), (i += 2));
+        else ((inQuotes = !1), (i += 1));
+      } else ((field += ch), (i += 1));
+      continue;
+    }
+    if (ch === '"' && field === "") {
+      ((inQuotes = !0), (i += 1));
+      continue;
+    }
+    if (ch === delim) {
+      (pushField(), (i += 1));
+      continue;
+    }
+    if (ch === "\r" || ch === "\n") {
+      (pushRow(), ch === "\r" && text[i + 1] === "\n" ? (i += 2) : (i += 1));
+      continue;
+    }
+    ((field += ch), (i += 1));
+  }
+  inQuotes && (unclosed = !0);
+  (field !== "" || row.length > 0) && pushRow();
+  const cleaned = rows.filter((r) => r.some((c) => String(c).trim() !== ""));
+  return { rows: cleaned, unclosed };
+}
+function detectDelimiter(text) {
+  const sample = String(text ?? "").slice(0, 65536);
+  let best = ",",
+    bestScore = 0;
+  for (const delim of [",", "\t", ";"]) {
+    const { rows } = parseDelimitedText(sample, delim);
+    if (!rows.length) continue;
+    const freq = new Map();
+    for (const row of rows) freq.set(row.length, (freq.get(row.length) || 0) + 1);
+    let mode = 1,
+      hits = 0;
+    for (const [count, n] of freq) if (count > mode && n >= hits) ((mode = count), (hits = n));
+    const score = mode > 1 ? mode * hits : 0;
+    if (score > bestScore) ((best = delim), (bestScore = score));
+  }
+  return best;
+}
+const CSV_TRUE = new Set(["true", "yes", "y", "是", "对", "✓", "✔", "√"]),
+  CSV_FALSE = new Set(["false", "no", "n", "否", "错", "✗", "✘", "×"]);
+function parseCsvNumber(raw) {
+  const t = String(raw).trim().replace(/,/g, "");
+  if (!/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+function parseCsvDate(raw) {
+  const m = String(raw).trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (!m) return null;
+  const y = Number(m[1]),
+    mo = Number(m[2]),
+    d = Number(m[3]);
+  if (y < 1000 || y > 9999 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+function buildCsvGridDoc(text, delim, hasHeader) {
+  const { rows: parsedAll, unclosed } = parseDelimitedText(text, delim);
+  if (!parsedAll.length) return { error: __t("文件为空或没有可导入的数据", "The file is empty or has no data") };
+  const rawRows = parsedAll.map((r) => r.map((c) => String(c).trim()));
+  const headerRow = hasHeader ? rawRows[0] : null;
+  const dataRows = hasHeader ? rawRows.slice(1) : rawRows;
+  let colCount = 0;
+  for (const r of rawRows) colCount = Math.max(colCount, r.length);
+  while (colCount > 0) {
+    const last = colCount - 1;
+    if (headerRow && headerRow[last] !== "") break;
+    if (dataRows.some((r) => (r[last] ?? "") !== "")) break;
+    colCount -= 1;
+  }
+  if (colCount === 0) return { error: __t("没有找到有效的列", "No columns found") };
+  if (colCount > 200) return { error: __t("列数过多（最多 200 列）", "Too many columns (max 200)") };
+  if (dataRows.length > 5e4) return { error: __t("行数过多（最多 50000 行）", "Too many rows (max 50000)") };
+  const usedNames = new Set(),
+    columns = [],
+    colTypes = [];
+  for (let c = 0; c < colCount; c++) {
+    let base = headerRow && headerRow[c] ? headerRow[c] : "";
+    base = base.replace(/\s+/g, " ").trim();
+    if (!base) base = CURRENT_LANG === "en" ? `Column ${c + 1}` : `列 ${c + 1}`;
+    let name = base,
+      k = 2;
+    while (usedNames.has(name)) ((name = `${base} ${k}`), (k += 1));
+    usedNames.add(name);
+    const vals = [];
+    for (const r of dataRows) {
+      const v = r[c] ?? "";
+      v !== "" && vals.push(v);
+    }
+    let type = "text",
+      kind = "text";
+    if (vals.length) {
+      if (vals.every((v) => CSV_TRUE.has(v.toLowerCase()) || CSV_FALSE.has(v.toLowerCase()))) {
+        ((type = "checkbox"), (kind = "checkbox"));
+      } else if (vals.every((v) => parseCsvDate(v) !== null)) {
+        ((type = "date"), (kind = "date"));
+      } else if (vals.every((v) => parseCsvNumber(v) !== null)) {
+        ((type = "number"), (kind = "number"));
+      }
+    }
+    const col = ee(name, type);
+    (columns.push(col), colTypes.push(kind));
+  }
+  const rows = [];
+  for (const r of dataRows) {
+    if (r.every((v) => (v ?? "") === "")) continue;
+    const cells = {};
+    for (let c = 0; c < columns.length; c++) {
+      const raw = r[c] ?? "";
+      if (raw === "") continue;
+      const kind = colTypes[c];
+      if (kind === "number") cells[columns[c].id] = parseCsvNumber(raw);
+      else if (kind === "date") cells[columns[c].id] = parseCsvDate(raw);
+      else if (kind === "checkbox") cells[columns[c].id] = CSV_TRUE.has(raw.toLowerCase());
+      else cells[columns[c].id] = raw;
+    }
+    rows.push({ id: D("r"), cells });
+  }
+  const doc = {
+    format: "obsidian-grid",
+    version: 1,
+    columns,
+    rows,
+    views: [{ id: Jt, name: __t("表格", "Table"), type: "table" }],
+  };
+  return { doc, unclosed, stats: { rows: rows.length, columns: columns.length } };
 }
 function buildGridTemplate(kind) {
   const doc = (columns, views) => ({ format: "obsidian-grid", version: 1, columns, rows: [], views });
@@ -9916,10 +10327,524 @@ function buildGridTemplate(kind) {
   }
   return on();
 }
-const TemplatePickerModal = class extends O.Modal {
+function appendHighlightedTerms(el, text, terms) {
+  const lower = text.toLowerCase(),
+    ranges = [];
+  for (const t of terms) {
+    if (!t) continue;
+    let idx = 0;
+    while ((idx = lower.indexOf(t, idx)) !== -1) {
+      (ranges.push([idx, idx + t.length]), (idx += Math.max(1, t.length)));
+    }
+  }
+  if (!ranges.length) {
+    el.appendText(text);
+    return;
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [a, b] of ranges) {
+    const last = merged[merged.length - 1];
+    last && a <= last[1] ? (last[1] = Math.max(last[1], b)) : merged.push([a, b]);
+  }
+  let pos = 0;
+  for (const [a, b] of merged) {
+    a > pos && el.appendText(text.slice(pos, a));
+    el.createEl("mark", { text: text.slice(a, b) });
+    pos = b;
+  }
+  pos < text.length && el.appendText(text.slice(pos));
+}
+function searchSnippet(text, terms, radius = 34) {
+  const lower = text.toLowerCase();
+  let at = -1;
+  for (const t of terms) {
+    const i = lower.indexOf(t);
+    if (i !== -1 && (at === -1 || i < at)) at = i;
+  }
+  if (text.length <= radius * 2 + 8 || at === -1) return text.length > radius * 2 ? text.slice(0, radius * 2) + "…" : text;
+  const start = Math.max(0, at - radius),
+    end = Math.min(text.length, at + radius * 2);
+  return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}
+const GlobalSearchModal = class extends O.Modal {
   constructor(app, onPick) {
     super(app);
     this.onPick = onPick;
+    this.query = "";
+    this.terms = [];
+    this.results = [];
+    this.activeIndex = -1;
+    this.searchTimer = null;
+    this.token = 0;
+    this.loading = !1;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    (this.modalEl.addClass("og-modal-shell"),
+      this.titleEl.setText(__t("全局搜索多维表格", "Search all grids")),
+      contentEl.empty(),
+      contentEl.addClass("og-modal"),
+      contentEl.addClass("og-gs-modal"));
+    const wrap = contentEl.createDiv({ cls: "og-gs-input-wrap" });
+    wrap.appendChild(v("search", "og-search-icon"));
+    this.inputEl = wrap.createEl("input", {
+      cls: "og-gs-input",
+      type: "search",
+      attr: {
+        placeholder: __t("搜索所有多维表格中的内容…", "Search across all grids…"),
+        "aria-label": __t("全局搜索多维表格", "Search all grids"),
+      },
+    });
+    this.metaEl = contentEl.createDiv({ cls: "og-gs-meta" });
+    this.listEl = contentEl.createDiv({ cls: "og-gs-list" });
+    this.metaEl.setText(
+      __t(
+        "用空格分隔多个关键词可同时匹配；回车打开第一条，↑↓ 切换。",
+        "Separate keywords with spaces to match all of them; Enter opens the first hit, ↑↓ to move.",
+      ),
+    );
+    this.listEl.createDiv({
+      cls: "og-gs-empty",
+      text: __t("输入关键词开始搜索所有 .grid 文件。", "Type a keyword to search all .grid files."),
+    });
+    this.inputEl.addEventListener("input", () => {
+      this.query = this.inputEl.value;
+      this.searchTimer && window.clearTimeout(this.searchTimer);
+      this.searchTimer = window.setTimeout(() => this.runSearch(), 160);
+    });
+    this.inputEl.addEventListener("keydown", (ev) => this.onKeydown(ev));
+    this.inputEl.focus();
+  }
+  onKeydown(ev) {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      if (!this.results.length) return;
+      ev.preventDefault();
+      const dir = ev.key === "ArrowDown" ? 1 : -1;
+      let next = this.activeIndex + dir;
+      if (next < 0) next = this.results.length - 1;
+      if (next >= this.results.length) next = 0;
+      this.setActive(next);
+      return;
+    }
+    if (ev.key === "Enter") {
+      if (!this.results.length) return;
+      ev.preventDefault();
+      this.openResult(this.activeIndex >= 0 ? this.activeIndex : 0);
+    }
+  }
+  setActive(i) {
+    this.activeIndex = i;
+    this.listEl.querySelectorAll(".og-gs-item").forEach((el, idx) => {
+      el.classList.toggle("is-active", idx === i);
+      if (idx === i) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+  rowTitle(doc, row) {
+    const firstText = doc.columns.find((c) => c.type === "text");
+    const candidates = firstText ? [firstText, ...doc.columns] : doc.columns;
+    for (const col of candidates) {
+      const text = W(col, cellValueOf(doc.columns, row, col)).trim();
+      if (text) return text.replace(/\s+/g, " ").slice(0, 80);
+    }
+    return __t("（空记录）", "(empty row)");
+  }
+  openResult(i) {
+    const hit = this.results[i];
+    if (!hit) return;
+    (this.close(), this.onPick(hit.path, hit.rowId, this.query.trim()));
+  }
+  async runSearch() {
+    const rawQuery = this.query.trim();
+    const token = ++this.token;
+    if (!rawQuery) {
+      this.results = [];
+      this.activeIndex = -1;
+      this.loading = !1;
+      this.metaEl.setText(
+        __t(
+          "用空格分隔多个关键词可同时匹配；回车打开第一条，↑↓ 切换。",
+          "Separate keywords with spaces to match all of them; Enter opens the first hit, ↑↓ to move.",
+        ),
+      );
+      this.listEl.empty();
+      this.listEl.createDiv({
+        cls: "og-gs-empty",
+        text: __t("输入关键词开始搜索所有 .grid 文件。", "Type a keyword to search all .grid files."),
+      });
+      return;
+    }
+    const terms = rawQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    this.loading = !0;
+    this.results = [];
+    this.activeIndex = -1;
+    this.listEl.empty();
+    this.listEl.createDiv({
+      cls: "og-gs-empty",
+      text: __t("正在搜索…", "Searching…"),
+    });
+    const files = this.app.vault
+      .getFiles()
+      .filter((f) => f.extension.toLowerCase() === "grid")
+      .sort((a, b) =>
+        a.basename.localeCompare(b.basename, "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
+      );
+    if (!files.length) {
+      this.loading = !1;
+      this.metaEl.setText("");
+      this.listEl.empty();
+      this.listEl.createDiv({
+        cls: "og-gs-empty",
+        text: __t("当前库里还没有 .grid 多维表格文件。", "This vault has no .grid files yet."),
+      });
+      return;
+    }
+    const results = [];
+    let scanned = 0,
+      skipped = 0,
+      truncated = !1;
+    for (let fi = 0; fi < files.length; fi++) {
+      if (token !== this.token) return;
+      const file = files[fi];
+      let doc = null;
+      try {
+        const parsed = De(await this.app.vault.cachedRead(file));
+        doc = parsed && parsed.doc ? parsed.doc : null;
+      } catch {
+        skipped += 1;
+        continue;
+      }
+      scanned += 1;
+      if (scanned === 1 || scanned % 8 === 0) {
+        this.metaEl.setText(
+          __t(
+            `已搜索 ${scanned} / ${files.length} 个表格…`,
+            `Searched ${scanned} / ${files.length} grids…`,
+          ),
+        );
+        await new Promise((r) => window.setTimeout(r, 0));
+        if (token !== this.token) return;
+      }
+      if (!doc || !doc.columns.length) continue;
+      for (const row of doc.rows) {
+        if (token !== this.token) return;
+        const cells = [];
+        for (const col of doc.columns) {
+          const val = W(col, cellValueOf(doc.columns, row, col));
+          if (val.trim()) cells.push({ col, val, lv: val.toLowerCase() });
+        }
+        if (!cells.length) continue;
+        let ok = !0,
+          matched = [];
+        for (const term of terms) {
+          const hitCells = cells.filter((c) => c.lv.includes(term));
+          if (!hitCells.length) {
+            ok = !1;
+            break;
+          }
+          for (const hc of hitCells) matched.includes(hc) || matched.push(hc);
+        }
+        if (!ok) continue;
+        results.push({
+          path: file.path,
+          basename: file.basename,
+          folder: file.parent && file.parent.path && file.parent.path !== "/" ? file.parent.path : "",
+          rowId: row.id,
+          title: this.rowTitle(doc, row),
+          matched,
+        });
+        if (results.length >= 200) {
+          truncated = !0;
+          break;
+        }
+      }
+      if (truncated) break;
+    }
+    if (token !== this.token) return;
+    this.loading = !1;
+    this.results = results;
+    this.activeIndex = results.length ? 0 : -1;
+    this.metaEl.setText(
+      results.length
+        ? __t(
+            `找到 ${results.length} 条匹配${truncated ? "（仅显示前 200 条）" : ""}${skipped ? `，跳过 ${skipped} 个无法解析的文件` : ""}`,
+            `${results.length} matches${truncated ? " (showing first 200)" : ""}${skipped ? `, skipped ${skipped} unreadable files` : ""}`,
+          )
+        : __t(
+            `没有找到匹配记录${skipped ? `（跳过 ${skipped} 个无法解析的文件）` : ""}`,
+            `No matches${skipped ? ` (skipped ${skipped} unreadable files)` : ""}`,
+          ),
+    );
+    this.listEl.empty();
+    if (!results.length) {
+      this.listEl.createDiv({
+        cls: "og-gs-empty",
+        text: __t("换个关键词试试，或检查拼写。", "Try another keyword."),
+      });
+      return;
+    }
+    results.forEach((hit, idx) => {
+      const item = this.listEl.createDiv({ cls: "og-gs-item" });
+      idx === this.activeIndex && item.classList.add("is-active");
+      const loc = item.createDiv({ cls: "og-gs-file" });
+      loc.createSpan({ cls: "og-gs-file-name", text: hit.basename });
+      loc.createSpan({
+        cls: "og-gs-file-dir",
+        text: hit.folder ? hit.folder : __t("库根目录", "Vault root"),
+      });
+      const titleEl = item.createDiv({ cls: "og-gs-title" });
+      appendHighlightedTerms(titleEl, hit.title, terms);
+      const snippetEl = item.createDiv({ cls: "og-gs-snippet" });
+      const shown = hit.matched.slice(0, 2);
+      shown.forEach((cell, ci) => {
+        if (ci > 0) snippetEl.appendText("  ·  ");
+        snippetEl.createSpan({ cls: "og-gs-field", text: `${cell.col.name}：` });
+        appendHighlightedTerms(snippetEl, searchSnippet(cell.val, terms), terms);
+      });
+      if (hit.matched.length > 2)
+        snippetEl.createSpan({
+          cls: "og-gs-more",
+          text: __t(` 等 ${hit.matched.length} 处`, ` +${hit.matched.length - 2} more`),
+        });
+      item.addEventListener("click", () => this.openResult(idx));
+      item.addEventListener("mouseenter", () => this.setActive(idx));
+    });
+  }
+  onClose() {
+    (this.searchTimer && window.clearTimeout(this.searchTimer),
+      (this.searchTimer = null),
+      (this.token += 1),
+      this.contentEl.empty());
+  }
+};
+const CsvImportModal = class extends O.Modal {
+  constructor(app, folder, onImport) {
+    super(app);
+    this.folder = folder || "";
+    this.onImport = onImport;
+    this.text = "";
+    this.fileName = "";
+    this.delimMode = "auto";
+    this.hasHeader = !0;
+    this.busy = !1;
+  }
+  readFileBuffer(buf) {
+    try {
+      return new TextDecoder("utf-8", { fatal: !0 }).decode(buf);
+    } catch {
+      try {
+        return new TextDecoder("gb18030").decode(buf);
+      } catch {
+        return new TextDecoder("utf-8").decode(buf);
+      }
+    }
+  }
+  buildDoc() {
+    const text = this.text;
+    if (!text.trim()) return { error: __t("文件为空或没有可导入的数据", "The file is empty or has no data") };
+    const delim = this.delimMode === "auto" ? detectDelimiter(text) : this.delimMode;
+    return buildCsvGridDoc(text, delim, this.hasHeader);
+  }
+  onOpen() {
+    const { contentEl } = this;
+    (this.modalEl.addClass("og-modal-shell"),
+      this.titleEl.setText(__t("从 CSV / TSV 导入", "Import CSV / TSV")),
+      contentEl.empty(),
+      contentEl.addClass("og-modal"),
+      contentEl.addClass("og-csv-modal"));
+    const pickRow = contentEl.createDiv({ cls: "og-csv-pick" });
+    const fileInput = pickRow.createEl("input", {
+      cls: "og-csv-file-input",
+      type: "file",
+      attr: { accept: ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" },
+    });
+    fileInput.style.display = "none";
+    const pickBtn = pickRow.createEl("button", {
+      cls: "og-btn",
+      type: "button",
+      text: __t("选择 CSV / TSV 文件", "Choose CSV / TSV file"),
+    });
+    pickBtn.addEventListener("click", () => fileInput.click());
+    const pickName = pickRow.createSpan({ cls: "og-csv-filename" });
+    pickRow.createDiv({
+      cls: "og-csv-hint",
+      text: __t(
+        "支持逗号、制表符、分号分隔，自动识别 UTF-8 / GBK 编码。",
+        "Supports comma, tab and semicolon delimiters; detects UTF-8 / GBK encoding.",
+      ),
+    });
+    const options = contentEl.createDiv({ cls: "og-csv-options" });
+    const headerLabel = options.createEl("label", { cls: "og-csv-check" });
+    const headerChk = headerLabel.createEl("input", { type: "checkbox" });
+    headerChk.checked = !0;
+    headerLabel.createSpan({ text: __t("首行作为表头", "First row as header") });
+    const delimWrap = options.createEl("label", { cls: "og-csv-field" });
+    delimWrap.createSpan({ text: __t("分隔符", "Delimiter") });
+    const delimSel = delimWrap.createEl("select", { cls: "og-cf-select og-csv-delim" });
+    for (const [v, zh, en] of [
+      ["auto", "自动识别", "Auto detect"],
+      [",", "逗号 ( , )", "Comma ( , )"],
+      ["\t", "制表符 ( Tab )", "Tab"],
+      [";", "分号 ( ; )", "Semicolon ( ; )"],
+    ])
+      delimSel.createEl("option", { text: __t(zh, en), value: v });
+    const nameWrap = contentEl.createDiv({ cls: "og-csv-field og-csv-name-row" });
+    nameWrap.createSpan({ text: __t("文件名", "File name") });
+    const nameInput = nameWrap.createEl("input", {
+      cls: "og-modal-input og-csv-name",
+      type: "text",
+      attr: { placeholder: __t("导入表格", "Imported table") },
+    });
+    const dest = contentEl.createDiv({
+      cls: "og-csv-dest",
+      text: __t("保存到：", "Save to: ") + (this.folder || __t("库根目录", "Vault root")),
+    });
+    const meta = contentEl.createDiv({ cls: "og-csv-meta" });
+    const preview = contentEl.createDiv({ cls: "og-csv-preview" });
+    this.errorEl = contentEl.createDiv({ cls: "og-modal-error" });
+    const refresh = () => {
+      meta.empty();
+      preview.empty();
+      this.errorEl.empty();
+      preview.createDiv({
+        cls: "og-csv-placeholder",
+        text: __t("选择文件后可在这里预览前几行。", "Pick a file to preview its first rows here."),
+      });
+      if (!this.text) return;
+      const res = this.buildDoc();
+      if (res.error) {
+        this.errorEl.setText(res.error);
+        return;
+      }
+      const typeNames = {
+        text: __t("文本", "Text"),
+        number: __t("数字", "Number"),
+        date: __t("日期", "Date"),
+        checkbox: __t("勾选", "Checkbox"),
+      };
+      meta.setText(
+        __t(
+          `共 ${res.stats.rows} 行、${res.stats.columns} 列`,
+          `${res.stats.rows} rows, ${res.stats.columns} columns`,
+        ),
+      );
+      if (res.unclosed)
+        this.errorEl.setText(__t("检测到未闭合的引号，已按文件末尾补齐。", "Unclosed quote detected; closed at end of file."));
+      const tbl = preview.createEl("table", { cls: "og-csv-table" });
+      const thead = tbl.createEl("thead");
+      const htr = thead.createEl("tr");
+      for (const col of res.doc.columns.slice(0, 12)) {
+        const th = htr.createEl("th");
+        th.createSpan({ text: col.name });
+        th.createSpan({ cls: "og-csv-type", text: typeNames[col.type] || col.type });
+      }
+      if (res.doc.columns.length > 12)
+        htr.createEl("th", { cls: "og-csv-more", text: `+${res.doc.columns.length - 12}` });
+      const tbody = tbl.createEl("tbody");
+      for (const row of res.doc.rows.slice(0, 8)) {
+        const tr = tbody.createEl("tr");
+        for (const col of res.doc.columns.slice(0, 12)) {
+          const v = row.cells[col.id];
+          let text = "";
+          if (v !== void 0) text = col.type === "checkbox" ? (v ? "✓" : "✗") : String(v);
+          tr.createEl("td", { text });
+        }
+      }
+    };
+    const updateNamePlaceholder = () => {
+      if (nameInput.value.trim()) return;
+      const base = this.fileName || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
+      nameInput.placeholder = base;
+    };
+    const handleFile = async (file) => {
+      if (!file) return;
+      this.errorEl.empty();
+      try {
+        const buf = await file.arrayBuffer();
+        const text = this.readFileBuffer(buf);
+        this.text = text;
+        this.fileName = (file.name || "").replace(/\.(csv|tsv|txt)$/i, "").trim() || "导入表格";
+        (pickName.setText(file.name || ""), nameInput.value = this.fileName, updateNamePlaceholder());
+        refresh();
+      } catch (err) {
+        this.text = "";
+        this.errorEl.setText(
+          CURRENT_LANG === "en"
+            ? `Failed to read file: ${err instanceof Error ? err.message : String(err)}`
+            : `读取文件失败：${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    };
+    fileInput.addEventListener("change", () => {
+      handleFile(fileInput.files && fileInput.files[0]);
+      fileInput.value = "";
+    });
+    const pickRowEl = contentEl.querySelector(".og-csv-pick");
+    if (pickRowEl) {
+      pickRowEl.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        pickRowEl.addClass("is-dragover");
+      });
+      pickRowEl.addEventListener("dragleave", () => pickRowEl.removeClass("is-dragover"));
+      pickRowEl.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        pickRowEl.removeClass("is-dragover");
+        const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        handleFile(f);
+      });
+    }
+    headerChk.addEventListener("change", () => {
+      this.hasHeader = headerChk.checked;
+      refresh();
+    });
+    delimSel.addEventListener("change", () => {
+      this.delimMode = delimSel.value;
+      refresh();
+    });
+    refresh();
+    const btns = contentEl.createDiv({ cls: "og-modal-buttons" });
+    btns.createEl("button", { cls: "og-btn", type: "button", text: __t("取消", "Cancel") }).addEventListener("click", () => this.close());
+    const importBtn = btns.createEl("button", {
+      cls: "og-btn mod-cta",
+      type: "button",
+      text: __t("导入", "Import"),
+    });
+    importBtn.addEventListener("click", async () => {
+      if (this.busy) return;
+      let name = nameInput.value.trim() || this.fileName || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
+      name = name.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
+      const res = this.buildDoc();
+      if (res.error) {
+        this.errorEl.setText(res.error);
+        return;
+      }
+      this.busy = !0;
+      importBtn.disabled = !0;
+      try {
+        await this.onImport(name, res.doc);
+        this.close();
+      } catch (err) {
+        this.busy = !1;
+        importBtn.disabled = !1;
+        this.errorEl.setText(
+          CURRENT_LANG === "en"
+            ? `Import failed: ${err instanceof Error ? err.message : String(err)}`
+            : `导入失败：${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      this.busy = !1;
+      importBtn.disabled = !1;
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+const TemplatePickerModal = class extends O.Modal {
+  constructor(app, onPick, onImport) {
+    super(app);
+    this.onPick = onPick;
+    this.onImport = onImport;
   }
   onOpen() {
     const { contentEl } = this;
@@ -9965,6 +10890,15 @@ const TemplatePickerModal = class extends O.Modal {
           "Title, author, status, rating, finished date and note reference.",
         ),
       },
+      {
+        id: "import",
+        icon: "upload",
+        name: __t("从 CSV / TSV 导入", "Import CSV / TSV"),
+        desc: __t(
+          "从 CSV / TSV 文件生成新表格，自动识别数字、日期和勾选字段。",
+          "Create a new grid from a CSV / TSV file with automatic number, date and checkbox detection.",
+        ),
+      },
     ];
     for (const item of items) {
       const btn = contentEl.createEl("button", { cls: "og-template-item", type: "button" });
@@ -9975,7 +10909,7 @@ const TemplatePickerModal = class extends O.Modal {
       body.createDiv({ cls: "og-template-desc", text: item.desc });
       btn.addEventListener("click", () => {
         this.close();
-        this.onPick(item.id);
+        item.id === "import" && this.onImport ? this.onImport() : this.onPick(item.id);
       });
     }
     contentEl.createDiv({
@@ -10019,11 +10953,25 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           },
         }),
         this.addCommand({
+          id: "import-csv",
+          name: __t("从 CSV / TSV 导入多维表格", "Import grid from CSV / TSV"),
+          callback: () => {
+            this.openCsvImportModal();
+          },
+        }),
+        this.addCommand({
           id: "export-xlsx",
           name: __t("\u5BFC\u51FA\u4E3A XLSX"),
           checkCallback: (e) => {
             let t = this.getActiveGrid();
             return t ? (e || t.exportXlsx(), !0) : !1;
+          },
+        }),
+        this.addCommand({
+          id: "search-all-grids",
+          name: __t("全局搜索多维表格", "Search all grids"),
+          callback: () => {
+            this.openGlobalSearch();
           },
         }),
         this.addCommand({
@@ -10101,8 +11049,46 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         }, 200)));
     }
     openTemplatePicker() {
-      new TemplatePickerModal(this.app, (kind) => {
-        this.createGridFromTemplate(kind);
+      new TemplatePickerModal(
+        this.app,
+        (kind) => {
+          this.createGridFromTemplate(kind);
+        },
+        () => this.openCsvImportModal(),
+      ).open();
+    }
+    openGlobalSearch() {
+      new GlobalSearchModal(this.app, async (path, rowId, query) => {
+        const file = this.app.vault.getAbstractFileByPath(path);
+        if (!file || !(file instanceof N.TFile)) {
+          new N.Notice(__t("找不到对应的多维表格文件", "Grid file not found"));
+          return;
+        }
+        let leaf = this.app.workspace
+          .getLeavesOfType(Ee)
+          .find((l) => l.view && l.view.file && l.view.file.path === path);
+        leaf || (leaf = this.app.workspace.getLeaf("tab"));
+        if (!leaf) return;
+        await leaf.openFile(file, { active: !0 });
+        this.app.workspace.setActiveLeaf(leaf, { focus: !0 });
+        const view = leaf.view;
+        if (view && typeof view.revealSearchRow === "function")
+          window.setTimeout(() => view.revealSearchRow(rowId, query), 80);
+      }).open();
+    }
+    openCsvImportModal() {
+      const folder = (this.settings.newFileFolder || "").trim();
+      new CsvImportModal(this.app, folder, async (baseName, doc) => {
+        const dir = (0, N.normalizePath)(folder || "/");
+        folder && !this.app.vault.getAbstractFileByPath(dir) && (await this.app.vault.createFolder(dir));
+        let path = nt(folder, baseName),
+          n = 2;
+        for (; this.app.vault.getAbstractFileByPath(path); ) {
+          path = nt(folder, `${baseName} ${n}`);
+          n += 1;
+        }
+        const file = await this.app.vault.create(path, Ye(doc));
+        await this.openGridFile(file, !1);
       }).open();
     }
     async createGridFromTemplate(kind) {
