@@ -5251,3 +5251,151 @@ button.og-f-neg.is-active {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* 公式列 */
+.og-modal-formula {
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.og-modal-formula.is-visible {
+  display: flex;
+}
+
+.og-cell.og-cell-formula .og-text.is-formula-error,
+.og-rowedit-formula-text.is-error {
+  color: var(--og-danger);
+}
+
+.og-rowedit-formula {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.og-rowedit-formula-text {
+  flex: 1 1 content;
+  min-width: 120px;
+  padding: 6px 9px;
+  border: 1px solid var(--og-border-soft);
+  border-radius: var(--og-radius-m);
+  background: var(--og-bg);
+  color: var(--og-text);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 固定首列 */
+.og-grid-wrap.is-pin-first table.og-table th.og-th-index + th.og-th-col,
+.og-grid-wrap.is-pin-first table.og-table tbody tr.og-row > td.og-td-index + td.og-cell,
+.og-grid-wrap.is-pin-first table.og-table tr.og-sum-row > td.og-td-index + td.og-sum-cell {
+  position: sticky;
+  left: 80px;
+}
+
+.og-grid-wrap.is-pin-first table.og-table th.og-th-index + th.og-th-col {
+  z-index: 9;
+  background-color: var(--og-surface);
+}
+
+.og-grid-wrap.is-pin-first table.og-table tbody tr.og-row > td.og-td-index + td.og-cell {
+  z-index: 4;
+  background-color: var(--og-bg);
+  box-shadow: 6px 0 6px -6px var(--og-divider);
+}
+
+.og-grid-wrap.is-pin-first table.og-table tbody tr.og-row:hover > td.og-td-index + td.og-cell {
+  background-color: var(--og-bg);
+  background-image: linear-gradient(var(--og-hover-soft), var(--og-hover-soft));
+}
+
+.og-grid-wrap.is-pin-first table.og-table tr.og-sum-row > td.og-td-index + td.og-sum-cell {
+  z-index: 8;
+  background-color: var(--og-surface);
+  box-shadow: 6px 0 6px -6px var(--og-divider);
+}
+
+/* 日历拖拽改期 */
+.og-cal-cell.is-drop-target {
+  outline: 2px dashed var(--og-accent);
+  outline-offset: -2px;
+  background: var(--og-accent-soft);
+}
+
+.og-cal-chip.is-dragging {
+  opacity: 0.4;
+}
+
+/* 模板选择 */
+.og-template-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+button.og-template-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  white-space: normal;
+  padding: 10px 12px;
+  border: 1px solid var(--og-border-soft);
+  border-radius: var(--og-radius-m);
+  background: var(--og-bg);
+  color: var(--og-text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  height: auto;
+}
+
+button.og-template-item:hover {
+  border-color: var(--og-accent);
+  background: var(--og-hover-soft);
+}
+
+.og-template-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--og-radius-m);
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+.og-template-ic svg {
+  width: 17px;
+  height: 17px;
+}
+
+.og-template-body {
+  min-width: 0;
+}
+
+.og-template-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.og-template-desc {
+  margin-top: 2px;
+  color: var(--og-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.og-template-foot {
+  margin-top: 2px;
+  color: var(--og-muted);
+  font-size: 11.5px;
+}

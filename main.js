@@ -422,6 +422,11 @@ const EN_UI = {
   "在当前多维表格中切换自动换行": "Toggle text wrap in current grid",
   "在当前多维表格中新建一行": "Add a row in current grid",
   复制选中单元格: "Copy selected cells",
+  "编辑公式": "Edit formula",
+  "公式": "Formula",
+  "固定首列": "Pin first column",
+  "按结果升序": "Sort by result ascending",
+  "按结果降序": "Sort by result descending",
 };
 const Jt = "view_default",
   ht = {
@@ -447,6 +452,7 @@ const ie = [
     "autoNumber",
     "createdTime",
     "lastModifiedTime",
+    "formula",
   ],
   se = {
     text: "\u6587\u672C",
@@ -462,9 +468,10 @@ const ie = [
     autoNumber: "\u7F16\u53F7",
     createdTime: "\u521B\u5EFA\u65F6\u95F4",
     lastModifiedTime: "\u6700\u540E\u4FEE\u6539\u65F6\u95F4",
+    formula: "\u516C\u5F0F",
   };
 function Te(o) {
-  return o === "autoNumber" || o === "createdTime" || o === "lastModifiedTime";
+  return o === "autoNumber" || o === "createdTime" || o === "lastModifiedTime" || o === "formula";
 }
 function de(o) {
   return o === "text" || o === "number" || o === "progress" || o === "link";
@@ -505,6 +512,7 @@ const j = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "teal",
     autoNumber: 84,
     createdTime: 140,
     lastModifiedTime: 140,
+    formula: 130,
   },
   sn = 140,
   qe = 60,
@@ -524,6 +532,7 @@ const j = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "teal",
     autoNumber: [180],
     createdTime: [180],
     lastModifiedTime: [180],
+    formula: [130, 180],
   },
   H = 34,
   he = 24,
@@ -622,6 +631,7 @@ function ln(o) {
       }
     a.options = c;
   }
+  if (i === "formula") a.formula = typeof o.formula == "string" ? o.formula.slice(0, 500) : "";
   return a;
 }
 function an(o) {
@@ -773,6 +783,7 @@ function De(o) {
         Object.keys(sm).length && (p.summaries = sm);
       }
       c.wrapText === !0 && (p.wrapText = !0);
+      c.pinFirstColumn === !0 && (p.pinFirstColumn = !0);
       if (Array.isArray(c.hiddenColumns)) {
         let hc = [];
         for (let x of c.hiddenColumns) typeof x == "string" && x && !hc.includes(x) && hc.push(x);
@@ -964,7 +975,8 @@ function un(o, i) {
     let l = r.trim();
     !l || n.has(l) || (n.add(l), s.push(l));
   }
-  return ee(e, t, s, i);
+  let f = ee(e, t, s, i);
+  return (t === "formula" && (f.formula = typeof o.formula == "string" ? o.formula.trim().slice(0, 500) : ""), f);
 }
 function Mt(o, i, e) {
   let t = un(i),
@@ -1004,7 +1016,21 @@ function Qe(o, i) {
 }
 function St(o, i, e) {
   let t = e.trim();
-  return t ? { ...o, columns: o.columns.map((n) => (n.id === i ? { ...n, name: t } : n)) } : o;
+  if (!t) return o;
+  const old = o.columns.find((n) => n.id === i);
+  if (!old || old.name === t) return o;
+  const esc = old.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    refRe = new RegExp("\\{\\s*" + esc + "\\s*\\}", "g");
+  return {
+    ...o,
+    columns: o.columns.map((n) =>
+      n.id === i
+        ? { ...n, name: t }
+        : n.type === "formula" && typeof n.formula === "string"
+          ? { ...n, formula: n.formula.replace(refRe, `{${t}}`) }
+          : n,
+    ),
+  };
 }
 function At(o, i, e) {
   if (!Number.isFinite(e)) return o;
@@ -1163,6 +1189,17 @@ function Ft(o, i, e) {
   if (t < 0) return o;
   let n = o.columns[t];
   if (n.type === e) return o;
+  if (e === "formula") {
+    let p = { ...n, type: "formula", formula: "" };
+    (n.customWidth || (p.width = P(e)), delete p.options);
+    let h = o.rows.map((g) => {
+        if (!(i in g.cells)) return g;
+        let f = { ...g.cells };
+        return (delete f[i], { ...g, cells: f });
+      }),
+      m = o.columns.slice();
+    return ((m[t] = p), { ...o, columns: m, rows: h });
+  }
   if (e === "createdTime" || e === "lastModifiedTime" || e === "autoNumber") {
     let d = new Date().toISOString(),
       u = 0,
@@ -1171,7 +1208,7 @@ function Ft(o, i, e) {
         return (e === "autoNumber" ? ((u += 1), (f[i] = u)) : (f[i] = d), { ...g, cells: f });
       }),
       p = { ...n, type: e };
-    (n.customWidth || (p.width = P(e)), delete p.options);
+    (n.customWidth || (p.width = P(e)), delete p.options, delete p.formula);
     let m = o.columns.slice();
     return ((m[t] = p), { ...o, columns: m, rows: h });
   }
@@ -1183,7 +1220,7 @@ function Ft(o, i, e) {
     else {
       let d = new Map();
       for (let u of o.rows) {
-        let h = te(n, u.cells[i]).trim();
+        let h = te(n, cellValueOf(o.columns, u, n)).trim();
         if (!(!h || d.has(h))) {
           if (d.size >= 100) break;
           d.set(h, Ke(h, d.size));
@@ -1192,10 +1229,10 @@ function Ft(o, i, e) {
       r = [...d.values()];
     }
   let l = { ...n, type: e, options: r };
-  (n.customWidth || (l.width = P(e)), s || delete l.options);
+  (n.customWidth || (l.width = P(e)), s || delete l.options, delete l.formula);
   let a = o.rows.map((d) => {
-      if (!(i in d.cells)) return d;
-      let u = d.cells[i],
+      if (n.type !== "formula" && !(i in d.cells)) return d;
+      let u = n.type === "formula" ? cellValueOf(o.columns, d, n) : d.cells[i],
         h = hn(n, u, e, r ?? []),
         p = { ...d.cells };
       return (h == null ? delete p[i] : (p[i] = h), { ...d, cells: p });
@@ -1229,6 +1266,16 @@ function W(o, i) {
     case "createdTime":
     case "lastModifiedTime":
       return typeof i == "string" ? ue(i) : "";
+    case "formula":
+      return typeof i == "number"
+        ? String(i)
+        : typeof i == "boolean"
+          ? i
+            ? "TRUE"
+            : "FALSE"
+          : typeof i == "string"
+            ? i
+            : "";
     case "select": {
       let e = M(o, i);
       return e ? e.name : "";
@@ -1241,6 +1288,424 @@ function W(o, i) {
             .join(" ")
         : "";
   }
+}
+const formulaCache = new Map();
+const FormulaErr = class extends Error {};
+function formulaTokens(src) {
+  const out = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (/\s/.test(c)) {
+      i += 1;
+      continue;
+    }
+    if (/[0-9.]/.test(c)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)/.exec(src.slice(i));
+      if (!m) throw new FormulaErr("syntax");
+      out.push({ t: "num", v: Number(m[0]) });
+      i += m[0].length;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let val = "",
+        j = i + 1,
+        closed = false;
+      while (j < src.length) {
+        if (src[j] === "\\" && j + 1 < src.length) {
+          val += src[j + 1];
+          j += 2;
+          continue;
+        }
+        if (src[j] === c) {
+          closed = true;
+          j += 1;
+          break;
+        }
+        val += src[j++];
+      }
+      if (!closed) throw new FormulaErr("syntax");
+      out.push({ t: "str", v: val });
+      i = j;
+      continue;
+    }
+    if (c === "{") {
+      const j = src.indexOf("}", i + 1);
+      if (j < 0) throw new FormulaErr("syntax");
+      const name = src.slice(i + 1, j).trim();
+      if (!name) throw new FormulaErr("syntax");
+      out.push({ t: "ref", v: name });
+      i = j + 1;
+      continue;
+    }
+    if (/[A-Za-z_\u4e00-\u9fff]/.test(c)) {
+      const m = /^[A-Za-z0-9_\u4e00-\u9fff]+/.exec(src.slice(i));
+      const w = m[0],
+        lw = w.toLowerCase();
+      out.push(lw === "true" || lw === "false" ? { t: "bool", v: lw === "true" } : { t: "id", v: w });
+      i += w.length;
+      continue;
+    }
+    const two = src.slice(i, i + 2);
+    if (["<=", ">=", "==", "!=", "<>", "&&", "||"].includes(two)) {
+      out.push({ t: "op", v: two });
+      i += 2;
+      continue;
+    }
+    if (/[+\-*/%&(),<>!=]/.test(c)) {
+      out.push({ t: c === "(" || c === ")" || c === "," ? "p" : "op", v: c });
+      i += 1;
+      continue;
+    }
+    throw new FormulaErr("syntax");
+  }
+  return out;
+}
+function formulaParse(src) {
+  const toks = formulaTokens(src);
+  let p = 0;
+  const peek = () => toks[p],
+    isP = (v) => {
+      const t = peek();
+      return !!t && t.t === "p" && t.v === v;
+    },
+    isOp = (...vs) => {
+      const t = peek();
+      return !!t && t.t === "op" && vs.includes(t.v);
+    };
+  function primary() {
+    const t = toks[p++];
+    if (!t) throw new FormulaErr("syntax");
+    if (t.t === "num" || t.t === "str" || t.t === "bool") return { t: t.t, v: t.v };
+    if (t.t === "ref") return { t: "ref", v: t.v };
+    if (t.t === "id") {
+      if (!isP("(")) throw new FormulaErr("syntax");
+      p += 1;
+      const args = [];
+      if (!isP(")")) {
+        args.push(expr());
+        while (isP(",")) {
+          p += 1;
+          args.push(expr());
+        }
+      }
+      if (!isP(")")) throw new FormulaErr("syntax");
+      p += 1;
+      return { t: "call", name: t.v.toLowerCase(), args };
+    }
+    if (t.t === "p" && t.v === "(") {
+      const e = expr();
+      if (!isP(")")) throw new FormulaErr("syntax");
+      p += 1;
+      return e;
+    }
+    throw new FormulaErr("syntax");
+  }
+  function unary() {
+    if (isOp("-", "+", "!")) {
+      const op = toks[p++].v;
+      return { t: "un", op, a: unary() };
+    }
+    return primary();
+  }
+  function mul() {
+    let a = unary();
+    while (isOp("*", "/", "%")) {
+      const op = toks[p++].v;
+      a = { t: "bin", op, a, b: unary() };
+    }
+    return a;
+  }
+  function add() {
+    let a = mul();
+    while (isOp("+", "-")) {
+      const op = toks[p++].v;
+      a = { t: "bin", op, a, b: mul() };
+    }
+    return a;
+  }
+  function concat() {
+    let a = add();
+    while (isOp("&")) {
+      const op = toks[p++].v;
+      a = { t: "bin", op, a, b: add() };
+    }
+    return a;
+  }
+  function cmp() {
+    let a = concat();
+    while (isOp("=", "==", "!=", "<>", "<", ">", "<=", ">=")) {
+      const op = toks[p++].v;
+      a = { t: "bin", op, a, b: concat() };
+    }
+    return a;
+  }
+  function and() {
+    let a = cmp();
+    while (isOp("&&")) {
+      p += 1;
+      a = { t: "bin", op: "&&", a, b: cmp() };
+    }
+    return a;
+  }
+  function or() {
+    let a = and();
+    while (isOp("||")) {
+      p += 1;
+      a = { t: "bin", op: "||", a, b: and() };
+    }
+    return a;
+  }
+  function expr() {
+    return or();
+  }
+  return expr();
+}
+function compileFormula(src) {
+  const key = String(src ?? "");
+  if (formulaCache.has(key)) return formulaCache.get(key);
+  let res;
+  try {
+    res = { ast: formulaParse(key), error: null };
+  } catch (e) {
+    res = { ast: null, error: e instanceof FormulaErr ? e.message : "syntax" };
+  }
+  if (formulaCache.size > 200) formulaCache.clear();
+  formulaCache.set(key, res);
+  return res;
+}
+function formulaCollectRefs(node, out = []) {
+  if (!node) return out;
+  if (node.t === "ref") out.push(node.v);
+  else if (node.t === "un") formulaCollectRefs(node.a, out);
+  else if (node.t === "bin") {
+    formulaCollectRefs(node.a, out);
+    formulaCollectRefs(node.b, out);
+  } else if (node.t === "call") for (const a of node.args) formulaCollectRefs(a, out);
+  return out;
+}
+function formulaNum(v) {
+  if (typeof v === "number") return v;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (v == null || v === "") return 0;
+  const t = String(v).trim();
+  if (t === "") return 0;
+  const n = Number(t.replace(/,/g, ""));
+  return Number.isFinite(n) ? n : NaN;
+}
+function formulaStr(v) {
+  if (v == null) return "";
+  if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
+  if (typeof v === "number") return String(Math.round(v * 1e10) / 1e10);
+  return String(v);
+}
+function formulaBool(v) {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return v !== 0;
+  if (typeof v === "string") {
+    const t = v.trim().toLowerCase();
+    return t !== "" && t !== "false" && t !== "0";
+  }
+  return !!v;
+}
+function formulaDateMs(v) {
+  const parsed = it(String(v ?? "").trim().slice(0, 10));
+  if (!parsed) throw new FormulaErr("date");
+  return new Date(parsed.y, parsed.m - 1, parsed.d).getTime();
+}
+function formulaEvalNode(node, getRef) {
+  if (node.t === "num" || node.t === "str" || node.t === "bool") return node.v;
+  if (node.t === "ref") return getRef(node.v);
+  if (node.t === "un") {
+    const val = formulaEvalNode(node.a, getRef);
+    if (node.op === "!") return !formulaBool(val);
+    const n = formulaNum(val);
+    if (!Number.isFinite(n)) throw new FormulaErr("value");
+    return node.op === "-" ? -n : n;
+  }
+  if (node.t === "bin") {
+    if (node.op === "&&" || node.op === "||") {
+      const left = formulaBool(formulaEvalNode(node.a, getRef));
+      if (node.op === "&&") return left ? formulaBool(formulaEvalNode(node.b, getRef)) : false;
+      return left ? true : formulaBool(formulaEvalNode(node.b, getRef));
+    }
+    const a = formulaEvalNode(node.a, getRef),
+      b = formulaEvalNode(node.b, getRef);
+    if (node.op === "&") return formulaStr(a) + formulaStr(b);
+    if (["+", "-", "*", "/", "%"].includes(node.op)) {
+      const x = formulaNum(a),
+        y = formulaNum(b);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new FormulaErr("value");
+      if ((node.op === "/" || node.op === "%") && y === 0) throw new FormulaErr("#DIV/0!");
+      return node.op === "+" ? x + y : node.op === "-" ? x - y : node.op === "*" ? x * y : node.op === "/" ? x / y : x % y;
+    }
+    let cmp;
+    if (typeof a === "number" && typeof b === "number") cmp = a - b;
+    else if (typeof a === "boolean" || typeof b === "boolean") cmp = Number(formulaBool(a)) - Number(formulaBool(b));
+    else {
+      const sa = formulaStr(a).trim(),
+        sb = formulaStr(b).trim(),
+        na = sa === "" ? NaN : Number(sa.replace(/,/g, "")),
+        nb = sb === "" ? NaN : Number(sb.replace(/,/g, ""));
+      cmp = Number.isFinite(na) && Number.isFinite(nb) ? na - nb : sa.localeCompare(sb, "zh-Hans-CN", { numeric: true, sensitivity: "base" });
+    }
+    return node.op === "=" || node.op === "==" ? cmp === 0 : node.op === "!=" || node.op === "<>" ? cmp !== 0 : node.op === "<" ? cmp < 0 : node.op === ">" ? cmp > 0 : node.op === "<=" ? cmp <= 0 : cmp >= 0;
+  }
+  if (node.t === "call") {
+    if (node.name === "if") {
+      if (node.args.length < 2) throw new FormulaErr("syntax");
+      return formulaBool(formulaEvalNode(node.args[0], getRef))
+        ? formulaEvalNode(node.args[1], getRef)
+        : node.args[2]
+          ? formulaEvalNode(node.args[2], getRef)
+          : "";
+    }
+    const args = node.args.map((a) => formulaEvalNode(a, getRef));
+    const nums = () => args.map((v) => {
+      const n = formulaNum(v);
+      if (!Number.isFinite(n)) throw new FormulaErr("value");
+      return n;
+    });
+    switch (node.name) {
+      case "round": {
+        if (!args.length) throw new FormulaErr("syntax");
+        const x = formulaNum(args[0]);
+        if (!Number.isFinite(x)) throw new FormulaErr("value");
+        const d = args.length > 1 ? Math.trunc(formulaNum(args[1])) : 0;
+        if (!Number.isFinite(d)) throw new FormulaErr("value");
+        const f = Math.pow(10, Math.max(-10, Math.min(10, d)));
+        return Math.round((x + Number.EPSILON) * f) / f;
+      }
+      case "abs": {
+        if (!args.length) throw new FormulaErr("syntax");
+        const x = formulaNum(args[0]);
+        if (!Number.isFinite(x)) throw new FormulaErr("value");
+        return Math.abs(x);
+      }
+      case "floor":
+      case "ceil": {
+        if (!args.length) throw new FormulaErr("syntax");
+        const x = formulaNum(args[0]);
+        if (!Number.isFinite(x)) throw new FormulaErr("value");
+        return node.name === "floor" ? Math.floor(x) : Math.ceil(x);
+      }
+      case "min":
+      case "max": {
+        if (!args.length) throw new FormulaErr("syntax");
+        const ns = nums();
+        return node.name === "min" ? Math.min(...ns) : Math.max(...ns);
+      }
+      case "sum":
+      case "avg": {
+        if (!args.length) throw new FormulaErr("syntax");
+        const ns = nums(),
+          s = ns.reduce((a, b) => a + b, 0);
+        return node.name === "sum" ? s : s / ns.length;
+      }
+      case "concat":
+        return args.map(formulaStr).join("");
+      case "today": {
+        const d = He();
+        return re(d.y, d.m, d.d);
+      }
+      case "days": {
+        if (args.length < 2) throw new FormulaErr("syntax");
+        return Math.round((formulaDateMs(args[0]) - formulaDateMs(args[1])) / 86400000);
+      }
+      default:
+        throw new FormulaErr("syntax");
+    }
+  }
+  throw new FormulaErr("syntax");
+}
+function formulaCellOperand(cols, row, col, seen) {
+  if (col.type === "formula") return evalFormula(cols, row, col, seen);
+  const raw = row.cells[col.id];
+  if (col.type === "checkbox") return raw === true;
+  if (col.type === "number" || col.type === "progress" || col.type === "autoNumber")
+    return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+  if (col.type === "select") return M(col, raw)?.name ?? "";
+  if (col.type === "multiselect")
+    return Array.isArray(raw)
+      ? raw.map((x) => M(col, x)?.name ?? "").filter(Boolean).join(", ")
+      : "";
+  if (col.type === "date") return typeof raw === "string" ? raw : "";
+  if (col.type === "createdTime" || col.type === "lastModifiedTime")
+    return typeof raw === "string" ? ue(raw) : "";
+  return raw == null ? "" : raw;
+}
+function formulaResolveRef(cols, row, name, seen) {
+  const t = String(name).trim(),
+    lower = t.toLowerCase();
+  let col = cols.find((c) => c.id === t) || cols.find((c) => c.name === t);
+  if (!col) col = cols.find((c) => c.name.trim().toLowerCase() === lower);
+  if (!col) throw new FormulaErr("ref");
+  return formulaCellOperand(cols, row, col, seen);
+}
+function evalFormula(cols, row, col, seen = new Set()) {
+  if (seen.has(col.id)) return "#循环引用";
+  seen.add(col.id);
+  try {
+    const c = compileFormula(col.formula ?? "");
+    if (c.error || !c.ast) return "#错误";
+    const val = formulaEvalNode(c.ast, (name) => formulaResolveRef(cols, row, name, seen));
+    if (typeof val === "number") {
+      if (!Number.isFinite(val)) return "#错误";
+      return Math.round(val * 1e10) / 1e10;
+    }
+    return val;
+  } catch (e) {
+    if (e instanceof FormulaErr) return e.message === "date" || e.message === "value" || e.message === "ref" || e.message === "syntax" ? "#错误" : e.message;
+    return "#错误";
+  } finally {
+    seen.delete(col.id);
+  }
+}
+function cellValueOf(cols, row, col) {
+  if (!col) return void 0;
+  return col.type === "formula" ? evalFormula(cols, row, col, new Set()) : row.cells[col.id];
+}
+function validateFormulaExpression(cols, expr, selfId) {
+  const src = String(expr ?? "").trim();
+  if (!src) return null;
+  const c = compileFormula(src);
+  if (c.error || !c.ast)
+    return CURRENT_LANG === "en" ? "Invalid formula syntax" : "公式格式有误";
+  const allowedFns = ["round", "abs", "floor", "ceil", "min", "max", "sum", "avg", "if", "concat", "today", "days"];
+  const checkCalls = (node) => {
+    if (!node) return null;
+    if (node.t === "call") {
+      if (!allowedFns.includes(node.name))
+        return CURRENT_LANG === "en" ? `Unknown function: ${node.name}` : `未知函数：${node.name}`;
+      for (const a of node.args) {
+        const r = checkCalls(a);
+        if (r) return r;
+      }
+    } else if (node.t === "un") return checkCalls(node.a);
+    else if (node.t === "bin") return checkCalls(node.a) || checkCalls(node.b);
+    return null;
+  };
+  const fnErr = checkCalls(c.ast);
+  if (fnErr) return fnErr;
+  for (const name of formulaCollectRefs(c.ast)) {
+    let col = cols.find((x) => x.id === name) || cols.find((x) => x.name === name);
+    if (!col) col = cols.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+    if (!col)
+      return CURRENT_LANG === "en"
+        ? `Field not found: ${name}`
+        : `找不到字段「${name}」`;
+    if (col.id === selfId)
+      return CURRENT_LANG === "en" ? "A formula cannot reference itself" : "公式不能引用自身";
+  }
+  return null;
+}
+function setColumnFormula(o, i, e) {
+  const f = o.columns.find((c) => c.id === i);
+  if (!f || f.type !== "formula") return o;
+  const v = String(e ?? "").trim().slice(0, 500);
+  return v === (f.formula ?? "")
+    ? o
+    : { ...o, columns: o.columns.map((c) => (c.id === i ? { ...c, formula: v } : c)) };
 }
 function ke(o) {
   return o == null
@@ -1279,6 +1744,9 @@ function pn(o, i, e) {
       }
       return t.length - n.length;
     }
+    case "formula":
+      if (typeof i == "number" && typeof e == "number") return i - e;
+      return W(o, i).localeCompare(W(o, e), "zh-Hans-CN", { numeric: !0, sensitivity: "base" });
     case "text":
     default: {
       let t = typeof i == "string" ? i : String(i),
@@ -1298,8 +1766,8 @@ function multiSort(o, i, e) {
       for (let k of e) {
         let c = i.find((d) => d.id === k.columnId);
         if (!c) continue;
-        let d = s.row.cells[c.id],
-          u = r.row.cells[c.id],
+        let d = cellValueOf(i, s.row, c),
+          u = cellValueOf(i, r.row, c),
           h = ke(d),
           p = ke(u);
         if (h && p) continue;
@@ -1393,7 +1861,7 @@ function evalFilterNode(o, i, e) {
   }
   let t = o.columns.find((n) => n.id === e.columnId);
   if (!t || filterNeedsValue(t, e)) return null;
-  let n = gn(t, i.cells[t.id], e);
+  let n = gn(t, cellValueOf(o.columns, i, t), e);
   return e.negate === !0 ? !n : n;
 }
 function summarizeOptions(o) {
@@ -1403,7 +1871,7 @@ function summarizeOptions(o) {
       { key: "unique", label: __t("唯一值数") },
     ],
     e =
-      o.type === "number" || o.type === "progress" || o.type === "autoNumber"
+      o.type === "number" || o.type === "progress" || o.type === "autoNumber" || o.type === "formula"
         ? [
             { key: "sum", label: __t("求和") },
             { key: "avg", label: __t("平均值") },
@@ -1432,11 +1900,12 @@ function formatAggregateNumber(o) {
     return String(i);
   }
 }
-function summarizeColumn(o, i, e) {
+function summarizeColumn(o, i, e, cols) {
   if (!e || e === "none") return "";
-  let t = i.map((s) => s.cells[o.id]),
+  const lookup = cols || [o];
+  let t = i.map((s) => cellValueOf(lookup, s, o)),
     n = t.filter((s) => !ke(s)),
-    s = o.type === "number" || o.type === "progress" || o.type === "autoNumber";
+    s = o.type === "number" || o.type === "progress" || o.type === "autoNumber" || o.type === "formula";
   if (e === "count") return String(n.length);
   if (e === "empty") return String(t.length - n.length);
   if (e === "unique") {
@@ -1568,7 +2037,7 @@ function parsePastedValue(o, i) {
 function fn(o, i, e) {
   let t = e.trim().toLowerCase();
   if (!t) return !0;
-  for (let n of o.columns) if (W(n, i.cells[n.id]).toLowerCase().includes(t)) return !0;
+  for (let n of o.columns) if (W(n, cellValueOf(o.columns, i, n)).toLowerCase().includes(t)) return !0;
   return !1;
 }
 function A(o, i, e) {
@@ -1631,6 +2100,20 @@ function Se(o) {
     { op: "notEmpty", label: __t("不为空"), needsValue: "none" },
   ];
   switch (o) {
+    case "formula":
+      return [
+        { op: "eq", label: __t("等于"), needsValue: "text" },
+        { op: "ne", label: __t("不等于"), needsValue: "text" },
+        { op: "gt", label: __t("大于"), needsValue: "text" },
+        { op: "gte", label: __t("大于等于"), needsValue: "text" },
+        { op: "lt", label: __t("小于"), needsValue: "text" },
+        { op: "lte", label: __t("小于等于"), needsValue: "text" },
+        { op: "contains", label: __t("包含"), needsValue: "text" },
+        { op: "notContains", label: __t("不包含"), needsValue: "text" },
+        { op: "startsWith", label: __t("开头是"), needsValue: "text" },
+        { op: "endsWith", label: __t("结尾是"), needsValue: "text" },
+        ...i,
+      ];
     case "text":
     case "link":
     case "image":
@@ -1744,6 +2227,39 @@ function gn(o, i, e) {
             ? !i.includes(e.value)
             : !1
         : !1;
+    case "formula": {
+      const text = W(o, i).trim(),
+        q = String(e.value ?? "").trim();
+      const num = typeof i === "number" ? i : text === "" ? NaN : Number(text.replace(/,/g, "")),
+        qn = q === "" ? NaN : Number(q.replace(/,/g, ""));
+      if (["eq", "ne", "gt", "gte", "lt", "lte"].includes(e.op) && Number.isFinite(num) && Number.isFinite(qn))
+        return e.op === "eq"
+          ? num === qn
+          : e.op === "ne"
+            ? num !== qn
+            : e.op === "gt"
+              ? num > qn
+              : e.op === "gte"
+                ? num >= qn
+                : e.op === "lt"
+                  ? num < qn
+                  : num <= qn;
+      const lower = text.toLowerCase(),
+        ql = q.toLowerCase();
+      return e.op === "eq"
+        ? lower === ql
+        : e.op === "ne"
+          ? lower !== ql
+          : e.op === "contains"
+            ? lower.includes(ql)
+            : e.op === "notContains"
+              ? !lower.includes(ql)
+              : e.op === "startsWith"
+                ? lower.startsWith(ql)
+                : e.op === "endsWith"
+                  ? lower.endsWith(ql)
+                  : !1;
+    }
     case "text":
     default: {
       let t = W(o, i),
@@ -1786,10 +2302,10 @@ function Ae(o, i, e) {
   if (t.type === "select") {
     let r = [];
     for (let a of t.options ?? []) {
-      let c = i.filter((d) => d.cells[t.id] === a.id);
+      let c = i.filter((d) => cellValueOf(o.columns, d, t) === a.id);
       c.length && r.push({ key: `o:${a.id}`, label: a.name, color: a.color, rows: c });
     }
-    let l = i.filter((a) => !M(t, a.cells[t.id]));
+    let l = i.filter((a) => !M(t, cellValueOf(o.columns, a, t)));
     return (l.length && r.push({ key: R, label: __t("\u672A\u8BBE\u7F6E"), rows: l }), r);
   }
   if (t.type === "multiselect") {
@@ -1800,7 +2316,7 @@ function Ae(o, i, e) {
       },
       a = new Map();
     for (let d of i) {
-      let u = d.cells[t.id],
+      let u = cellValueOf(o.columns, d, t),
         h = Array.isArray(u)
           ? u
               .filter((g) => r.some((f) => f.id === g))
@@ -1832,8 +2348,8 @@ function Ae(o, i, e) {
       });
   }
   if (t.type === "checkbox") {
-    let r = i.filter((c) => c.cells[t.id] !== !0),
-      l = i.filter((c) => c.cells[t.id] === !0),
+    let r = i.filter((c) => cellValueOf(o.columns, c, t) !== !0),
+      l = i.filter((c) => cellValueOf(o.columns, c, t) === !0),
       a = [];
     return (
       r.length && a.push({ key: "b:false", label: __t("\u672A\u52FE\u9009"), rows: r }),
@@ -1843,7 +2359,7 @@ function Ae(o, i, e) {
   }
   let n = new Map();
   for (let r of i) {
-    let l = W(t, r.cells[t.id]).trim(),
+    let l = W(t, cellValueOf(o.columns, r, t)).trim(),
       a = l ? `v:${l}` : R,
       c = n.get(a);
     c ? c.push(r) : n.set(a, [r]);
@@ -1909,6 +2425,7 @@ const vn = "http://www.w3.org/2000/svg",
     arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     table:
       '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M9 4v16"/><path d="M15 4v16"/>',
+    pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     inbox:
       '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
     rows3:
@@ -1995,6 +2512,8 @@ function B(o) {
       return "clock";
     case "lastModifiedTime":
       return "history";
+    case "formula":
+      return "calculator";
     case "text":
     default:
       return "type";
@@ -2086,6 +2605,26 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
   const type = col.type,
     set = (v) => onChange(col.id, v),
     first = (el) => onFirst && onFirst(el);
+  if (type === "formula") {
+    const wrap = field.createDiv({ cls: "og-rowedit-formula" }),
+      text = wrap.createSpan({
+        cls:
+          "og-rowedit-formula-text" +
+          (typeof val === "string" && val.startsWith("#") ? " is-error" : ""),
+        text: W(col, val) || "—",
+      });
+    if (view && typeof view.promptFormulaColumn === "function") {
+      const editBtn = wrap.createEl("button", {
+        cls: "og-rowedit-image-btn",
+        type: "button",
+        text: __t("编辑公式"),
+      });
+      editBtn.addEventListener("click", () => view.promptFormulaColumn(col.id));
+      first(editBtn);
+    }
+    text.setAttribute("title", col.formula ?? "");
+    return;
+  }
   if (type === "text") {
     const ta = field.createEl("textarea", {
       cls: "og-modal-textarea og-rowedit-textarea",
@@ -2293,10 +2832,10 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
   }
 }
 const Ne = class extends O.Modal {
-    constructor(e, t, n = []) {
+    constructor(e, t, n = [], cols = []) {
       super(e);
       this.errorEl = null;
-      ((this.onSubmit = t), (this.existingNames = n), (this.autoName = ""));
+      ((this.onSubmit = t), (this.existingNames = n), (this.columns = cols), (this.autoName = ""));
     }
     onOpen() {
       let { contentEl: e } = this;
@@ -2363,9 +2902,25 @@ const Ne = class extends O.Modal {
             ),
           },
         }),
+        fa = e.createDiv({ cls: "og-modal-field og-modal-formula" }),
+        fc = fa.createSpan({ cls: "og-modal-label", text: __t("公式") }),
+        fm = fa.createEl("textarea", {
+          cls: "og-modal-textarea",
+          attr: {
+            rows: "2",
+            placeholder: __t(
+              "例如 {单价} * {数量}；支持 + - * / ( ) & 与 round/abs/floor/ceil/min/max/sum/avg/if/concat/today/days",
+              "e.g. {Price} * {Qty}; supports + - * / ( ) & and round/abs/floor/ceil/min/max/sum/avg/if/concat/today/days",
+            ),
+          },
+        }),
         u = () => {
-          let f = t === "select" || t === "multiselect";
-          (a.toggleClass("is-visible", f), c.toggleClass("is-visible", f));
+          let f = t === "select" || t === "multiselect",
+            ff = t === "formula";
+          (a.toggleClass("is-visible", f),
+            c.toggleClass("is-visible", f),
+            fa.toggleClass("is-visible", ff),
+            fc.toggleClass("is-visible", ff));
         };
       (u(), (this.errorEl = e.createDiv({ cls: "og-modal-error" })));
       let h = e.createDiv({ cls: "og-modal-buttons" });
@@ -2380,11 +2935,20 @@ const Ne = class extends O.Modal {
             (this.errorEl?.setText(__t("\u8BF7\u586B\u5199\u5B57\u6BB5\u540D\u79F0")), n.focus());
             return;
           }
+          const formula = t === "formula" ? fm.value.trim() : "";
+          if (formula) {
+            const err = validateFormulaExpression(this.columns || [], formula, null);
+            if (err) {
+              (this.errorEl?.setText(err), fm.focus());
+              return;
+            }
+          }
           (this.close(),
             this.onSubmit({
               name: f,
               type: t,
               options: t === "select" || t === "multiselect" ? yn(d.value) : [],
+              formula,
             }));
         };
       (m.addEventListener("click", g),
@@ -4052,6 +4616,14 @@ function Nn(o, i) {
       return typeof i == "string" && i ? { kind: "string", value: i } : null;
     case "autoNumber":
       return typeof i == "number" && Number.isFinite(i) ? { kind: "number", value: i } : null;
+    case "formula":
+      return typeof i == "number" && Number.isFinite(i)
+        ? { kind: "number", value: i }
+        : typeof i == "boolean"
+          ? { kind: "boolean", value: i }
+          : typeof i == "string" && i
+            ? { kind: "string", value: i }
+            : null;
     case "createdTime":
     case "lastModifiedTime":
       return typeof i == "string" && i ? { kind: "string", value: ue(i) } : null;
@@ -4116,7 +4688,7 @@ function Fn(o, i) {
         c = [];
       for (let d = 0; d < o.length; d++) {
         let u = o[d],
-          h = Pt(`${st(d + 1)}${a}`, Nn(u, l.cells[u.id]));
+          h = Pt(`${st(d + 1)}${a}`, Nn(u, cellValueOf(o, l, u)));
         h && c.push(h);
       }
       e.push(`<row r="${a}">${c.join("")}</row>`);
@@ -4200,6 +4772,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.sorts = [];
       this.summaries = {};
       this.wrapText = !1;
+      this.pinFirstColumn = !1;
       this.groupBy = null;
       this.groupSort = "asc";
       this.collapsedGroups = new Set();
@@ -4348,6 +4921,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.sorts = []),
         (this.summaries = {}),
         (this.wrapText = !1),
+        (this.pinFirstColumn = !1),
         (this.query = ""),
         (this.groupBy = null),
         (this.groupSort = "asc"),
@@ -4773,6 +5347,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           sorts: this.sorts.map((n) => ({ columnId: n.columnId, dir: n.dir })),
           summaries: Object.keys(this.summaries).length > 0 ? { ...this.summaries } : null,
           wrapText: this.wrapText ? !0 : null,
+          pinFirstColumn: this.pinFirstColumn ? !0 : null,
           hiddenColumns: Array.from(this.hiddenColumns),
         };
       return (
@@ -4819,6 +5394,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             (this.summaries[s] = key);
         }
       ((this.wrapText = e?.wrapText === !0),
+        (this.pinFirstColumn = e?.pinFirstColumn === !0 && e?.type === "table"),
         (this.groupBy = typeof e?.groupBy == "string" && n(e.groupBy) ? e.groupBy : null),
         (this.groupSort = e?.groupSort === "desc" ? "desc" : "asc"),
         (this.hiddenColumns = new Set(
@@ -4951,6 +5527,16 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           submenu: u.length
             ? u
             : [{ label: __t("\u6CA1\u6709\u53EF\u7528\u5B57\u6BB5"), icon: "type", disabled: !0 }],
+        });
+      } else if (n.type === "table") {
+        r.push({
+          label: __t("固定首列"),
+          icon: "pin",
+          checked: !!this.pinFirstColumn,
+          onSelect: () => {
+            this.pinFirstColumn = !this.pinFirstColumn;
+            (this.persistViewState(), this.applyViewPreferences(), this.renderTable());
+          },
         });
       } else if (n.type === "calendar") {
         let a = l.filter((c) => c.type === "date"),
@@ -5215,6 +5801,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let e = this.currentView().rowHeight ?? H;
       this.contentEl.style.setProperty("--og-row-h", `${e}px`);
       this.gridWrapEl?.classList.toggle("is-wrap-text", !!this.wrapText);
+      if (this.gridWrapEl)
+        this.gridWrapEl.classList.toggle(
+          "is-pin-first",
+          !!this.pinFirstColumn && this.currentView().type === "table",
+        );
     }
     toggleWrapText() {
       if (this.currentView().type !== "table") {
@@ -6536,12 +7127,15 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         const td = activeDocument.createElement("td");
         ((td.className =
           "og-td og-sum-cell" +
-          (col.type === "number" || col.type === "progress" || col.type === "autoNumber"
+          (col.type === "number" ||
+          col.type === "progress" ||
+          col.type === "autoNumber" ||
+          col.type === "formula"
             ? " is-num"
             : "")),
           (td.dataset.colId = col.id));
         const key = this.summaries[col.id],
-          val = key ? summarizeColumn(col, rows, key) : "",
+          val = key ? summarizeColumn(col, rows, key, cols) : "",
           btn = activeDocument.createElement("button");
         ((btn.type = "button"),
           (btn.className = "og-sum-btn" + (key ? " is-set" : "")),
@@ -6702,6 +7296,29 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         const cell = grid.createDiv({ cls: "og-cal-cell" });
         if (!day.inMonth) cell.classList.add("is-out");
         if (day.iso === todayIso) cell.classList.add("is-today");
+        cell.addEventListener("dragover", (ev) => {
+          if (!this.dragCalendarRowId && !(ev.dataTransfer && Array.from(ev.dataTransfer.types || []).includes("text/plain"))) return;
+          ev.preventDefault();
+          if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+          cell.classList.add("is-drop-target");
+        });
+        cell.addEventListener("dragleave", (ev) => {
+          if (!cell.contains(ev.relatedTarget)) cell.classList.remove("is-drop-target");
+        });
+        cell.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          cell.classList.remove("is-drop-target");
+          const rid = this.dragCalendarRowId || (ev.dataTransfer && ev.dataTransfer.getData("text/plain"));
+          this.dragCalendarRowId = null;
+          if (!rid) return;
+          const row = this.doc.rows.find((r) => r.id === rid);
+          if (!row || row.cells[dateCol.id] === day.iso) return;
+          this.commit(S(this.doc, rid, dateCol.id, day.iso));
+          new E.Notice(
+            CURRENT_LANG === "en" ? `Moved to ${day.iso}` : `已改期到 ${day.iso}`,
+            1800,
+          );
+        });
         const dayHead = cell.createDiv({ cls: "og-cal-day" });
         const num = dayHead.createEl("span", { cls: "og-cal-daynum", text: String(day.day) });
         if (day.iso === todayIso) num.classList.add("is-today");
@@ -6723,6 +7340,20 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         for (const row of dayRows) {
           const chip = items.createDiv({ cls: "og-cal-chip" });
           chip.dataset.rowId = row.id;
+          chip.setAttribute("draggable", "true");
+          chip.addEventListener("dragstart", (ev) => {
+            this.dragCalendarRowId = row.id;
+            if (ev.dataTransfer) {
+              ev.dataTransfer.effectAllowed = "move";
+              ev.dataTransfer.setData("text/plain", row.id);
+            }
+            chip.classList.add("is-dragging");
+          });
+          chip.addEventListener("dragend", () => {
+            this.dragCalendarRowId = null;
+            chip.classList.remove("is-dragging");
+            root.querySelectorAll(".og-cal-cell.is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+          });
           const title = titleCol ? W(titleCol, row.cells[titleCol.id]).trim() : "";
           chip.createSpan({ cls: "og-cal-chip-dot" });
           chip.createSpan({ cls: "og-cal-chip-text", text: title || __t("未命名") });
@@ -6840,7 +7471,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           t.find((u) => u.id !== n.id && (u.type === "text" || u.type === "link")) ??
           t.find((u) => u.id !== n.id) ??
           null,
-        l = r ? W(r, e.cells[r.id]).trim() : "",
+        l = r ? W(r, cellValueOf(this.doc.columns, e, r)).trim() : "",
         a = activeDocument.createElement("div");
       ((a.className = l ? "og-card-title" : "og-card-title og-placeholder"),
         (a.textContent = l || __t("\u672A\u547D\u540D")),
@@ -6854,7 +7485,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         ((p.className = "og-card-field-label"),
           (p.textContent = u.name),
           h.appendChild(p),
-          h.appendChild(this.buildCardValue(u, e.cells[u.id])),
+          h.appendChild(this.buildCardValue(u, cellValueOf(this.doc.columns, e, u))),
           s.appendChild(h));
       }
       if (c.length > d) {
@@ -7172,7 +7803,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             u.appendChild(w));
         } else h();
         let m = d.createDiv({ cls: "og-gallery-body" }),
-          g = r ? W(r, c.cells[r.id]).trim() : "",
+          g = r ? W(r, cellValueOf(this.doc.columns, c, r)).trim() : "",
           f = activeDocument.createElement("div");
         ((f.className = g ? "og-gallery-title" : "og-gallery-title og-placeholder"),
           (f.textContent = g || __t("\u672A\u547D\u540D")),
@@ -7188,7 +7819,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             ((Y.className = "og-gallery-field-label"),
               (Y.textContent = G.name),
               X.appendChild(Y),
-              X.appendChild(this.buildCardValue(G, c.cells[G.id])));
+              X.appendChild(this.buildCardValue(G, cellValueOf(this.doc.columns, c, G))));
           }
         }
         let T = n.length - b.size - C.length;
@@ -7257,7 +7888,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         }),
         r.appendChild(h),
         s.appendChild(r));
-      for (let g of n) s.appendChild(this.buildCell(e.id, e.cells[g.id], g));
+      for (let g of n) s.appendChild(this.buildCell(e.id, cellValueOf(this.doc.columns, e, g), g));
       let p = activeDocument.createElement("td");
       p.className = "og-td og-td-actions";
       return (
@@ -7769,7 +8400,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       for (; e.firstChild;) e.removeChild(e.firstChild);
       if (
         (e.classList.remove("is-editing"),
-        e.classList.toggle("is-number", t.type === "number"),
+        e.classList.toggle("is-number", t.type === "number" || (t.type === "formula" && typeof n === "number")),
         t.type === "progress")
       ) {
         if (typeof n == "number" && Number.isFinite(n)) {
@@ -7833,8 +8464,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         return;
       }
       let s = activeDocument.createElement("span"),
-        r = typeof n == "string" ? n : typeof n == "number" ? String(n) : "";
-      ((s.className = r ? "og-text" : "og-placeholder"), (s.textContent = r), e.appendChild(s));
+        r = typeof n == "string" ? n : typeof n == "number" ? String(n) : typeof n == "boolean" ? (n ? "TRUE" : "FALSE") : "";
+      ((s.className = r ? "og-text" : "og-placeholder"),
+        t.type === "formula" && typeof n === "string" && n.startsWith("#") && s.classList.add("is-formula-error"),
+        (s.textContent = r),
+        e.appendChild(s));
     }
     openLinkValue(e) {
       let t = mt(e);
@@ -8000,8 +8634,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         c1 = Math.max(...cs);
       return { rows: ro.slice(r0, r1 + 1), cols: co.slice(c0, c1 + 1) };
     }
-    copyCellText(o, i) {
-      let e = i.cells[o.id];
+    copyCellText(o, i, cols) {
+      let e = o.type === "formula" ? cellValueOf(cols || [o], i, o) : i.cells[o.id];
+      if (o.type === "formula") return typeof e === "number" ? String(e) : e == null ? "" : String(e);
       if (o.type === "checkbox") return e === !0 ? "TRUE" : "FALSE";
       if (o.type === "select") return M(o, e)?.name ?? "";
       if (o.type === "multiselect")
@@ -8020,7 +8655,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       const b = this.selectionBounds();
       if (!b) return;
       const text = b.rows
-        .map((r) => b.cols.map((c) => escapeTsv(this.copyCellText(c, r))).join("\t"))
+        .map((r) => b.cols.map((c) => escapeTsv(this.copyCellText(c, r, this.doc.columns))).join("\t"))
         .join("\n");
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText == "function") {
@@ -8440,6 +9075,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           autoNumber: "listOrdered",
           createdTime: "clock",
           lastModifiedTime: "history",
+          formula: "calculator",
         },
         sortIdx0 = this.sorts.findIndex((s) => s.columnId === t),
         l = sortIdx0 >= 0 && this.sorts[sortIdx0].dir === "asc",
@@ -8476,6 +9112,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             __t("\u6309\u4FEE\u6539\u65F6\u95F4\u5347\u5E8F"),
             __t("\u6309\u4FEE\u6539\u65F6\u95F4\u964D\u5E8F"),
           ],
+          formula: [__t("按结果升序"), __t("按结果降序")],
         },
         [d, u] = c[n.type] || [__t("按字段升序"), __t("按字段降序")],
         h = [
@@ -8502,7 +9139,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           icon: r[f],
           checked: f === n.type,
           onSelect: () => {
-            f !== n.type && this.changeType(t, f);
+            if (f === n.type) return;
+            this.changeType(t, f);
+            f === "formula" && this.promptFormulaColumn(t);
           },
         })),
         m = this.hiddenColumns.has(t),
@@ -8513,7 +9152,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             onSelect: () => this.promptRenameColumn(t),
           },
         ];
-      ((n.type === "select" || n.type === "multiselect") &&
+      (n.type === "formula" &&
+        g.push({
+          label: __t("编辑公式"),
+          icon: "calculator",
+          onSelect: () => this.promptFormulaColumn(t),
+        }),
+        (n.type === "select" || n.type === "multiselect") &&
         g.push({
           label: __t("\u7BA1\u7406\u9009\u9879\u2026"),
           icon: "listChecks",
@@ -8749,7 +9394,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     recordDisplayTitle(e) {
       const t =
         this.doc.columns.find((n) => n.type === "text" || n.type === "link") ?? this.doc.columns[0];
-      const n = t ? W(t, e.cells[t.id]).trim() : "";
+      const n = t ? W(t, cellValueOf(this.doc.columns, e, t)).trim() : "";
       return n || __t("未命名记录");
     }
     duplicateRowFromDrawer(e) {
@@ -8825,7 +9470,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         buildRecordControl(
           value,
           col,
-          row.cells[col.id],
+          col.type === "formula" ? cellValueOf(this.doc.columns, row, col) : row.cells[col.id],
           (colId, val) => this.updateRowCellInline(rowId, colId, val),
           null,
           this,
@@ -8850,6 +9495,21 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             const fresh = this.buildCell(e, row.cells[t], col);
             td.replaceWith(fresh);
           }
+          for (const fc of this.doc.columns) {
+            if (fc.type !== "formula" || this.hiddenColumns.has(fc.id)) continue;
+            const ftd = this.gridWrapEl.querySelector(
+              `tr.og-row[data-row-id="${F(e)}"] > td.og-cell[data-col-id="${F(fc.id)}"]`,
+            );
+            ftd && ftd.replaceWith(this.buildCell(e, cellValueOf(this.doc.columns, row, fc), fc));
+          }
+          const tf = this.gridWrapEl.querySelector("tfoot.og-sum-foot");
+          tf &&
+            tf.replaceChildren(
+              this.buildSummaryRow(
+                this.visibleColumns(),
+                _(this.doc, this.currentQueryState()),
+              ),
+            );
         }
         this.refreshTimestampCells(e);
       }
@@ -8881,10 +9541,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       new Ne(
         this.app,
         (e) => {
-          let t = Mt(this.doc, { name: e.name, type: e.type, options: e.options });
+          let t = Mt(this.doc, { name: e.name, type: e.type, options: e.options, formula: e.formula });
           this.commit(t.doc);
         },
         this.doc.columns.map((t) => t.name),
+        this.doc.columns,
       ).open();
     }
     promptRenameColumn(e) {
@@ -8902,6 +9563,21 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     openOptionsModal(e) {
       new Fe(this.app, this.doc, e, (t) => {
         this.commit(t, `options:${e}`);
+      }).open();
+    }
+    promptFormulaColumn(e) {
+      const col = this.doc.columns.find((c) => c.id === e);
+      if (!col || col.type !== "formula") return;
+      new Q(this.app, {
+        title: __t("编辑公式"),
+        label: __t("公式"),
+        value: col.formula ?? "",
+        placeholder: __t("例如 {单价} * {数量}", "e.g. {Price} * {Qty}"),
+        validate: (v) => validateFormulaExpression(this.doc.columns, v, e),
+        onSubmit: (v) => {
+          const next = setColumnFormula(this.doc, e, v);
+          next !== this.doc && this.commit(next, `formula:${e}`);
+        },
       }).open();
     }
     changeType(e, t) {
@@ -9172,6 +9848,148 @@ function F(o) {
     ? CSS.escape(o)
     : o.replace(/["\\]/g, "\\$&");
 }
+function buildGridTemplate(kind) {
+  const doc = (columns, views) => ({ format: "obsidian-grid", version: 1, columns, rows: [], views });
+  if (kind === "tasks") {
+    const title = ee(__t("任务", "Task"), "text"),
+      status = ee(__t("状态", "Status"), "select", [
+        __t("待办", "Todo"),
+        __t("进行中", "In progress"),
+        __t("已完成", "Done"),
+      ]),
+      priority = ee(__t("优先级", "Priority"), "select", [
+        __t("高", "High"),
+        __t("中", "Medium"),
+        __t("低", "Low"),
+      ]),
+      owner = ee(__t("负责人", "Owner"), "text"),
+      due = ee(__t("截止日期", "Due date"), "date"),
+      progress = ee(__t("进度", "Progress"), "progress"),
+      remain = { ...ee(__t("剩余天数", "Days left"), "formula"), formula: 'if({截止日期}, days({截止日期}, today()), "")' };
+    return doc(
+      [title, status, priority, owner, due, progress, remain],
+      [
+        { id: Jt, name: __t("任务表", "Tasks"), type: "table" },
+        { id: D("v"), name: __t("日历", "Calendar"), type: "calendar", dateField: due.id, titleField: title.id },
+      ],
+    );
+  }
+  if (kind === "topics") {
+    const title = ee(__t("标题", "Title"), "text"),
+      platform = ee(__t("平台", "Platform"), "select", [
+        __t("公众号", "Official account"),
+        __t("小红书", "Xiaohongshu"),
+        __t("抖音", "Douyin"),
+        __t("视频号", "Channels"),
+      ]),
+      status = ee(__t("状态", "Status"), "select", [
+        __t("选题", "Idea"),
+        __t("写作中", "Drafting"),
+        __t("已发布", "Published"),
+      ]),
+      plan = ee(__t("计划日期", "Planned date"), "date"),
+      views = ee(__t("阅读量", "Views"), "number"),
+      link = ee(__t("链接", "Link"), "link");
+    return doc(
+      [title, platform, status, plan, views, link],
+      [
+        { id: Jt, name: __t("选题表", "Topics"), type: "table" },
+        { id: D("v"), name: __t("排期日历", "Calendar"), type: "calendar", dateField: plan.id, titleField: title.id },
+      ],
+    );
+  }
+  if (kind === "reading") {
+    const title = ee(__t("书名", "Title"), "text"),
+      author = ee(__t("作者", "Author"), "text"),
+      status = ee(__t("状态", "Status"), "select", [
+        __t("想读", "To read"),
+        __t("在读", "Reading"),
+        __t("读完", "Finished"),
+      ]),
+      rating = ee(__t("评分", "Rating"), "number"),
+      done = ee(__t("读完日期", "Finished on"), "date"),
+      note = ee(__t("笔记", "Note"), "note");
+    return doc(
+      [title, author, status, rating, done, note],
+      [{ id: Jt, name: __t("书单", "Books"), type: "table" }],
+    );
+  }
+  return on();
+}
+const TemplatePickerModal = class extends O.Modal {
+  constructor(app, onPick) {
+    super(app);
+    this.onPick = onPick;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    (this.modalEl.addClass("og-modal-shell"),
+      this.titleEl.setText(__t("从模板新建多维表格", "New grid from template")),
+      contentEl.empty(),
+      contentEl.addClass("og-modal"),
+      contentEl.addClass("og-template-modal"));
+    const items = [
+      {
+        id: "blank",
+        icon: "table",
+        name: __t("空白表格", "Blank grid"),
+        desc: __t(
+          "默认字段：名称、状态、标签、截止日期、备注。",
+          "Default fields: Name, Status, Tags, Due date, Notes.",
+        ),
+      },
+      {
+        id: "tasks",
+        icon: "listChecks",
+        name: __t("项目任务", "Project tasks"),
+        desc: __t(
+          "任务、状态、优先级、负责人、截止日期、进度与剩余天数公式；附日历视图。",
+          "Tasks with status, priority, owner, due date, progress and a days-left formula; includes a calendar view.",
+        ),
+      },
+      {
+        id: "topics",
+        icon: "pencil",
+        name: __t("内容选题", "Content topics"),
+        desc: __t(
+          "标题、平台、状态、计划日期、阅读量、链接；附排期日历视图。",
+          "Title, platform, status, planned date, views and link; includes a schedule calendar view.",
+        ),
+      },
+      {
+        id: "reading",
+        icon: "note",
+        name: __t("阅读清单", "Reading list"),
+        desc: __t(
+          "书名、作者、状态、评分、读完日期、笔记引用。",
+          "Title, author, status, rating, finished date and note reference.",
+        ),
+      },
+    ];
+    for (const item of items) {
+      const btn = contentEl.createEl("button", { cls: "og-template-item", type: "button" });
+      const ic = btn.createDiv({ cls: "og-template-ic" });
+      ic.appendChild(v(item.icon));
+      const body = btn.createDiv({ cls: "og-template-body" });
+      body.createDiv({ cls: "og-template-name", text: item.name });
+      body.createDiv({ cls: "og-template-desc", text: item.desc });
+      btn.addEventListener("click", () => {
+        this.close();
+        this.onPick(item.id);
+      });
+    }
+    contentEl.createDiv({
+      cls: "og-template-foot",
+      text: __t(
+        "模板会创建新的 .grid 文件，不会改动已有表格。",
+        "Templates create a new .grid file and never change existing grids.",
+      ),
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
 const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language: "auto" },
   $e = class extends N.Plugin {
     constructor() {
@@ -9191,6 +10009,13 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           name: __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"),
           callback: () => {
             this.createNewGrid();
+          },
+        }),
+        this.addCommand({
+          id: "create-grid-from-template",
+          name: __t("从模板新建多维表格", "New grid from template"),
+          callback: () => {
+            this.openTemplatePicker();
           },
         }),
         this.addCommand({
@@ -9274,6 +10099,43 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         (this.saveTimerForSettings = window.setTimeout(() => {
           ((this.saveTimerForSettings = null), this.saveData(this.settings));
         }, 200)));
+    }
+    openTemplatePicker() {
+      new TemplatePickerModal(this.app, (kind) => {
+        this.createGridFromTemplate(kind);
+      }).open();
+    }
+    async createGridFromTemplate(kind) {
+      if (!kind || kind === "blank") {
+        await this.createNewGrid();
+        return;
+      }
+      const e = this.settings.newFileFolder.trim(),
+        t = (0, N.normalizePath)(e || "/");
+      try {
+        e && (this.app.vault.getAbstractFileByPath(t) || (await this.app.vault.createFolder(t)));
+        const base =
+            kind === "tasks"
+              ? __t("项目任务", "Project tasks")
+              : kind === "topics"
+                ? __t("内容选题", "Content topics")
+                : __t("阅读清单", "Reading list"),
+          doc = buildGridTemplate(kind);
+        let name = nt(e, base),
+          n = 2;
+        for (; this.app.vault.getAbstractFileByPath(name); ) {
+          name = nt(e, `${base} ${n}`);
+          n += 1;
+        }
+        const file = await this.app.vault.create(name, Ye(doc));
+        await this.openGridFile(file, !1);
+      } catch (err) {
+        new N.Notice(
+          CURRENT_LANG === "en"
+            ? `Failed to create file: ${err instanceof Error ? err.message : String(err)}`
+            : `新建失败：${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
     }
     async createNewGrid() {
       let e = this.settings.newFileFolder.trim(),
