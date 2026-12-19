@@ -4957,15 +4957,7 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
 
 /* ---------- 视图增强：自动换行 / 列汇总 / 多列排序 / 筛选组 ---------- */
 
-/* 自动换行：行高作为最小高度，文本按列宽折行 */
-.og-grid-wrap.is-wrap-text .og-row {
-  height: auto;
-}
-
-.og-grid-wrap.is-wrap-text .og-td {
-  height: auto;
-}
-
+/* 自动换行：行高预设仍作为最小高度（表格行高本身会随内容撑开），文本按列宽折行 */
 .og-grid-wrap.is-wrap-text .og-cell-text,
 .og-grid-wrap.is-wrap-text .og-cell-link,
 .og-grid-wrap.is-wrap-text .og-cell-note {

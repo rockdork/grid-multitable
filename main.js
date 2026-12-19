@@ -390,6 +390,38 @@ const EN_UI = {
     "The image file is missing from the vault. Upload it again or remove the reference.",
   "支持 PNG、JPG、GIF、WebP 等图片格式。":
     "Supports PNG, JPG, GIF, WebP, and other image formats.",
+  "列汇总": "Column summary",
+  不汇总: "No summary",
+  优先级: "Priority",
+  取反: "Not",
+  取反此条件: "Negate this condition",
+  唯一值数: "Unique count",
+  对整组结果取反: "Negate whole group",
+  已勾选数: "Checked count",
+  平均值: "Average",
+  提高优先级: "Move priority up",
+  最大值: "Maximum",
+  最小值: "Minimum",
+  最早日期: "Earliest date",
+  最晚日期: "Latest date",
+  条件组: "Condition group",
+  求和: "Sum",
+  汇总: "Summary",
+  添加排序条件: "Add sort condition",
+  点击修改: "Click to edit",
+  移除分组: "Remove group",
+  移除此排序条件: "Remove this sort",
+  空值数: "Empty count",
+  "粘贴的内容与字段类型不匹配，未写入": "Pasted content does not match field types; nothing was written",
+  自动换行: "Wrap text",
+  自动换行仅对表格视图生效: "Text wrap applies to table view only",
+  "计数（已填）": "Count (filled)",
+  设置列汇总: "Set column summary",
+  降低优先级: "Move priority down",
+  非: "Not",
+  "在当前多维表格中切换自动换行": "Toggle text wrap in current grid",
+  "在当前多维表格中新建一行": "Add a row in current grid",
+  复制选中单元格: "Copy selected cells",
 };
 const Jt = "view_default",
   ht = {
@@ -1259,24 +1291,6 @@ function pn(o, i, e) {
     }
   }
 }
-function mn(o, i, e) {
-  let t = o.map((s, r) => ({ row: s, i: r })),
-    n = e === "desc" ? -1 : 1;
-  return (
-    t.sort((s, r) => {
-      let l = s.row.cells[i.id],
-        a = r.row.cells[i.id],
-        c = ke(l),
-        d = ke(a);
-      if (c && d) return s.i - r.i;
-      if (c) return 1;
-      if (d) return -1;
-      let u = pn(i, l, a);
-      return u !== 0 ? u * n : s.i - r.i;
-    }),
-    t.map((s) => s.row)
-  );
-}
 function multiSort(o, i, e) {
   let t = o.map((s, r) => ({ row: s, i: r }));
   return (
@@ -1450,6 +1464,33 @@ function summarizeColumn(o, i, e) {
     return formatAggregateNumber(r.reduce((l, a) => l + a, 0) / r.length);
   return "";
 }
+function escapeTsv(o) {
+  let i = String(o ?? "");
+  return /[\t\n\r"]/.test(i) ? `"${i.replace(/"/g, '""')}"` : i;
+}
+function parseTSV(o) {
+  let i = String(o ?? "").replace(/\r\n?/g, "\n");
+  i.endsWith("\n") && (i = i.slice(0, -1));
+  if (i === "") return [];
+  let e = [],
+    t = [],
+    n = "",
+    s = !1;
+  for (let r = 0; r < i.length; r++) {
+    let l = i[r];
+    if (s)
+      l === '"'
+        ? i[r + 1] === '"'
+          ? ((n += '"'), r++)
+          : (s = !1)
+        : (n += l);
+    else if (l === '"' && n === "") s = !0;
+    else if (l === "\t") (t.push(n), (n = ""));
+    else if (l === "\n") (t.push(n), e.push(t), (t = []), (n = ""));
+    else n += l;
+  }
+  return (t.push(n), e.push(t), e);
+}
 function parsePastedValue(o, i) {
   let e = typeof i == "string" ? i : String(i ?? "");
   if (Te(o.type) || o.type === "image") return { skip: !0 };
@@ -1482,8 +1523,14 @@ function parsePastedValue(o, i) {
     if (t === "") return { value: null };
     let n = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (!n) return { skip: !0 };
-    let s = `${n[1]}-${n[2].padStart(2, "0")}-${n[3].padStart(2, "0")}`;
-    return { value: s };
+    let s = `${n[1]}-${n[2].padStart(2, "0")}-${n[3].padStart(2, "0")}`,
+      r = new Date(`${s}T00:00:00`);
+    return !Number.isNaN(r.getTime()) &&
+      r.getFullYear() === +n[1] &&
+      r.getMonth() + 1 === +n[2] &&
+      r.getDate() === +n[3]
+      ? { value: s }
+      : { skip: !0 };
   }
   if (o.type === "select") {
     let t = e.trim();
@@ -1508,7 +1555,12 @@ function parsePastedValue(o, i) {
     return { value: n.length ? n : null };
   }
   if (o.type === "note") {
-    let t = e.trim();
+    let t = e
+      .trim()
+      .replace(/^!?\[\[/, "")
+      .replace(/\]\]$/, "")
+      .split("|")[0]
+      .trim();
     return { value: t === "" ? null : t };
   }
   return { skip: !0 };
@@ -4672,8 +4724,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       sl &&
         (sl.textContent = so
           ? CURRENT_LANG === "en"
-            ? `${this.sorts.length} sorts`
-            : `${this.sorts.length} 排序`
+            ? `Sort(${this.sorts.length})`
+            : `排序(${this.sorts.length})`
           : __t("排序"));
       (this.rowHeightBtn.toggleClass("is-hidden", t.type !== "table"),
         this.rowHeightBtn.toggleClass("has-wrap", !!this.wrapText),
@@ -4708,11 +4760,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
                 this.doc.columns.some((d) => d.id === c),
               )
             : null,
+        prunedFlat = fg ? filterFlat(fg) : [],
         simpleLegacy =
-          fg && fg.negate !== !0 && !fg.items.some(filterIsGroup) && !flatFilters.some((c) => c.negate),
+          fg && fg.negate !== !0 && !fg.items.some(filterIsGroup) && !prunedFlat.some((c) => c.negate),
         t = {
           filters: simpleLegacy
-            ? flatFilters.map((n) => ({ columnId: n.columnId, op: n.op, value: n.value }))
+            ? prunedFlat.map((n) => ({ columnId: n.columnId, op: n.op, value: n.value }))
             : null,
           filterMatch: simpleLegacy && fg.conj === "or" ? "any" : null,
           filterGroup: fg,
@@ -4758,12 +4811,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             : []),
         (this.summaries = {}));
       if (ne(e?.summaries))
-        for (let s of Object.keys(e.summaries))
-          n(s) &&
-            ["sum", "avg", "min", "max", "count", "unique", "empty", "checked"].includes(
-              e.summaries[s],
-            ) &&
-            (this.summaries[s] = e.summaries[s]);
+        for (let s of Object.keys(e.summaries)) {
+          const sc = t.find((r) => r.id === s),
+            key = e.summaries[s];
+          sc &&
+            summarizeOptions(sc).some((o) => o.key === key) &&
+            (this.summaries[s] = key);
+        }
       ((this.wrapText = e?.wrapText === !0),
         (this.groupBy = typeof e?.groupBy == "string" && n(e.groupBy) ? e.groupBy : null),
         (this.groupSort = e?.groupSort === "desc" ? "desc" : "asc"),
@@ -5512,10 +5566,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           addG.createSpan({ text: __t("条件组") }),
           addG.addEventListener("click", () => {
             if (this.doc.columns.length === 0) return;
-            const col = this.doc.columns[0],
+            const usedCols = new Set(filterFlat(this.filterGroup).map((c) => c.columnId));
+            const col = this.doc.columns.find((c) => !usedCols.has(c.id)) || this.doc.columns[0],
               op = Se(col.type)[0];
             group.items.push({
-              conj: group.conj === "or" ? "and" : "and",
+              conj: "and",
               items: [{ columnId: col.id, op: op ? op.op : "contains", value: "" }],
             });
             this.applyFilterPanelChange(!0);
@@ -6449,7 +6504,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         Object.keys(this.summaries).length > 0 &&
           r.length > 0 &&
           a.length > 0 &&
-          u.appendChild(this.buildSummaryRow(r, a)),
+          (() => {
+            const tf = activeDocument.createElement("tfoot");
+            ((tf.className = "og-sum-foot"),
+              tf.appendChild(this.buildSummaryRow(r, a)),
+              u.appendChild(tf));
+          })(),
         (this.selHeaderEl = activeDocument.createElement("div")),
         (this.selHeaderEl.className = "og-sel-header"),
         e.appendChild(this.selHeaderEl),
@@ -6489,6 +6549,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           (btn.title = key
             ? `${summaryLabel(col, key)} · ${__t("点击修改")}`
             : __t("设置列汇总")),
+          btn.setAttribute(
+            "aria-label",
+            key ? `${summaryLabel(col, key)}: ${val || "—"}` : __t("设置列汇总"),
+          ),
           btn.addEventListener("click", (ev) => {
             (ev.stopPropagation(), this.openSummaryMenu(btn, col.id));
           }),
@@ -7949,13 +8013,14 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           : "";
       if (o.type === "progress" || o.type === "number" || o.type === "autoNumber")
         return typeof e == "number" && Number.isFinite(e) ? String(e) : "";
-      return W(o, e).replace(/\t/g, " ").replace(/\r?\n/g, " ");
+      if (o.type === "note" || o.type === "image") return typeof e == "string" ? e : "";
+      return W(o, e).replace(/\r\n?/g, "\n");
     }
     copySelectionToClipboard() {
       const b = this.selectionBounds();
       if (!b) return;
       const text = b.rows
-        .map((r) => b.cols.map((c) => this.copyCellText(c, r)).join("\t"))
+        .map((r) => b.cols.map((c) => escapeTsv(this.copyCellText(c, r))).join("\t"))
         .join("\n");
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText == "function") {
@@ -7967,7 +8032,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     writeClipboardFallback(e) {
       try {
-        const t = activeDocument.createElement("textarea");
+        const prev = activeDocument.activeElement,
+          t = activeDocument.createElement("textarea");
         ((t.value = e),
           (t.style.position = "fixed"),
           (t.style.left = "-9999px"),
@@ -7975,7 +8041,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           activeDocument.body.appendChild(t),
           t.select(),
           activeDocument.execCommand("copy"),
-          t.remove());
+          t.remove(),
+          prev && typeof prev.focus == "function" && prev.focus());
       } catch { /* ignore */ }
     }
     onGridPaste(e) {
@@ -7986,9 +8053,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       if (target && target.closest && target.closest("input,textarea,select,[contenteditable=true]"))
         return;
       let start = this.focused;
-      if (this.selectedCells.size > 1) {
+      if (this.selectedCells.size > 0) {
         const b = this.selectionBounds();
-        b && (start = { rowId: b.rows[0].id, colId: b.cols[0].id });
+        if (b) start = { rowId: b.rows[0].id, colId: b.cols[0].id };
+        else if (!start) return;
       }
       if (!start) return;
       const text = e.clipboardData?.getData("text/plain");
@@ -7996,30 +8064,60 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       e.preventDefault();
       this.pasteTextAt(start.rowId, start.colId, text);
     }
+    resolvePastedNote(e) {
+      let t = String(e ?? "").trim();
+      if (!t) return null;
+      try {
+        let n = N.normalizePath(t),
+          s =
+            this.app.vault.getAbstractFileByPath(n) ||
+            this.app.vault.getAbstractFileByPath(`${n}.md`);
+        return s ? s.path : null;
+      } catch {
+        return null;
+      }
+    }
     pasteTextAt(e, t, n) {
       const ro = this.displayedOrder(),
         co = this.visibleColumns(),
         ri = ro.findIndex((x) => x.id === e),
         ci = co.findIndex((x) => x.id === t);
       if (ri < 0 || ci < 0) return;
-      const grid = n.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").map((r) => r.split("\t"));
+      const grid = parseTSV(n);
+      if (grid.length === 0) return;
       let doc = this.doc,
         changed = 0,
-        skipped = 0;
+        skipped = 0,
+        overflow = 0;
       for (let a = 0; a < grid.length; a++) {
         const row = ro[ri + a];
-        if (!row) break;
+        if (!row) {
+          overflow += grid[a].length;
+          continue;
+        }
         for (let b = 0; b < grid[a].length; b++) {
           const col = co[ci + b];
-          if (!col) break;
+          if (!col) {
+            overflow += 1;
+            continue;
+          }
           const p = parsePastedValue(col, grid[a][b]);
           if (p.skip || p.value === void 0) {
             skipped += 1;
             continue;
           }
+          let val = p.value;
+          if (col.type === "note" && val !== null) {
+            const resolved = this.resolvePastedNote(val);
+            if (resolved === null) {
+              skipped += 1;
+              continue;
+            }
+            val = resolved;
+          }
           const cur = row.cells[col.id] ?? null;
-          if (JSON.stringify(cur) === JSON.stringify(p.value)) continue;
-          doc = S(doc, row.id, col.id, p.value);
+          if (JSON.stringify(cur) === JSON.stringify(val)) continue;
+          doc = S(doc, row.id, col.id, val);
           changed += 1;
         }
       }
@@ -8027,8 +8125,28 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         this.commit(doc, `paste:${Date.now()}`);
         this.applyCellSelectionToDom();
       }
-      if (skipped > 0 && changed === 0)
-        new E.Notice(__t("粘贴的内容与字段类型不匹配，未写入"), 2500);
+      if (skipped > 0 || overflow > 0) {
+        const parts = [];
+        changed > 0 &&
+          parts.push(
+            CURRENT_LANG === "en"
+              ? `Pasted ${changed} cells`
+              : `已写入 ${changed} 格`,
+          );
+        skipped > 0 &&
+          parts.push(
+            CURRENT_LANG === "en"
+              ? `${skipped} skipped (type mismatch or missing note)`
+              : `跳过 ${skipped} 格（类型不匹配或笔记不存在）`,
+          );
+        overflow > 0 &&
+          parts.push(
+            CURRENT_LANG === "en"
+              ? `${overflow} out of range`
+              : `${overflow} 格超出表格范围`,
+          );
+        new E.Notice(parts.join("，"), 2600);
+      }
     }
     clearSelectedCells() {
       if (this.selectedCells.size === 0) return;
@@ -8792,6 +8910,16 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let s = Ft(this.doc, e, t);
       if (s === this.doc) return;
       this.commit(s);
+      if (
+        this.summaries[e] &&
+        !summarizeOptions({ type: t }).some((o) => o.key === this.summaries[e])
+      ) {
+        (delete this.summaries[e],
+          this.persistViewState(),
+          this.renderTable(),
+          this.renderToolbarState(),
+          this.renderFooter());
+      }
       let r = __t(se[n.type]),
         l = __t(se[t]);
       if (t === "select" || t === "multiselect") {
