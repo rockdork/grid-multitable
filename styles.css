@@ -36,6 +36,8 @@
   font-size: calc(var(--font-text-size, 16px) * 0.875);
   color: var(--og-text);
   background: var(--og-bg);
+  container-type: inline-size;
+  container-name: og-view;
 }
 
 .og-root.view-content {
@@ -65,12 +67,20 @@ svg.og-ic {
 .og-toolbar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+  min-width: 0;
   padding: 10px 14px;
   background: var(--og-bg);
   border-bottom: 1px solid var(--og-border-soft);
   flex: 0 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.og-toolbar::-webkit-scrollbar {
+  display: none;
 }
 
 .og-tb-group,
@@ -78,6 +88,11 @@ svg.og-ic {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 auto;
+}
+
+.og-toolbar button.og-btn {
+  flex: 0 0 auto;
 }
 
 .og-tb-history {
@@ -88,7 +103,8 @@ svg.og-ic {
 }
 
 .og-toolbar-spacer {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 button.og-btn {
@@ -182,6 +198,8 @@ button.og-tb-btn.is-icon-only {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 0 1 200px;
+  min-width: 88px;
 }
 
 .og-search-wrap .og-search-icon {
@@ -195,7 +213,8 @@ button.og-tb-btn.is-icon-only {
 
 input.og-search {
   height: 30px;
-  width: 200px;
+  width: 100%;
+  min-width: 0;
   padding: 0 10px 0 28px !important;
   border: 1px solid var(--og-border-soft);
   border-radius: var(--og-radius-m);
@@ -220,6 +239,66 @@ input.og-search:focus-visible {
   border-color: var(--og-accent);
   background: var(--og-bg);
   box-shadow: 0 0 0 3px var(--og-accent-ring);
+}
+
+/* 工具栏始终单行：容器变窄时逐级收起按钮文字，而不是折到第二行 */
+
+@container og-view (max-width: 1279px) {
+  .og-tb-group button.og-tb-btn:not(.mod-cta) .og-tb-label {
+    display: none;
+  }
+
+  .og-tb-group button.og-tb-btn:not(.mod-cta) {
+    padding: 0 8px;
+  }
+
+  .og-search-wrap {
+    flex-basis: 170px;
+    min-width: 110px;
+  }
+}
+
+@container og-view (max-width: 899px) {
+  .og-toolbar {
+    gap: 6px;
+  }
+
+  .og-tb-group .og-tb-label {
+    display: none;
+  }
+
+  .og-tb-group button.og-tb-btn {
+    padding: 0 8px;
+  }
+
+  .og-toolbar button.og-btn.og-view-btn .og-view-name {
+    max-width: 88px;
+  }
+
+  .og-search-wrap {
+    flex-basis: 140px;
+    min-width: 96px;
+  }
+}
+
+@container og-view (max-width: 699px) {
+  .og-toolbar {
+    gap: 4px;
+    padding: 10px;
+  }
+
+  .og-tb-group {
+    gap: 2px;
+  }
+
+  .og-view-btn .og-view-name {
+    display: none;
+  }
+
+  .og-search-wrap {
+    flex-basis: 100px;
+    min-width: 72px;
+  }
 }
 
 /* ==========================================================================
@@ -3198,9 +3277,9 @@ button.og-kanban-add .og-ic {
   padding: 0 8px;
 }
 
-.is-phone .og-search,
-.is-tablet input.og-search {
-  width: 120px;
+.is-phone .og-search-wrap,
+.is-tablet .og-search-wrap {
+  flex-basis: 120px;
 }
 
 .is-phone .og-toolbar,
