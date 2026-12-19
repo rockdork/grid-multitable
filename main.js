@@ -701,13 +701,46 @@ function De(o) {
       typeof c.filterMatch == "string" &&
         (c.filterMatch === "all" || c.filterMatch === "any") &&
         (p.filterMatch = c.filterMatch);
+      let fg = normalizeFilterNode(c.filterGroup);
+      if (fg) p.filterGroup = fg;
+      else if (p.filters && p.filters.length)
+        p.filterGroup = {
+          conj: p.filterMatch === "any" ? "or" : "and",
+          items: p.filters.map((f) => ({ ...f })),
+        };
+      if (Array.isArray(c.sorts)) {
+        let ss = [];
+        for (let s of c.sorts)
+          ne(s) &&
+            typeof s.columnId == "string" &&
+            s.columnId &&
+            (s.dir === "asc" || s.dir === "desc") &&
+            !ss.some((x) => x.columnId === s.columnId) &&
+            ss.push({ columnId: s.columnId, dir: s.dir });
+        ss.length && (p.sorts = ss);
+      }
       if (
         ne(c.sort) &&
         typeof c.sort.columnId == "string" &&
         c.sort.columnId &&
-        (c.sort.dir === "asc" || c.sort.dir === "desc")
+        (c.sort.dir === "asc" || c.sort.dir === "desc") &&
+        !(p.sorts && p.sorts.length)
       )
-        p.sort = { columnId: c.sort.columnId, dir: c.sort.dir };
+        p.sorts = [{ columnId: c.sort.columnId, dir: c.sort.dir }];
+      if (ne(c.summaries)) {
+        let sm = {};
+        for (let k of Object.keys(c.summaries)) {
+          let v = c.summaries[k];
+          if (
+            typeof v == "string" &&
+            v !== "none" &&
+            ["sum", "avg", "min", "max", "count", "unique", "empty", "checked"].includes(v)
+          )
+            sm[k] = v;
+        }
+        Object.keys(sm).length && (p.summaries = sm);
+      }
+      c.wrapText === !0 && (p.wrapText = !0);
       if (Array.isArray(c.hiddenColumns)) {
         let hc = [];
         for (let x of c.hiddenColumns) typeof x == "string" && x && !hc.includes(x) && hc.push(x);
@@ -1244,6 +1277,242 @@ function mn(o, i, e) {
     t.map((s) => s.row)
   );
 }
+function multiSort(o, i, e) {
+  let t = o.map((s, r) => ({ row: s, i: r }));
+  return (
+    t.sort((s, r) => {
+      for (let k of e) {
+        let c = i.find((d) => d.id === k.columnId);
+        if (!c) continue;
+        let d = s.row.cells[c.id],
+          u = r.row.cells[c.id],
+          h = ke(d),
+          p = ke(u);
+        if (h && p) continue;
+        if (h) return 1;
+        if (p) return -1;
+        let m = pn(c, d, u);
+        if (m !== 0) return m * (k.dir === "desc" ? -1 : 1);
+      }
+      return s.i - r.i;
+    }),
+    t.map((s) => s.row)
+  );
+}
+function normalizeFilterCondition(o) {
+  if (!ne(o) || typeof o.columnId != "string" || !o.columnId || typeof o.op != "string" || !o.op)
+    return null;
+  let i = o.value;
+  if (i === void 0) i = "";
+  if (i !== null && typeof i != "string" && typeof i != "number" && typeof i != "boolean")
+    return null;
+  let e = { columnId: o.columnId, op: o.op, value: i };
+  return (o.negate === !0 && (e.negate = !0), e);
+}
+function normalizeFilterNode(o, i = 0) {
+  if (!ne(o) || i > 4) return null;
+  if (Array.isArray(o.items)) {
+    let e = [];
+    for (let t of o.items) {
+      let n = normalizeFilterNode(t, i + 1);
+      n && e.push(n);
+    }
+    if (e.length === 0) return null;
+    let t = { conj: o.conj === "or" ? "or" : "and", items: e };
+    return (o.negate === !0 && (t.negate = !0), t);
+  }
+  return normalizeFilterCondition(o);
+}
+function filterFlat(o, i = []) {
+  if (!o) return i;
+  Array.isArray(o.items) ? o.items.forEach((e) => filterFlat(e, i)) : i.push(o);
+  return i;
+}
+function filterIsGroup(o) {
+  return !!o && Array.isArray(o.items);
+}
+function pruneFilterTree(o, i) {
+  if (!o) return null;
+  if (!filterIsGroup(o)) return i(o.columnId) ? o : null;
+  let e = [];
+  for (let t of o.items) {
+    let n = pruneFilterTree(t, i);
+    n && e.push(n);
+  }
+  if (e.length === 0) return null;
+  let t = { conj: o.conj === "or" ? "or" : "and", items: e };
+  return (o.negate === !0 && (t.negate = !0), t);
+}
+function cloneFilterTree(o) {
+  if (!o) return null;
+  if (!filterIsGroup(o)) {
+    let i = { columnId: o.columnId, op: o.op, value: o.value };
+    return (o.negate === !0 && (i.negate = !0), i);
+  }
+  let e = { conj: o.conj === "or" ? "or" : "and", items: o.items.map(cloneFilterTree) };
+  return (o.negate === !0 && (e.negate = !0), e);
+}
+function removeFilterNode(o, i) {
+  if (!o) return null;
+  if (!filterIsGroup(o)) return o === i ? null : o;
+  o.items = o.items
+    .map((e) => (filterIsGroup(e) ? removeFilterNode(e, i) : e === i ? null : e))
+    .filter(Boolean);
+  return o.items.length > 0 ? o : null;
+}
+function filterNeedsValue(o, i) {
+  let e = Se(o.type),
+    t = e.find((n) => n.op === i.op) ?? e[0];
+  return !!t && t.needsValue !== "none" && (i.value == null || String(i.value).trim() === "");
+}
+function evalFilterNode(o, i, e) {
+  if (!e) return null;
+  if (filterIsGroup(e)) {
+    let t = [];
+    for (let n of e.items) {
+      let s = evalFilterNode(o, i, n);
+      s !== null && t.push(s);
+    }
+    if (t.length === 0) return null;
+    let n = e.conj === "or" ? t.some(Boolean) : t.every(Boolean);
+    return e.negate === !0 ? !n : n;
+  }
+  let t = o.columns.find((n) => n.id === e.columnId);
+  if (!t || filterNeedsValue(t, e)) return null;
+  let n = gn(t, i.cells[t.id], e);
+  return e.negate === !0 ? !n : n;
+}
+function summarizeOptions(o) {
+  let i = [
+      { key: "count", label: __t("计数（已填）") },
+      { key: "empty", label: __t("空值数") },
+      { key: "unique", label: __t("唯一值数") },
+    ],
+    e =
+      o.type === "number" || o.type === "progress" || o.type === "autoNumber"
+        ? [
+            { key: "sum", label: __t("求和") },
+            { key: "avg", label: __t("平均值") },
+            { key: "min", label: __t("最小值") },
+            { key: "max", label: __t("最大值") },
+          ]
+        : o.type === "date"
+          ? [
+              { key: "min", label: __t("最早日期") },
+              { key: "max", label: __t("最晚日期") },
+            ]
+          : o.type === "checkbox"
+            ? [{ key: "checked", label: __t("已勾选数") }]
+            : [];
+  return [{ key: "none", label: __t("不汇总") }, { separator: !0 }, ...e, ...(e.length ? [{ separator: !0 }] : []), ...i];
+}
+function summaryLabel(o, i) {
+  let e = summarizeOptions(o).find((t) => t.key === i);
+  return e ? e.label : "";
+}
+function formatAggregateNumber(o) {
+  let i = Math.round(o * 100) / 100;
+  try {
+    return i.toLocaleString("zh-Hans-CN", { maximumFractionDigits: 2 });
+  } catch {
+    return String(i);
+  }
+}
+function summarizeColumn(o, i, e) {
+  if (!e || e === "none") return "";
+  let t = i.map((s) => s.cells[o.id]),
+    n = t.filter((s) => !ke(s)),
+    s = o.type === "number" || o.type === "progress" || o.type === "autoNumber";
+  if (e === "count") return String(n.length);
+  if (e === "empty") return String(t.length - n.length);
+  if (e === "unique") {
+    let r = new Set();
+    for (let l of n) r.add(o.type === "select" || o.type === "multiselect" ? W(o, l) : String(l));
+    return String(r.size);
+  }
+  if (e === "checked") return String(n.filter((r) => r === !0).length);
+  if (e === "min" || e === "max") {
+    if (o.type === "date") {
+      let r = n.map(String).filter(Boolean).sort();
+      return r.length ? (e === "min" ? r[0] : r[r.length - 1]) : "";
+    }
+    if (s) {
+      let r = n.filter((l) => typeof l == "number" && Number.isFinite(l));
+      return r.length ? formatAggregateNumber(e === "min" ? Math.min(...r) : Math.max(...r)) : "";
+    }
+    return "";
+  }
+  if (!s) return "";
+  let r = n.filter((l) => typeof l == "number" && Number.isFinite(l));
+  if (r.length === 0) return "";
+  if (e === "sum") return formatAggregateNumber(r.reduce((l, a) => l + a, 0));
+  if (e === "avg")
+    return formatAggregateNumber(r.reduce((l, a) => l + a, 0) / r.length);
+  return "";
+}
+function parsePastedValue(o, i) {
+  let e = typeof i == "string" ? i : String(i ?? "");
+  if (Te(o.type) || o.type === "image") return { skip: !0 };
+  if (o.type === "text") return { value: e.trim() === "" ? null : e };
+  if (o.type === "link") {
+    let t = e.trim();
+    return { value: t === "" ? null : t };
+  }
+  if (o.type === "number") {
+    let t = e.trim();
+    if (t === "") return { value: null };
+    let n = Number(t.replace(/,/g, ""));
+    return Number.isFinite(n) ? { value: n } : { skip: !0 };
+  }
+  if (o.type === "progress") {
+    let t = e.trim().replace(/%$/, "");
+    if (t === "") return { value: null };
+    let n = Number(t);
+    return Number.isFinite(n) ? { value: $(n) } : { skip: !0 };
+  }
+  if (o.type === "checkbox") {
+    let t = e.trim().toLowerCase();
+    if (t === "") return { value: null };
+    if (["true", "1", "yes", "y", "✓", "是", "已勾选", "已完成"].includes(t)) return { value: !0 };
+    if (["false", "0", "no", "n", "✗", "否", "未勾选", "未完成"].includes(t)) return { value: !1 };
+    return { skip: !0 };
+  }
+  if (o.type === "date") {
+    let t = e.trim().replace(/[/.]/g, "-");
+    if (t === "") return { value: null };
+    let n = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!n) return { skip: !0 };
+    let s = `${n[1]}-${n[2].padStart(2, "0")}-${n[3].padStart(2, "0")}`;
+    return { value: s };
+  }
+  if (o.type === "select") {
+    let t = e.trim();
+    if (t === "") return { value: null };
+    let n = (o.options ?? []).find(
+      (s) => s.id === t || s.name.trim().toLowerCase() === t.toLowerCase(),
+    );
+    return n ? { value: n.id } : { skip: !0 };
+  }
+  if (o.type === "multiselect") {
+    let t = e.trim();
+    if (t === "") return { value: null };
+    let n = [],
+      s = t.split(/\s*[,，、;；]\s*/).filter(Boolean);
+    for (let r of s) {
+      let l = (o.options ?? []).find(
+        (a) => a.id === r || a.name.trim().toLowerCase() === r.toLowerCase(),
+      );
+      if (!l) return { skip: !0 };
+      n.includes(l.id) || n.push(l.id);
+    }
+    return { value: n.length ? n : null };
+  }
+  if (o.type === "note") {
+    let t = e.trim();
+    return { value: t === "" ? null : t };
+  }
+  return { skip: !0 };
+}
 function fn(o, i, e) {
   let t = e.trim().toLowerCase();
   if (!t) return !0;
@@ -1447,29 +1716,15 @@ function gn(o, i, e) {
   }
 }
 function _(o, i) {
-  let e = o.rows.filter((t) => fn(o, t, i.query)),
-    a = [];
-  for (let t of i.filters) {
-    let n = o.columns.find((s) => s.id === t.columnId);
-    if (!n) continue;
-    let ops = Se(n.type),
-      op = ops.find((s) => s.op === t.op) ?? ops[0];
-    if (op && op.needsValue !== "none" && (t.value == null || String(t.value).trim() === ""))
-      continue;
-    a.push({ col: n, f: t });
+  let e = o.rows.filter((t) => fn(o, t, i.query));
+  if (i.filterGroup) {
+    let t = i.filterGroup;
+    e = e.filter((n) => {
+      let s = evalFilterNode(o, n, t);
+      return s === null ? !0 : s;
+    });
   }
-  if (a.length) {
-    let any = i.filterMatch === "any";
-    e = e.filter((t) =>
-      any
-        ? a.some(({ col: n, f: s }) => gn(n, t.cells[n.id], s))
-        : a.every(({ col: n, f: s }) => gn(n, t.cells[n.id], s)),
-    );
-  }
-  if (i.sort) {
-    let t = o.columns.find((n) => n.id === i.sort.columnId);
-    t && (e = mn(e, t, i.sort.dir));
-  }
+  if (Array.isArray(i.sorts) && i.sorts.length > 0) e = multiSort(e, o.columns, i.sorts);
   return e;
 }
 const R = "__empty__";
@@ -1583,6 +1838,8 @@ const vn = "http://www.w3.org/2000/svg",
     trash:
       '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
     type: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
+    wrapText: '<path d="M3 6h18"/><path d="M3 12h13a3 3 0 0 1 0 6h-4"/><path d="m9 15-3 3 3 3"/><path d="M3 18h3"/>',
+    calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/><path d="M8 15h.01"/><path d="M12 15h.01"/><path d="M16 15h.01"/><path d="M8 19h.01"/><path d="M12 19h.01"/><path d="M16 19h.01"/>',
     hash: '<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/>',
     checkbox: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 2.7 2.7L16 9"/>',
     calendar:
@@ -3094,6 +3351,32 @@ const Oe = class {
         this.el.appendChild(d),
         this.presetItems.push({ el: d, checkEl: u, height: c.height }));
     }
+    let sep = activeDocument.createElement("div");
+    ((sep.className = "og-rh-sep"), this.el.appendChild(sep));
+    let wrapBtn = activeDocument.createElement("button");
+    ((wrapBtn.type = "button"),
+      (wrapBtn.className = "og-rh-item" + (this.params.wrapText ? " is-active" : "")),
+      wrapBtn.setAttribute("role", "menuitemcheckbox"),
+      wrapBtn.setAttribute("aria-checked", this.params.wrapText ? "true" : "false"),
+      (wrapBtn.dataset.action = "wrap"));
+    let wrapCheck = this.makeCheckSlot();
+    (this.params.wrapText && wrapCheck.classList.add("is-visible"),
+      wrapBtn.appendChild(wrapCheck),
+      wrapBtn.appendChild(v("wrapText", "og-rh-ic")));
+    let wrapLabel = activeDocument.createElement("span");
+    ((wrapLabel.className = "og-rh-label"), (wrapLabel.textContent = __t("自动换行")),
+      wrapBtn.appendChild(wrapLabel),
+      wrapBtn.addEventListener("click", () => {
+        let next = !this.params.wrapText;
+        ((this.params.wrapText = next),
+          wrapBtn.classList.toggle("is-active", next),
+          wrapBtn.setAttribute("aria-checked", next ? "true" : "false"),
+          wrapCheck.classList.toggle("is-visible", next),
+          this.params.onToggleWrap?.(next));
+      }),
+      this.el.appendChild(wrapBtn),
+      (this.wrapBtn = wrapBtn),
+      (this.wrapCheck = wrapCheck));
     this.updateActive();
   }
   updateActive() {
@@ -3859,11 +4142,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.lastCommitToken = "";
       this.lastCommitTime = 0;
       this.query = "";
-      this.filters = [];
-      this.filterMatch = "all";
+      this.filterGroup = null;
       this.hiddenColumns = new Set();
       this.activeViewId = null;
-      this.sort = null;
+      this.sorts = [];
+      this.summaries = {};
+      this.wrapText = !1;
       this.groupBy = null;
       this.groupSort = "asc";
       this.collapsedGroups = new Set();
@@ -4005,12 +4289,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.undoStack = []),
         (this.redoStack = []),
         (this.lastCommitToken = ""),
-        (this.filters = []),
-        (this.filterMatch = "all"),
+        (this.filterGroup = null),
         this.hiddenColumns.clear(),
         (this.activeViewId = null),
         (this.calendarCursor = null),
-        (this.sort = null),
+        (this.sorts = []),
+        (this.summaries = {}),
+        (this.wrapText = !1),
         (this.query = ""),
         (this.groupBy = null),
         (this.groupSort = "asc"),
@@ -4345,6 +4630,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         )));
       ((this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
         (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
+        this.gridWrapEl.addEventListener("paste", (ev) => this.onGridPaste(ev)),
         (this.footerEl = this.contentEl.createDiv({ cls: "og-footer" })),
         (this.statusEl = this.footerEl.createSpan({ cls: "og-status" })));
     }
@@ -4364,14 +4650,14 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       if (!this.loadedOnce) return;
       ((this.undoBtn.disabled = this.undoStack.length === 0),
         (this.redoBtn.disabled = this.redoStack.length === 0));
-      let e = this.filters.length > 0;
+      let e = filterFlat(this.filterGroup).length > 0;
       this.filterBtn.toggleClass("is-active", e);
       let fl = this.filterBtn.querySelector(".og-tb-label");
       fl &&
         (fl.textContent = e
           ? CURRENT_LANG === "en"
-            ? `Filter(${this.filters.length})`
-            : `筛选(${this.filters.length})`
+            ? `Filter(${filterFlat(this.filterGroup).length})`
+            : `筛选(${filterFlat(this.filterGroup).length})`
           : __t("筛选"));
       let t = this.currentView();
       (this.updateViewButton(t), this.rememberView(t.id));
@@ -4380,11 +4666,17 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         this.groupBtn.toggleClass("is-hidden", t.type === "gallery" || t.type === "calendar"));
       let gl = this.groupBtn.querySelector(".og-tb-label");
       gl && (gl.textContent = n ? __t("1 分组") : __t("分组"));
-      let so = !!this.sort;
+      let so = this.sorts.length > 0;
       this.sortBtn?.toggleClass("is-active", so);
       let sl = this.sortBtn?.querySelector(".og-tb-label");
-      sl && (sl.textContent = so ? __t("1 排序") : __t("排序"));
+      sl &&
+        (sl.textContent = so
+          ? CURRENT_LANG === "en"
+            ? `${this.sorts.length} sorts`
+            : `${this.sorts.length} 排序`
+          : __t("排序"));
       (this.rowHeightBtn.toggleClass("is-hidden", t.type !== "table"),
+        this.rowHeightBtn.toggleClass("has-wrap", !!this.wrapText),
         this.announcementBtn?.toggleClass(
           "is-active",
           !!this.doc.announcement || this.announcementEditing,
@@ -4409,10 +4701,25 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       ((t.lastViews = { ...(t.lastViews || {}), [this.file.path]: e }), this.plugin.saveSettings());
     }
     viewStatePatch() {
-      let t = {
-          filters: this.filters.map((n) => ({ columnId: n.columnId, op: n.op, value: n.value })),
-          filterMatch: this.filterMatch === "any" ? "any" : null,
-          sort: this.sort ? { columnId: this.sort.columnId, dir: this.sort.dir } : null,
+      let flatFilters = filterFlat(this.filterGroup),
+        fg =
+          this.filterGroup && flatFilters.length > 0
+            ? pruneFilterTree(cloneFilterTree(this.filterGroup), (c) =>
+                this.doc.columns.some((d) => d.id === c),
+              )
+            : null,
+        simpleLegacy =
+          fg && fg.negate !== !0 && !fg.items.some(filterIsGroup) && !flatFilters.some((c) => c.negate),
+        t = {
+          filters: simpleLegacy
+            ? flatFilters.map((n) => ({ columnId: n.columnId, op: n.op, value: n.value }))
+            : null,
+          filterMatch: simpleLegacy && fg.conj === "or" ? "any" : null,
+          filterGroup: fg,
+          sort: null,
+          sorts: this.sorts.map((n) => ({ columnId: n.columnId, dir: n.dir })),
+          summaries: Object.keys(this.summaries).length > 0 ? { ...this.summaries } : null,
+          wrapText: this.wrapText ? !0 : null,
           hiddenColumns: Array.from(this.hiddenColumns),
         };
       return (
@@ -4434,15 +4741,30 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     applyViewState(e) {
       e = e || this.currentView();
       let t = this.doc.columns || [],
-        n = (s) => t.some((r) => r.id === s);
-      ((this.filters = Array.isArray(e?.filters)
-        ? e.filters
-            .filter((s) => s && n(s.columnId))
-            .map((s) => ({ columnId: s.columnId, op: s.op, value: s.value }))
-        : []),
-        (this.filterMatch = e?.filterMatch === "any" ? "any" : "all"),
-        (this.sort =
-          e?.sort && n(e.sort.columnId) ? { columnId: e.sort.columnId, dir: e.sort.dir } : null),
+        n = (s) => t.some((r) => r.id === s),
+        fg = normalizeFilterNode(e?.filterGroup);
+      if (!fg && Array.isArray(e?.filters))
+        fg = normalizeFilterNode({
+          conj: e?.filterMatch === "any" ? "or" : "and",
+          items: e.filters.map((s) => ({ ...s })),
+        });
+      ((this.filterGroup = pruneFilterTree(fg, n)),
+        (this.sorts = Array.isArray(e?.sorts)
+          ? e.sorts
+              .filter((s) => s && n(s.columnId) && (s.dir === "asc" || s.dir === "desc"))
+              .map((s) => ({ columnId: s.columnId, dir: s.dir }))
+          : e?.sort && n(e.sort.columnId)
+            ? [{ columnId: e.sort.columnId, dir: e.sort.dir }]
+            : []),
+        (this.summaries = {}));
+      if (ne(e?.summaries))
+        for (let s of Object.keys(e.summaries))
+          n(s) &&
+            ["sum", "avg", "min", "max", "count", "unique", "empty", "checked"].includes(
+              e.summaries[s],
+            ) &&
+            (this.summaries[s] = e.summaries[s]);
+      ((this.wrapText = e?.wrapText === !0),
         (this.groupBy = typeof e?.groupBy == "string" && n(e.groupBy) ? e.groupBy : null),
         (this.groupSort = e?.groupSort === "desc" ? "desc" : "asc"),
         (this.hiddenColumns = new Set(
@@ -4817,11 +5139,18 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       new Oe({
         anchor: this.rowHeightBtn,
         rowHeight: t.rowHeight ?? H,
+        wrapText: !!this.wrapText,
         onSelectHeight: (n) => {
           let s = this.currentView(),
             r = Le(n);
           if (!Number.isFinite(r) || r === (s.rowHeight ?? H)) return;
           this.patchCurrentView({ rowHeight: r === H ? null : r }, e);
+        },
+        onToggleWrap: (n) => {
+          ((this.wrapText = !!n),
+            this.persistViewState(),
+            this.applyViewPreferences(),
+            this.renderToolbarState());
         },
         onClose: () => {
           ((this.rowHeightMenuOpen = !1), this.rowHeightBtn?.classList.remove("is-active"));
@@ -4831,6 +5160,17 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     applyViewPreferences() {
       let e = this.currentView().rowHeight ?? H;
       this.contentEl.style.setProperty("--og-row-h", `${e}px`);
+      this.gridWrapEl?.classList.toggle("is-wrap-text", !!this.wrapText);
+    }
+    toggleWrapText() {
+      if (this.currentView().type !== "table") {
+        new E.Notice(__t("自动换行仅对表格视图生效"), 2500);
+        return;
+      }
+      ((this.wrapText = !this.wrapText),
+        this.persistViewState(),
+        this.applyViewPreferences(),
+        this.renderToolbarState());
     }
     onAnnouncementButton() {
       if (!(!this.loadedOnce || this.loadError)) {
@@ -5069,66 +5409,120 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       el.empty();
       const head = el.createDiv({ cls: "og-fp-head" });
       head.createDiv({ cls: "og-fp-title", text: __t("设置筛选条件") });
-      const matchBtn = head.createEl("button", { cls: "og-fp-match", type: "button" });
-      (matchBtn.createSpan({
-        text: this.filterMatch === "any" ? __t("满足任一条件") : __t("满足所有条件"),
-      }),
-        matchBtn.appendChild(v("chevronDown", "og-fp-match-ic")),
-        matchBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          const rc = matchBtn.getBoundingClientRect();
-          new oe({
-            x: Math.round(rc.left),
-            y: Math.round(rc.bottom + 4),
-            anchor: matchBtn,
-            entries: [
-              {
-                label: __t("满足所有条件"),
-                checked: this.filterMatch !== "any",
-                onSelect: () => this.setFilterMatch("all"),
-              },
-              {
-                label: __t("满足任一条件"),
-                checked: this.filterMatch === "any",
-                onSelect: () => this.setFilterMatch("any"),
-              },
-            ],
-          });
-        }));
       const body = el.createDiv({ cls: "og-fp-body" });
       if (this.doc.columns.length === 0) {
         body.createDiv({ cls: "og-fp-empty", text: __t("先添加字段，再设置筛选条件。") });
         return;
       }
-      if (this.filters.length === 0)
+      if (!this.filterGroup || !Array.isArray(this.filterGroup.items) || this.filterGroup.items.length === 0) {
+        this.filterGroup = null;
         body.createDiv({ cls: "og-fp-empty", text: __t("还没有筛选条件") });
-      for (const filter of this.filters) body.appendChild(this.buildFilterPanelRow(filter));
-      const actions = body.createDiv({ cls: "og-fp-actions" }),
-        empty = this.filters.length === 0;
-      const addBtn = actions.createEl("button", {
-        cls: empty ? "og-gp-add" : "og-fp-add",
+        const add = body.createEl("button", { cls: "og-gp-add", type: "button" });
+        (add.appendChild(v("plus", "og-gp-add-ic")),
+          add.createSpan({ text: __t("选择条件") }),
+          add.appendChild(v("chevronDown", "og-gp-add-chevron")));
+        add.addEventListener("click", () => this.openFilterFieldMenu(add, null));
+        return;
+      }
+      this.buildFilterGroup(body, this.filterGroup, 0);
+      const actions = body.createDiv({ cls: "og-fp-actions" });
+      const clear = actions.createEl("button", {
+        cls: "og-fp-clear",
         type: "button",
+        text: __t("清除筛选"),
       });
-      if (empty) {
-        (addBtn.appendChild(v("plus", "og-gp-add-ic")),
-          addBtn.createSpan({ text: __t("选择条件") }),
-          addBtn.appendChild(v("chevronDown", "og-gp-add-chevron")),
-          addBtn.addEventListener("click", () => this.openFilterFieldMenu(addBtn)));
-      } else {
-        (addBtn.appendChild(v("plus", "og-fp-add-ic")),
-          addBtn.createSpan({ text: __t("筛选条件") }),
-          addBtn.addEventListener("click", () => this.addFilterFromPanel()));
-        const clear = actions.createEl("button", {
-          cls: "og-fp-clear",
+      clear.addEventListener("click", () => {
+        this.filterGroup = null;
+        this.applyFilterPanelChange(!0);
+      });
+    }
+    buildFilterGroup(container, group, depth) {
+      const box = container.createDiv({ cls: "og-fg" + (depth === 0 ? " is-root" : "") });
+      const ghead = box.createDiv({ cls: "og-fg-head" });
+      const conjBtn = ghead.createEl("button", { cls: "og-fg-conj", type: "button" });
+      (conjBtn.createSpan({
+        text: group.conj === "or" ? __t("满足任一条件") : __t("满足所有条件"),
+      }),
+        conjBtn.appendChild(v("chevronDown", "og-fp-match-ic")));
+      conjBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const rc = conjBtn.getBoundingClientRect();
+        new oe({
+          x: Math.round(rc.left),
+          y: Math.round(rc.bottom + 4),
+          anchor: conjBtn,
+          entries: [
+            {
+              label: __t("满足所有条件"),
+              checked: group.conj !== "or",
+              onSelect: () => {
+                group.conj = "and";
+                this.applyFilterPanelChange(!0);
+              },
+            },
+            {
+              label: __t("满足任一条件"),
+              checked: group.conj === "or",
+              onSelect: () => {
+                group.conj = "or";
+                this.applyFilterPanelChange(!0);
+              },
+            },
+          ],
+        });
+      });
+      const negBtn = ghead.createEl("button", {
+        cls: "og-fg-neg" + (group.negate ? " is-active" : ""),
+        type: "button",
+        text: __t("取反"),
+        attr: {
+          "aria-pressed": group.negate ? "true" : "false",
+          title: __t("对整组结果取反"),
+        },
+      });
+      negBtn.addEventListener("click", () => {
+        group.negate ? delete group.negate : (group.negate = !0);
+        this.applyFilterPanelChange(!0);
+      });
+      if (depth > 0) {
+        const rmG = ghead.createEl("button", {
+          cls: "og-fp-remove",
           type: "button",
-          text: __t("清除筛选"),
+          attr: { "aria-label": __t("移除分组"), title: __t("移除分组") },
         });
-        clear.addEventListener("click", () => {
-          ((this.filters = []), this.applyFilterPanelChange(!0));
-        });
+        (rmG.appendChild(v("x", "og-fp-remove-ic")),
+          rmG.addEventListener("click", () => {
+            this.filterGroup = removeFilterNode(this.filterGroup, group);
+            this.applyFilterPanelChange(!0);
+          }));
+      }
+      const list = box.createDiv({ cls: "og-fg-items" });
+      for (const item of group.items) {
+        if (filterIsGroup(item)) this.buildFilterGroup(list, item, depth + 1);
+        else list.appendChild(this.buildFilterPanelRow(item, group));
+      }
+      const acts = box.createDiv({ cls: "og-fg-actions" });
+      const addC = acts.createEl("button", { cls: "og-fp-add", type: "button" });
+      (addC.appendChild(v("plus", "og-fp-add-ic")),
+        addC.createSpan({ text: __t("筛选条件") }),
+        addC.addEventListener("click", () => this.openFilterFieldMenu(addC, group)));
+      if (depth < 2) {
+        const addG = acts.createEl("button", { cls: "og-fp-add", type: "button" });
+        (addG.appendChild(v("plus", "og-fp-add-ic")),
+          addG.createSpan({ text: __t("条件组") }),
+          addG.addEventListener("click", () => {
+            if (this.doc.columns.length === 0) return;
+            const col = this.doc.columns[0],
+              op = Se(col.type)[0];
+            group.items.push({
+              conj: group.conj === "or" ? "and" : "and",
+              items: [{ columnId: col.id, op: op ? op.op : "contains", value: "" }],
+            });
+            this.applyFilterPanelChange(!0);
+          }));
       }
     }
-    buildFilterPanelRow(filter) {
+    buildFilterPanelRow(filter, parent) {
       const row = ct("og-fp-row"),
         col = this.doc.columns.find((c) => c.id === filter.columnId);
       if (!col) return row;
@@ -5192,7 +5586,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
               icon: "circleDot",
               checked: o.id === filter.value,
               onSelect: () => {
-                ((filter.value = o.id), this.applyFilterPanelChange(true));
+                filter.value = o.id;
+                this.applyFilterPanelChange(!0);
               },
             }));
           (entries.length || entries.push({ label: __t("没有可选选项"), disabled: !0 }),
@@ -5203,7 +5598,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
                   label: __t("清除选项"),
                   icon: "x",
                   onSelect: () => {
-                    ((filter.value = ""), this.applyFilterPanelChange(true));
+                    filter.value = "";
+                    this.applyFilterPanelChange(!0);
                   },
                 },
               ));
@@ -5220,9 +5616,25 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           },
         });
         input.addEventListener("input", () => {
-          ((filter.value = input.value), this.applyFilterPanelChange(!1));
+          filter.value = input.value;
+          this.applyFilterPanelChange(!1);
         });
       }
+      const neg = row.createEl("button", {
+        cls: "og-f-neg" + (filter.negate ? " is-active" : ""),
+        type: "button",
+        text: __t("非"),
+        attr: {
+          "aria-pressed": filter.negate ? "true" : "false",
+          "aria-label": __t("取反此条件"),
+          title: __t("取反此条件"),
+        },
+      });
+      neg.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        filter.negate ? delete filter.negate : (filter.negate = !0);
+        this.applyFilterPanelChange(!0);
+      });
       const rm = row.createEl("button", {
         cls: "og-fp-remove",
         type: "button",
@@ -5230,36 +5642,33 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       });
       (rm.appendChild(v("minusCircle", "og-fp-remove-ic")),
         rm.addEventListener("click", (ev) => {
-          (ev.stopPropagation(),
-            (this.filters = this.filters.filter((f) => f !== filter)),
-            this.applyFilterPanelChange(!0));
+          ev.stopPropagation();
+          this.filterGroup = removeFilterNode(this.filterGroup, filter);
+          this.applyFilterPanelChange(!0);
         }));
       return row;
     }
     changeFilterField(filter, colId) {
       const col = this.doc.columns.find((c) => c.id === colId);
       if (!col) return;
-      const idx = this.filters.indexOf(filter);
-      if (idx < 0) return;
       const op = Se(col.type)[0];
-      ((this.filters[idx] = { columnId: colId, op: op ? op.op : "contains", value: "" }),
+      ((filter.columnId = colId), (filter.op = op ? op.op : "contains"), (filter.value = ""),
         this.applyFilterPanelChange(!0));
     }
     changeFilterOp(filter, op) {
-      const idx = this.filters.indexOf(filter);
-      if (idx < 0) return;
-      ((this.filters[idx] = { columnId: filter.columnId, op, value: filter.value ?? "" }),
-        this.applyFilterPanelChange(!0));
+      ((filter.op = op), (filter.value = filter.value ?? ""), this.applyFilterPanelChange(!0));
     }
-    openFilterFieldMenu(anchor) {
+    openFilterFieldMenu(anchor, group) {
       const rc = anchor.getBoundingClientRect(),
         entries = this.doc.columns.map((c) => ({
           label: c.name,
           icon: B(c.type),
           onSelect: () => {
             const op = Se(c.type)[0];
-            (this.filters.push({ columnId: c.id, op: op ? op.op : "contains", value: "" }),
-              this.applyFilterPanelChange(!0));
+            if (!this.filterGroup) this.filterGroup = { conj: "and", items: [] };
+            const target = group && filterIsGroup(group) ? group : this.filterGroup;
+            target.items.push({ columnId: c.id, op: op ? op.op : "contains", value: "" });
+            this.applyFilterPanelChange(!0);
           },
         }));
       entries.length || entries.push({ label: __t("没有可用字段"), icon: "type", disabled: !0 });
@@ -5267,11 +5676,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     addDefaultFilter() {
       if (this.doc.columns.length === 0) return null;
-      const used = new Set(this.filters.map((f) => f.columnId)),
+      if (!this.filterGroup) this.filterGroup = { conj: "and", items: [] };
+      const used = new Set(filterFlat(this.filterGroup).map((f) => f.columnId)),
         col = this.doc.columns.find((c) => !used.has(c.id)) ?? this.doc.columns[0],
         op = Se(col.type)[0];
       const filter = { columnId: col.id, op: op ? op.op : "contains", value: "" };
-      return (this.filters.push(filter), filter);
+      return (this.filterGroup.items.push(filter), filter);
     }
     addFilterFromPanel() {
       if (this.doc.columns.length === 0) {
@@ -5279,15 +5689,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         return;
       }
       (this.addDefaultFilter(), this.applyFilterPanelChange(!0));
-    }
-    setFilterMatch(e) {
-      const t = e === "any" ? "any" : "all";
-      t !== this.filterMatch &&
-        ((this.filterMatch = t),
-        this.persistViewState(),
-        this.renderFilterPanel(),
-        this.renderTable(),
-        this.renderFooter());
     }
     applyFilterPanelChange(rebuildPanel) {
       (this.persistViewState(),
@@ -5544,74 +5945,129 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         body.createDiv({ cls: "og-gp-empty", text: __t("先添加字段，再设置排序条件。") });
         return;
       }
-      const col = this.sort ? this.doc.columns.find((c) => c.id === this.sort.columnId) : null;
-      if (!col) {
+      this.sorts = this.sorts.filter((s) => this.doc.columns.some((c) => c.id === s.columnId));
+      if (this.sorts.length === 0) {
         body.createDiv({ cls: "og-gp-empty", text: __t("还没有排序条件") });
         const add = body.createEl("button", { cls: "og-gp-add", type: "button" });
         (add.appendChild(v("plus", "og-gp-add-ic")),
           add.createSpan({ text: __t("选择条件") }),
           add.appendChild(v("chevronDown", "og-gp-add-chevron")));
-        add.addEventListener("click", () => this.openSortFieldMenu(add));
+        add.addEventListener("click", () => this.openSortFieldMenu(add, null));
         return;
       }
-      const row = body.createDiv({ cls: "og-gp-row" });
-      const field = row.createEl("button", { cls: "og-gp-field", type: "button" });
-      (field.appendChild(v(B(col.type), "og-gp-ic")),
-        field.createSpan({ cls: "og-gp-label", text: col.name }),
-        field.createSpan({ cls: "og-gp-caret" }).appendChild(v("chevronDown")));
-      field.addEventListener("click", () => this.openSortFieldMenu(field));
-      const dir = this.sort.dir === "desc" ? "desc" : "asc",
-        sortWrap = row.createDiv({ cls: "og-gp-sort" });
-      const asc = sortWrap.createEl("button", {
-        cls: "og-gp-sortbtn" + (dir === "asc" ? " is-active" : ""),
+      for (let idx = 0; idx < this.sorts.length; idx++) {
+        const sort = this.sorts[idx],
+          col = this.doc.columns.find((c) => c.id === sort.columnId);
+        if (!col) continue;
+        const row = body.createDiv({ cls: "og-gp-row" });
+        row.createSpan({ cls: "og-gp-prio", text: String(idx + 1), title: __t("优先级") });
+        const field = row.createEl("button", { cls: "og-gp-field", type: "button" });
+        (field.appendChild(v(B(col.type), "og-gp-ic")),
+          field.createSpan({ cls: "og-gp-label", text: col.name }),
+          field.createSpan({ cls: "og-gp-caret" }).appendChild(v("chevronDown")));
+        field.addEventListener("click", () => this.openSortFieldMenu(field, idx));
+        const dir = sort.dir === "desc" ? "desc" : "asc",
+          sortWrap = row.createDiv({ cls: "og-gp-sort" });
+        const asc = sortWrap.createEl("button", {
+          cls: "og-gp-sortbtn" + (dir === "asc" ? " is-active" : ""),
+          type: "button",
+          text: __t("升序"),
+          attr: { "aria-pressed": dir === "asc" ? "true" : "false" },
+        });
+        const desc = sortWrap.createEl("button", {
+          cls: "og-gp-sortbtn" + (dir === "desc" ? " is-active" : ""),
+          type: "button",
+          text: __t("降序"),
+          attr: { "aria-pressed": dir === "desc" ? "true" : "false" },
+        });
+        asc.addEventListener("click", () => {
+          dir !== "asc" && ((this.sorts[idx] = { columnId: col.id, dir: "asc" }), this.applySortChange(!0));
+        });
+        desc.addEventListener("click", () => {
+          dir !== "desc" &&
+            ((this.sorts[idx] = { columnId: col.id, dir: "desc" }), this.applySortChange(!0));
+        });
+        const up = row.createEl("button", {
+          cls: "og-gp-move",
+          type: "button",
+          disabled: idx === 0,
+          attr: { "aria-label": __t("提高优先级"), title: __t("提高优先级") },
+        });
+        up.appendChild(v("chevronUp", "og-gp-move-ic"));
+        up.addEventListener("click", () => {
+          if (idx === 0) return;
+          const t = this.sorts.slice();
+          [t[idx - 1], t[idx]] = [t[idx], t[idx - 1]];
+          ((this.sorts = t), this.applySortChange(!0));
+        });
+        const down = row.createEl("button", {
+          cls: "og-gp-move",
+          type: "button",
+          disabled: idx === this.sorts.length - 1,
+          attr: { "aria-label": __t("降低优先级"), title: __t("降低优先级") },
+        });
+        down.appendChild(v("chevronDown", "og-gp-move-ic"));
+        down.addEventListener("click", () => {
+          if (idx === this.sorts.length - 1) return;
+          const t = this.sorts.slice();
+          [t[idx + 1], t[idx]] = [t[idx], t[idx + 1]];
+          ((this.sorts = t), this.applySortChange(!0));
+        });
+        const rm = row.createEl("button", {
+          cls: "og-gp-remove",
+          type: "button",
+          attr: { "aria-label": __t("移除此排序条件"), title: __t("移除") },
+        });
+        (rm.appendChild(v("x", "og-gp-remove-ic")),
+          rm.addEventListener("click", () => {
+            (this.sorts.splice(idx, 1), this.applySortChange(!0));
+          }));
+      }
+      const actions = body.createDiv({ cls: "og-fp-actions" });
+      const addBtn = actions.createEl("button", { cls: "og-fp-add", type: "button" });
+      (addBtn.appendChild(v("plus", "og-fp-add-ic")),
+        addBtn.createSpan({ text: __t("添加排序条件") }),
+        addBtn.addEventListener("click", () => this.openSortFieldMenu(addBtn, null)));
+      const clear = actions.createEl("button", {
+        cls: "og-fp-clear",
         type: "button",
-        text: __t("升序"),
-        attr: { "aria-pressed": dir === "asc" ? "true" : "false" },
+        text: __t("清除排序"),
       });
-      const desc = sortWrap.createEl("button", {
-        cls: "og-gp-sortbtn" + (dir === "desc" ? " is-active" : ""),
-        type: "button",
-        text: __t("降序"),
-        attr: { "aria-pressed": dir === "desc" ? "true" : "false" },
+      clear.addEventListener("click", () => {
+        ((this.sorts = []), this.applySortChange(!0));
       });
-      asc.addEventListener("click", () => {
-        dir !== "asc" && ((this.sort = { columnId: col.id, dir: "asc" }), this.applySortChange(!0));
-      });
-      desc.addEventListener("click", () => {
-        dir !== "desc" &&
-          ((this.sort = { columnId: col.id, dir: "desc" }), this.applySortChange(!0));
-      });
-      const rm = row.createEl("button", {
-        cls: "og-gp-remove",
-        type: "button",
-        attr: { "aria-label": __t("清除排序"), title: __t("清除排序") },
-      });
-      (rm.appendChild(v("x", "og-gp-remove-ic")),
-        rm.addEventListener("click", () => {
-          ((this.sort = null), this.applySortChange(!0));
-        }));
     }
-    openSortFieldMenu(anchor) {
+    openSortFieldMenu(anchor, idx) {
       const rc = anchor.getBoundingClientRect(),
-        current = this.sort?.columnId;
-      const entries = this.doc.columns.map((c) => ({
-        label: c.name,
-        icon: B(c.type),
-        checked: c.id === current,
-        onSelect: () => {
-          ((this.sort = { columnId: c.id, dir: this.sort?.dir ?? "asc" }),
-            this.applySortChange(!0));
-        },
-      }));
+        current = idx == null ? null : this.sorts[idx]?.columnId;
+      const entries = this.doc.columns.map((c) => {
+        const exists = this.sorts.some((s) => s.columnId === c.id);
+        return {
+          label: c.name,
+          icon: B(c.type),
+          checked: c.id === current,
+          disabled: exists && idx == null,
+          onSelect: () => {
+            if (idx == null) this.sorts.push({ columnId: c.id, dir: "asc" });
+            else if (current !== c.id) {
+              let old = this.sorts[idx];
+              let t = this.sorts.filter((s, k) => k === idx || s.columnId !== c.id);
+              let at = t.indexOf(old);
+              t[at] = { columnId: c.id, dir: old?.dir ?? "asc" };
+              this.sorts = t;
+            }
+            this.applySortChange(!0);
+          },
+        };
+      });
       entries.length || entries.push({ label: __t("没有可用字段"), icon: "type", disabled: !0 });
       new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
     }
     currentQueryState() {
       return {
         query: this.query,
-        filters: this.filters,
-        sort: this.sort,
-        filterMatch: this.filterMatch,
+        filterGroup: this.filterGroup,
+        sorts: this.sorts,
       };
     }
     renderFooter() {
@@ -5622,7 +6078,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         s = _(this.doc, this.currentQueryState()).length,
         r = n ? this.displayedOrder().length : s,
         a = [
-          s !== e || r !== s || this.query.trim() !== "" || this.filters.length > 0
+          s !== e || r !== s || this.query.trim() !== "" || filterFlat(this.filterGroup).length > 0
             ? CURRENT_LANG === "en"
               ? `${e} rows total · ${r} shown`
               : `\u5171 ${e} \u884C \xB7 \u663E\u793A ${r} \u884C`
@@ -5990,6 +6446,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         Ce.appendChild(J),
         Y.appendChild(Ce),
         l && l.groups.length > 0 ? u.appendChild(G) : (G.appendChild(Y), u.appendChild(G)),
+        Object.keys(this.summaries).length > 0 &&
+          r.length > 0 &&
+          a.length > 0 &&
+          u.appendChild(this.buildSummaryRow(r, a)),
         (this.selHeaderEl = activeDocument.createElement("div")),
         (this.selHeaderEl.className = "og-sel-header"),
         e.appendChild(this.selHeaderEl),
@@ -6004,6 +6464,64 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           L = e.querySelector(y);
         L ? (L.focus(), L.dataset.selectOnFocus === "1" && L.select()) : (this.editing = null);
       }
+    }
+    buildSummaryRow(cols, rows) {
+      const tr = activeDocument.createElement("tr");
+      tr.className = "og-sum-row";
+      const idxTd = activeDocument.createElement("td");
+      ((idxTd.className = "og-td og-td-index og-sum-index"),
+        (idxTd.textContent = __t("汇总")),
+        tr.appendChild(idxTd));
+      for (const col of cols) {
+        const td = activeDocument.createElement("td");
+        ((td.className =
+          "og-td og-sum-cell" +
+          (col.type === "number" || col.type === "progress" || col.type === "autoNumber"
+            ? " is-num"
+            : "")),
+          (td.dataset.colId = col.id));
+        const key = this.summaries[col.id],
+          val = key ? summarizeColumn(col, rows, key) : "",
+          btn = activeDocument.createElement("button");
+        ((btn.type = "button"),
+          (btn.className = "og-sum-btn" + (key ? " is-set" : "")),
+          (btn.textContent = key ? val || "—" : "＋"),
+          (btn.title = key
+            ? `${summaryLabel(col, key)} · ${__t("点击修改")}`
+            : __t("设置列汇总")),
+          btn.addEventListener("click", (ev) => {
+            (ev.stopPropagation(), this.openSummaryMenu(btn, col.id));
+          }),
+          td.appendChild(btn),
+          tr.appendChild(td));
+      }
+      const tail = activeDocument.createElement("td");
+      ((tail.className = "og-td og-td-actions"), tr.appendChild(tail));
+      return tr;
+    }
+    openSummaryMenu(anchor, colId) {
+      const col = this.doc.columns.find((c) => c.id === colId);
+      if (!col) return;
+      const rc = anchor.getBoundingClientRect(),
+        cur = this.summaries[colId] ?? "none",
+        entries = summarizeOptions(col).map((o) =>
+          o.separator
+            ? o
+            : {
+                label: o.label,
+                icon: o.key === "none" ? "x" : "calculator",
+                checked: cur === o.key,
+                onSelect: () => {
+                  if (o.key === "none") delete this.summaries[colId];
+                  else this.summaries[colId] = o.key;
+                  (this.persistViewState(),
+                    this.renderTable(),
+                    this.renderToolbarState(),
+                    this.renderFooter());
+                },
+              },
+        );
+      new oe({ x: Math.round(rc.left), y: Math.round(rc.bottom + 4), anchor, entries });
     }
     renderViewEmpty(e, t, n, s, r) {
       e.empty();
@@ -6629,7 +7147,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       r.className = "og-td og-td-index";
       let l = this.selectedRows.has(e.id);
       l && s.classList.add("is-selected");
-      let a = !this.groupBy && !this.sort;
+      let a = !this.groupBy && this.sorts.length === 0;
       if (a) {
         let g = activeDocument.createElement("span");
         ((g.className = "og-row-grip"),
@@ -6747,9 +7265,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     buildHeaderCell(e) {
       let t = activeDocument.createElement("th");
-      ((t.className = "og-th og-th-col"),
-        (t.dataset.colId = e.id),
-        this.sort?.columnId === e.id && t.classList.add("is-sorted"));
+      ((t.className = "og-th og-th-col"), (t.dataset.colId = e.id));
+      let sortIdx = this.sorts.findIndex((s) => s.columnId === e.id);
+      (sortIdx >= 0 && t.classList.add("is-sorted"),
+        (t.dataset.sortPrio = sortIdx >= 0 ? String(sortIdx + 1) : ""));
       let n = activeDocument.createElement("div");
       n.className = "og-th-inner";
       let s = activeDocument.createElement("span");
@@ -6759,11 +7278,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         ((r.className = "og-col-name"),
         (r.textContent = e.name),
         n.appendChild(r),
-        this.sort?.columnId === e.id)
+        sortIdx >= 0)
       ) {
         let c = activeDocument.createElement("span");
         ((c.className = "og-sort-mark"),
-          c.appendChild(v(this.sort.dir === "desc" ? "arrowDown" : "arrowUp")),
+          c.appendChild(v(this.sorts[sortIdx].dir === "desc" ? "arrowDown" : "arrowUp")),
+          this.sorts.length > 1 &&
+            c.createSpan({ cls: "og-sort-prio", text: String(sortIdx + 1) }),
           n.appendChild(c));
       }
       let l = activeDocument.createElement("button");
@@ -6874,7 +7395,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           .forEach((t) => t.classList.remove("is-dragging"));
     }
     onRowDragStart(e, t, n) {
-      if (!e.dataTransfer || this.groupBy || this.sort) {
+      if (!e.dataTransfer || this.groupBy || this.sorts.length > 0) {
         e.preventDefault();
         return;
       }
@@ -7388,6 +7909,127 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             activeDocument.removeEventListener("mouseup", d));
         }));
     }
+    selectionBounds() {
+      const ro = this.displayedOrder(),
+        co = this.visibleColumns();
+      let cells = Array.from(this.selectedCells);
+      if (cells.length === 0) {
+        if (!this.focused) return null;
+        cells = [`${this.focused.rowId}|${this.focused.colId}`];
+      }
+      let rs = new Set(),
+        cs = new Set();
+      for (const k of cells) {
+        const i = k.indexOf("|");
+        if (i < 0) continue;
+        let r = ro.findIndex((x) => x.id === k.slice(0, i)),
+          c = co.findIndex((x) => x.id === k.slice(i + 1));
+        if (r >= 0 && c >= 0) {
+          rs.add(r);
+          cs.add(c);
+        }
+      }
+      if (rs.size === 0 || cs.size === 0) return null;
+      let r0 = Math.min(...rs),
+        r1 = Math.max(...rs),
+        c0 = Math.min(...cs),
+        c1 = Math.max(...cs);
+      return { rows: ro.slice(r0, r1 + 1), cols: co.slice(c0, c1 + 1) };
+    }
+    copyCellText(o, i) {
+      let e = i.cells[o.id];
+      if (o.type === "checkbox") return e === !0 ? "TRUE" : "FALSE";
+      if (o.type === "select") return M(o, e)?.name ?? "";
+      if (o.type === "multiselect")
+        return Array.isArray(e)
+          ? e
+              .map((t) => M(o, t)?.name ?? "")
+              .filter(Boolean)
+              .join(", ")
+          : "";
+      if (o.type === "progress" || o.type === "number" || o.type === "autoNumber")
+        return typeof e == "number" && Number.isFinite(e) ? String(e) : "";
+      return W(o, e).replace(/\t/g, " ").replace(/\r?\n/g, " ");
+    }
+    copySelectionToClipboard() {
+      const b = this.selectionBounds();
+      if (!b) return;
+      const text = b.rows
+        .map((r) => b.cols.map((c) => this.copyCellText(c, r)).join("\t"))
+        .join("\n");
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText == "function") {
+          navigator.clipboard.writeText(text).catch(() => this.writeClipboardFallback(text));
+        } else this.writeClipboardFallback(text);
+      } catch {
+        this.writeClipboardFallback(text);
+      }
+    }
+    writeClipboardFallback(e) {
+      try {
+        const t = activeDocument.createElement("textarea");
+        ((t.value = e),
+          (t.style.position = "fixed"),
+          (t.style.left = "-9999px"),
+          (t.style.opacity = "0"),
+          activeDocument.body.appendChild(t),
+          t.select(),
+          activeDocument.execCommand("copy"),
+          t.remove());
+      } catch { /* ignore */ }
+    }
+    onGridPaste(e) {
+      if (!this.loadedOnce || this.loadError) return;
+      if (this.currentView().type !== "table") return;
+      if (this.editing) return;
+      const target = e.target;
+      if (target && target.closest && target.closest("input,textarea,select,[contenteditable=true]"))
+        return;
+      let start = this.focused;
+      if (this.selectedCells.size > 1) {
+        const b = this.selectionBounds();
+        b && (start = { rowId: b.rows[0].id, colId: b.cols[0].id });
+      }
+      if (!start) return;
+      const text = e.clipboardData?.getData("text/plain");
+      if (!text) return;
+      e.preventDefault();
+      this.pasteTextAt(start.rowId, start.colId, text);
+    }
+    pasteTextAt(e, t, n) {
+      const ro = this.displayedOrder(),
+        co = this.visibleColumns(),
+        ri = ro.findIndex((x) => x.id === e),
+        ci = co.findIndex((x) => x.id === t);
+      if (ri < 0 || ci < 0) return;
+      const grid = n.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").map((r) => r.split("\t"));
+      let doc = this.doc,
+        changed = 0,
+        skipped = 0;
+      for (let a = 0; a < grid.length; a++) {
+        const row = ro[ri + a];
+        if (!row) break;
+        for (let b = 0; b < grid[a].length; b++) {
+          const col = co[ci + b];
+          if (!col) break;
+          const p = parsePastedValue(col, grid[a][b]);
+          if (p.skip || p.value === void 0) {
+            skipped += 1;
+            continue;
+          }
+          const cur = row.cells[col.id] ?? null;
+          if (JSON.stringify(cur) === JSON.stringify(p.value)) continue;
+          doc = S(doc, row.id, col.id, p.value);
+          changed += 1;
+        }
+      }
+      if (changed > 0) {
+        this.commit(doc, `paste:${Date.now()}`);
+        this.applyCellSelectionToDom();
+      }
+      if (skipped > 0 && changed === 0)
+        new E.Notice(__t("粘贴的内容与字段类型不匹配，未写入"), 2500);
+    }
     clearSelectedCells() {
       if (this.selectedCells.size === 0) return;
       let e = this.doc,
@@ -7469,6 +8111,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       }
       if (c && e.key.toLowerCase() === "y") {
         (e.preventDefault(), this.redo());
+        return;
+      }
+      if (c && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        this.copySelectionToClipboard();
         return;
       }
       if (
@@ -7676,8 +8323,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           createdTime: "clock",
           lastModifiedTime: "history",
         },
-        l = this.sort?.columnId === t && this.sort.dir === "asc",
-        a = this.sort?.columnId === t && this.sort.dir === "desc",
+        sortIdx0 = this.sorts.findIndex((s) => s.columnId === t),
+        l = sortIdx0 >= 0 && this.sorts[sortIdx0].dir === "asc",
+        a = sortIdx0 >= 0 && this.sorts[sortIdx0].dir === "desc",
         c = {
           text: [__t("\u6309\u6587\u672C\u5347\u5E8F"), __t("\u6309\u6587\u672C\u964D\u5E8F")],
           number: [__t("\u6309\u6570\u5B57\u5347\u5E8F"), __t("\u6309\u6570\u5B57\u964D\u5E8F")],
@@ -7723,7 +8371,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             label: __t("\u6E05\u9664\u6392\u5E8F"),
             icon: "x",
             onSelect: () => {
-              ((this.sort = null),
+              ((this.sorts = this.sorts.filter((f) => f.columnId !== t)),
                 this.persistViewState(),
                 this.renderToolbarState(),
                 this.renderTable(),
@@ -7756,6 +8404,28 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         g.push(
           { separator: !0 },
           { label: __t("\u6392\u5E8F"), icon: "arrowUpDown", checked: l || a, submenu: h },
+          {
+            label: __t("\u5217\u6C47\u603B"),
+            icon: "calculator",
+            checked: !!this.summaries[t],
+            submenu: summarizeOptions(n).map((o) =>
+              o.separator
+                ? o
+                : {
+                    label: o.label,
+                    icon: o.key === "none" ? "x" : "calculator",
+                    checked: (this.summaries[t] ?? "none") === o.key,
+                    onSelect: () => {
+                      if (o.key === "none") delete this.summaries[t];
+                      else this.summaries[t] = o.key;
+                      (this.persistViewState(),
+                        this.renderTable(),
+                        this.renderToolbarState(),
+                        this.renderFooter());
+                    },
+                  },
+            ),
+          },
           {
             label:
               this.groupBy === t
@@ -8146,8 +8816,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         ),
         s = () => {
           (this.groupBy === e && (this.groupBy = null),
-            (this.filters = this.filters.filter((r) => r.columnId !== e)),
-            this.sort?.columnId === e && (this.sort = null),
+            (this.filterGroup = pruneFilterTree(this.filterGroup, (r) => r !== e)),
+            (this.sorts = this.sorts.filter((r) => r.columnId !== e)),
+            delete this.summaries[e],
             this.hiddenColumns.delete(e),
             this.collapsedGroups.forEach((r) => {
               r.startsWith(`${e}|`) && this.collapsedGroups.delete(r);
@@ -8217,10 +8888,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.commit(Lt(this.doc, e));
     }
     toggleSort(e, t) {
-      (this.sort?.columnId === e && this.sort.dir === t
-        ? (this.sort = null)
-        : (this.sort = { columnId: e, dir: t }),
-        this.persistViewState(),
+      let n = this.sorts.findIndex((s) => s.columnId === e);
+      n >= 0 && this.sorts[n].dir === t
+        ? this.sorts.splice(n, 1)
+        : n >= 0
+          ? this.sorts.splice(n, 1, { columnId: e, dir: t })
+          : this.sorts.unshift({ columnId: e, dir: t });
+      (this.persistViewState(),
         this.renderToolbarState(),
         this.renderTable(),
         this.renderFooter());
@@ -8405,6 +9079,30 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           checkCallback: (e) => {
             let t = this.getActiveGrid();
             return t ? (e || t.focusSearch(), !0) : !1;
+          },
+        }),
+        this.addCommand({
+          id: "add-row",
+          name: __t("\u5728\u5F53\u524D\u591A\u7EF4\u8868\u683C\u4E2D\u65B0\u5EFA\u4E00\u884C"),
+          checkCallback: (e) => {
+            let t = this.getActiveGrid();
+            return t ? (e || t.onAddRow(), !0) : !1;
+          },
+        }),
+        this.addCommand({
+          id: "toggle-wrap-text",
+          name: __t("\u5728\u5F53\u524D\u591A\u7EF4\u8868\u683C\u4E2D\u5207\u6362\u81EA\u52A8\u6362\u884C"),
+          checkCallback: (e) => {
+            let t = this.getActiveGrid();
+            return t ? (e || t.toggleWrapText(), !0) : !1;
+          },
+        }),
+        this.addCommand({
+          id: "copy-cells",
+          name: __t("\u590D\u5236\u9009\u4E2D\u5355\u5143\u683C"),
+          checkCallback: (e) => {
+            let t = this.getActiveGrid();
+            return t ? (e || t.copySelectionToClipboard(), !0) : !1;
           },
         }),
         this.registerEvent(

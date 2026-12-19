@@ -4954,3 +4954,308 @@ table.og-table td.og-cell.is-cell-selected,
 table.og-table td.og-cell.is-cell-selected.is-focused {
   box-shadow: inset 0 0 0 2px var(--og-accent);
 }
+
+/* ---------- 视图增强：自动换行 / 列汇总 / 多列排序 / 筛选组 ---------- */
+
+/* 自动换行：行高作为最小高度，文本按列宽折行 */
+.og-grid-wrap.is-wrap-text .og-row {
+  height: auto;
+}
+
+.og-grid-wrap.is-wrap-text .og-td {
+  height: auto;
+}
+
+.og-grid-wrap.is-wrap-text .og-cell-text,
+.og-grid-wrap.is-wrap-text .og-cell-link,
+.og-grid-wrap.is-wrap-text .og-cell-note {
+  vertical-align: top;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.og-grid-wrap.is-wrap-text .og-cell-text .og-text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.og-grid-wrap.is-wrap-text .og-cell-link .og-link {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.og-grid-wrap.is-wrap-text .og-cell-link .og-link-wrap {
+  align-items: flex-start;
+}
+
+.og-grid-wrap.is-wrap-text .og-cell-note .og-note-chip {
+  align-items: flex-start;
+  white-space: normal;
+}
+
+.og-grid-wrap.is-wrap-text .og-cell-note .og-note-text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 行高菜单里的「自动换行」开关 */
+.og-rh-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--og-divider);
+}
+
+button.og-btn.og-tb-rowheight.has-wrap .og-tb-icon {
+  color: var(--og-accent);
+}
+
+/* 底部汇总行：贴底吸附，与列对齐 */
+.og-sum-row .og-td {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  height: 32px;
+  border-top: 1px solid var(--og-divider);
+  border-bottom: none;
+  background-color: var(--og-surface);
+  background-image: none;
+}
+
+.og-sum-row .og-td-index {
+  z-index: 7;
+  text-align: center;
+  color: var(--og-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.og-sum-cell {
+  padding: 0 4px !important;
+}
+
+.og-sum-cell .og-sum-btn {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--og-radius-s);
+  background: transparent;
+  color: var(--og-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 30px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.og-sum-cell.is-num .og-sum-btn {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.og-sum-cell .og-sum-btn.is-set {
+  color: var(--og-accent);
+}
+
+.og-sum-cell .og-sum-btn:not(.is-set) {
+  color: var(--og-faint);
+  font-weight: 400;
+  opacity: 0;
+}
+
+.og-sum-row:hover .og-sum-btn:not(.is-set),
+.og-sum-cell .og-sum-btn:not(.is-set):focus-visible {
+  opacity: 1;
+}
+
+.og-sum-cell .og-sum-btn:hover {
+  background: var(--og-hover);
+}
+
+.og-sum-cell .og-sum-btn:focus-visible {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -2px;
+}
+
+/* 多列排序：优先级序号与上下移动 */
+.og-gp-prio {
+  flex: 0 0 18px;
+  width: 18px;
+  text-align: center;
+  color: var(--og-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+button.og-gp-move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: var(--og-radius-s);
+  background: transparent;
+  color: var(--og-muted);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+button.og-gp-move:hover:not(:disabled) {
+  background: var(--og-hover);
+  color: var(--og-text);
+}
+
+button.og-gp-move:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.og-gp-move-ic {
+  width: 14px;
+  height: 14px;
+}
+
+.og-popover.og-sortpop {
+  width: 496px;
+}
+
+button.og-gp-sortbtn {
+  min-width: 54px;
+  padding: 0 9px;
+}
+
+.og-sort-mark {
+  align-items: center;
+  gap: 2px;
+}
+
+.og-sort-prio {
+  color: var(--og-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 筛选组：可嵌套、可整组取反、条件可单独取反 */
+.og-fg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--og-border-soft);
+  border-radius: var(--og-radius-m);
+  background: color-mix(in srgb, var(--og-text) 2.5%, transparent);
+}
+
+.og-fg.is-root {
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.og-fg-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.og-fg-conj {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--og-radius-s);
+  background: transparent;
+  color: var(--og-muted);
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.og-fg-conj:hover {
+  background: var(--og-hover);
+  color: var(--og-text);
+}
+
+button.og-fg-neg,
+button.og-f-neg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--og-radius-s);
+  background: transparent;
+  color: var(--og-faint);
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+button.og-f-neg {
+  height: 30px;
+  border-color: var(--og-border);
+}
+
+button.og-fg-neg:hover,
+button.og-f-neg:hover {
+  background: var(--og-hover);
+  color: var(--og-text);
+}
+
+button.og-fg-neg.is-active,
+button.og-f-neg.is-active {
+  border-color: var(--og-accent);
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+.og-fg-head .og-fp-remove {
+  margin-left: auto;
+}
+
+.og-fg-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.og-fg-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
