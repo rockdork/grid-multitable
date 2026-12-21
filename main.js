@@ -5391,12 +5391,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       const menu = new E.Menu();
       menu.addItem((item) =>
         item
-          .setTitle(__t("从 CSV / TSV / XLSX 导入", "Import CSV / TSV / XLSX"))
-          .setIcon("upload")
-          .onClick(() => this.plugin.openCsvImportModal()),
-      );
-      menu.addItem((item) =>
-        item
           .setTitle(__t("\u8BBE\u7F6E\u4E2D\u5FC3", "Settings"))
           .setIcon("settings")
           .onClick(() => this.openPluginSettings()),
@@ -11121,7 +11115,7 @@ const CsvImportModal = class extends O.Modal {
   onOpen() {
     const { contentEl } = this;
     (this.modalEl.addClass("og-modal-shell"),
-      this.titleEl.setText(__t("从 CSV / TSV / XLSX 导入", "Import CSV / TSV / XLSX")),
+      this.titleEl.setText(__t("从 CSV / TSV / XLSX 导入新表格", "Import a new grid from CSV / TSV / XLSX")),
       contentEl.empty(),
       contentEl.addClass("og-modal"),
       contentEl.addClass("og-csv-modal"));
@@ -11177,7 +11171,10 @@ const CsvImportModal = class extends O.Modal {
     });
     const dest = contentEl.createDiv({
       cls: "og-csv-dest",
-      text: __t("保存到：", "Save to: ") + (this.folder || __t("库根目录", "Vault root")),
+      text:
+        __t("保存到：", "Save to: ") +
+        (this.folder || __t("库根目录", "Vault root")) +
+        __t("（将创建新的 .grid 文件，不会修改已有表格）", " (creates a new .grid file; existing grids are not changed)"),
     });
     const meta = contentEl.createDiv({ cls: "og-csv-meta" });
     const preview = contentEl.createDiv({ cls: "og-csv-preview" });
@@ -11476,7 +11473,7 @@ const TemplatePickerModal = class extends O.Modal {
       {
         id: "import",
         icon: "upload",
-        name: __t("从 CSV / TSV / XLSX 导入", "Import CSV / TSV / XLSX"),
+        name: __t("从 CSV / TSV / XLSX 导入新表格", "Import a new grid from CSV / TSV / XLSX"),
         desc: __t(
           "从 CSV / TSV / XLSX 文件生成新表格，自动识别数字、日期和勾选字段。",
           "Create a new grid from a CSV / TSV / XLSX file with automatic number, date and checkbox detection.",
@@ -11498,8 +11495,8 @@ const TemplatePickerModal = class extends O.Modal {
     contentEl.createDiv({
       cls: "og-template-foot",
       text: __t(
-        "模板会创建新的 .grid 文件，不会改动已有表格。",
-        "Templates create a new .grid file and never change existing grids.",
+        "模板与导入都会创建新的 .grid 文件，不会改动已有表格。",
+        "Templates and imports create a new .grid file and never change existing grids.",
       ),
     });
   }
@@ -11521,6 +11518,18 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         this.addRibbonIcon("table", __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"), () => {
           this.createNewGrid();
         }),
+        this.registerEvent(
+          this.app.workspace.on("file-menu", (menu, file) => {
+            if (file && !(file instanceof N.TFolder)) return;
+            const target = file && file.path && file.path !== "/" ? file.path : "";
+            menu.addItem((item) =>
+              item
+                .setTitle(__t("导入 CSV / TSV / XLSX 为新表格", "Import CSV / TSV / XLSX as new grid"))
+                .setIcon("upload")
+                .onClick(() => this.openCsvImportModal(target)),
+            );
+          }),
+        ),
         this.addCommand({
           id: "create-grid",
           name: __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"),
@@ -11537,7 +11546,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         }),
         this.addCommand({
           id: "import-csv",
-          name: __t("从 CSV / TSV / XLSX 导入多维表格", "Import grid from CSV / TSV / XLSX"),
+          name: __t("从 CSV / TSV / XLSX 导入为新表格", "Import new grid from CSV / TSV / XLSX"),
           callback: () => {
             this.openCsvImportModal();
           },
@@ -11671,8 +11680,8 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         window.setTimeout(reveal, 50);
       }).open();
     }
-    openCsvImportModal() {
-      const folder = (this.settings.newFileFolder || "").trim();
+    openCsvImportModal(folderOverride) {
+      const folder = (typeof folderOverride === "string" ? folderOverride : this.settings.newFileFolder || "").trim();
       new CsvImportModal(this.app, folder, async (baseName, doc) => {
         const dir = (0, N.normalizePath)(folder || "/");
         folder && !this.app.vault.getAbstractFileByPath(dir) && (await this.app.vault.createFolder(dir));

@@ -24,7 +24,7 @@ Keywords: Obsidian multitable, database, grid, table, board, gallery, calendar, 
 - **Formula field**: reference fields with `{Field name}`, supports `+ - * / %`, comparisons, logic, `&` text concatenation, and `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`; read-only, usable in filters, sorting, summaries, copy/paste and XLSX export
 - **Calendar view**: drag a chip to another day to reschedule
 - **Templates**: run **New grid from template** from the command palette for Blank, Project tasks, Content topics, or Reading list; the tasks template includes a days-left formula and a calendar view
-- **CSV / TSV / XLSX import**: use the toolbar **More** menu, run **Import grid from CSV / TSV / XLSX** from the command palette, or pick it in the template dialog; delimiters and UTF-8 / GBK / UTF-16 encoding are detected automatically for CSV / TSV, XLSX sheets can be switched; the first-row header can be toggled with a preview, and numbers, dates and checkboxes are inferred into a new `.grid` file
+- **CSV / TSV / XLSX import**: run **Import new grid from CSV / TSV / XLSX** from the command palette, pick it in the template dialog, or right-click a folder in the file explorer; delimiters and UTF-8 / GBK / UTF-16 encoding are detected automatically for CSV / TSV, XLSX sheets can be switched; the first-row header can be toggled with a preview, and numbers, dates and checkboxes are inferred into a new `.grid` file (existing grids are never overwritten or changed)
 - **Global search**: run **Search all grids** from the command palette to search records across every `.grid` file in the vault; space-separated keywords must all match, and clicking a result opens the file and focuses the record
 - **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate to the previous or next record without closing it, and duplicate or delete records
 - **Image field**: Click an image cell to open a small upload popover; preview the current image, upload or drop a replacement, or remove the reference from that cell (the vault file is kept). Imported images are saved in your Obsidian attachment folder and previewed in table cells, cards, and the drawer; if an image file is deleted from the vault, cells show it as missing and the popover lets you re-upload or remove the reference
@@ -59,7 +59,7 @@ Add the repository `rockdork/grid-multitable` in BRAT to install the latest GitH
 4. Hover the left edge of a table row and click the expand button, or click a record in Board / Gallery / Calendar, to open the record detail drawer on the right.
 5. Click an Image cell to open its upload popover (upload / replace / remove); click a Note reference cell to pick or open a vault note.
 6. Click **Export** in the toolbar to export XLSX.
-7. Click **More** in the toolbar → **Import CSV / TSV / XLSX** to import existing table data; the import entry sits above **Settings**.
+7. Run **Import new grid from CSV / TSV / XLSX** from the command palette, pick import in the template dialog, or right-click a folder in the file explorer. Importing always creates a new `.grid` file and never overwrites or changes existing grids.
 
 ## Platform
 
