@@ -5391,6 +5391,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       const menu = new E.Menu();
       menu.addItem((item) =>
         item
+          .setTitle(__t("从 CSV / TSV / XLSX 导入", "Import CSV / TSV / XLSX"))
+          .setIcon("upload")
+          .onClick(() => this.plugin.openCsvImportModal()),
+      );
+      menu.addItem((item) =>
+        item
           .setTitle(__t("\u8BBE\u7F6E\u4E2D\u5FC3", "Settings"))
           .setIcon("settings")
           .onClick(() => this.openPluginSettings()),
@@ -10276,10 +10282,12 @@ function parseCsvDate(raw) {
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
   return `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
-function buildCsvGridDoc(text, delim, hasHeader) {
-  const { rows: parsedAll, unclosed } = parseDelimitedText(text, delim);
-  if (!parsedAll.length) return { error: __t("文件为空或没有可导入的数据", "The file is empty or has no data") };
-  const rawRows = parsedAll.map((r) => r.map((c) => String(c).trim()));
+function buildImportGridDoc(inputRows, hasHeader) {
+  if (!inputRows.length) return { error: __t("文件为空或没有可导入的数据", "The file is empty or has no data") };
+  const rawRows = inputRows
+    .map((r) => r.map((c) => String(c ?? "").trim()))
+    .filter((r) => r.some((c) => c !== ""));
+  if (!rawRows.length) return { error: __t("文件为空或没有可导入的数据", "The file is empty or has no data") };
   const headerRow = hasHeader ? rawRows[0] : null;
   const dataRows = hasHeader ? rawRows.slice(1) : rawRows;
   let colCount = 0;
@@ -10345,7 +10353,322 @@ function buildCsvGridDoc(text, delim, hasHeader) {
     rows,
     views: [{ id: Jt, name: __t("表格", "Table"), type: "table" }],
   };
-  return { doc, unclosed, stats: { rows: rows.length, columns: columns.length } };
+  return { doc, stats: { rows: rows.length, columns: columns.length } };
+}
+function buildCsvGridDoc(text, delim, hasHeader) {
+  const { rows: parsedAll, unclosed } = parseDelimitedText(text, delim);
+  const res = buildImportGridDoc(parsedAll, hasHeader);
+  return res.error ? res : { ...res, unclosed };
+}
+// ---- XLSX 导入：ZIP 读取使用标准 Web API（DecompressionStream），OOXML 由轻量扫描解析，无第三方依赖 ----
+const XLSX_DATE_BUILTINS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]),
+  XLSX_DATETIME_BUILTINS = new Set([18, 19, 20, 21, 22, 45, 46, 47]);
+function decodeXmlText(s) {
+  return String(s ?? "").replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (m, code) => {
+    if (code[0] === "#") {
+      const cp = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      if (!Number.isFinite(cp) || cp < 0 || cp > 0x10ffff) return "";
+      try {
+        return String.fromCodePoint(cp);
+      } catch {
+        return "";
+      }
+    }
+    return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[code] ?? m;
+  });
+}
+function parseXmlAttrs(raw) {
+  const attrs = {},
+    re = /([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let m;
+  for (; (m = re.exec(raw)); ) {
+    const key = m[1].includes(":") ? m[1].slice(m[1].indexOf(":") + 1) : m[1];
+    attrs[key] = decodeXmlText(m[2] ?? m[3] ?? "");
+  }
+  return attrs;
+}
+function scanXmlElements(xml, tagName, onElement) {
+  const tag = `(?:[A-Za-z0-9_]+:)?${tagName}`,
+    re = new RegExp(`<${tag}(?=[\\s/>])([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${tag}>)`, "g");
+  let m;
+  for (; (m = re.exec(String(xml ?? ""))); ) onElement(parseXmlAttrs(m[1]), m[2] ?? "");
+}
+function collectXmlText(inner) {
+  const cleaned = String(inner ?? "").replace(/<(?:[A-Za-z0-9_]+:)?rPh\b[^>]*>[\s\S]*?<\/(?:[A-Za-z0-9_]+:)?rPh>/g, "");
+  let out = "",
+    m;
+  const re = /<(?:[A-Za-z0-9_]+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?t>/g;
+  for (; (m = re.exec(cleaned)); ) out += decodeXmlText(m[1]);
+  return out;
+}
+function readZipDirectory(bytes) {
+  const len = bytes.length;
+  if (len < 22) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = len - 22; i >= Math.max(0, len - 65557); i--) {
+    if (view.getUint32(i, !0) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) return null;
+  const count = view.getUint16(eocd + 10, !0),
+    cdOffset = view.getUint32(eocd + 16, !0);
+  if (count === 0xffff || cdOffset === 0xffffffff || cdOffset >= len) return null;
+  const entries = new Map(),
+    td = new TextDecoder("utf-8");
+  let p = cdOffset;
+  for (let n = 0; n < count; n++) {
+    if (p + 46 > len || view.getUint32(p, !0) !== 0x02014b50) return null;
+    const method = view.getUint16(p + 10, !0),
+      compSize = view.getUint32(p + 20, !0),
+      uncompSize = view.getUint32(p + 24, !0),
+      nameLen = view.getUint16(p + 28, !0),
+      extraLen = view.getUint16(p + 30, !0),
+      commentLen = view.getUint16(p + 32, !0),
+      localOffset = view.getUint32(p + 42, !0);
+    if (p + 46 + nameLen > len || compSize === 0xffffffff || localOffset === 0xffffffff) return null;
+    const name = td.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    entries.set(name, { method, compSize, uncompSize, localOffset });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+function findZipKey(entries, name) {
+  if (entries.has(name)) return name;
+  const lower = name.toLowerCase();
+  for (const key of entries.keys()) if (key.toLowerCase() === lower) return key;
+  return null;
+}
+async function readZipEntry(bytes, entries, name) {
+  const key = findZipKey(entries, name);
+  if (!key) return null;
+  const e = entries.get(key),
+    view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+    invalid = () => new Error(__t("XLSX 文件已损坏，无法读取", "The XLSX file is corrupted and cannot be read"));
+  if (e.localOffset + 30 > bytes.length || view.getUint32(e.localOffset, !0) !== 0x04034b50) throw invalid();
+  const start = e.localOffset + 30 + view.getUint16(e.localOffset + 26, !0) + view.getUint16(e.localOffset + 28, !0),
+    end = start + e.compSize;
+  if (end > bytes.length) throw invalid();
+  const data = bytes.subarray(start, end);
+  if (e.method === 0) return data;
+  if (e.method !== 8) throw new Error(__t("XLSX 使用了不支持的压缩方式", "The XLSX uses an unsupported compression method"));
+  if (typeof DecompressionStream != "function")
+    throw new Error(__t("当前环境不支持解压 XLSX", "XLSX decompression is not supported in this environment"));
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")),
+    buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+function resolveXlsxPath(baseDir, target) {
+  let t = String(target || "").replace(/\\/g, "/");
+  if (t.startsWith("/")) return t.slice(1);
+  const parts = (baseDir ? baseDir.split("/") : []).concat(t.split("/")),
+    out = [];
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    if (part === "..") out.pop();
+    else out.push(part);
+  }
+  return out.join("/");
+}
+function classifyXlsxDateFormat(fmtId, code) {
+  if (XLSX_DATE_BUILTINS.has(fmtId)) return XLSX_DATETIME_BUILTINS.has(fmtId) ? "datetime" : "date";
+  if (code == null) return null;
+  const fmt = String(code);
+  if (!fmt || /^\s*general\s*$/i.test(fmt)) return null;
+  const stripped = fmt
+    .replace(/"[^"]*"/g, "")
+    .replace(/\\./g, "")
+    .replace(/_.|\*./g, "")
+    .replace(/\[[^\]]*\]/g, (m) => (/^\[(h+|m+|s+)\]$/i.test(m) ? "h" : ""));
+  if (!/[ymdhs]/i.test(stripped)) return null;
+  return /[hs]/i.test(stripped) || /am\/pm|a\/p/i.test(stripped) ? "datetime" : "date";
+}
+function parseXlsxStyles(xml) {
+  if (!xml) return () => null;
+  const customFmt = new Map(),
+    xfFmt = [],
+    cellXfs = String(xml).match(/<(?:[A-Za-z0-9_]+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?cellXfs>/);
+  scanXmlElements(xml, "numFmt", (attrs) => {
+    if (attrs.numFmtId != null) customFmt.set(Number(attrs.numFmtId), attrs.formatCode || "");
+  });
+  cellXfs &&
+    scanXmlElements(cellXfs[1], "xf", (attrs) => {
+      xfFmt.push(attrs.numFmtId != null ? Number(attrs.numFmtId) : 0);
+    });
+  return (styleIdx) => {
+    if (!Number.isInteger(styleIdx) || styleIdx < 0 || styleIdx >= xfFmt.length) return null;
+    const id = xfFmt[styleIdx];
+    return classifyXlsxDateFormat(id, customFmt.get(id));
+  };
+}
+function parseXlsxSharedStrings(xml) {
+  const list = [];
+  xml &&
+    scanXmlElements(xml, "si", (_attrs, inner) => {
+      list.push(collectXmlText(inner));
+    });
+  return list;
+}
+function excelSerialToDateTime(serial, date1904, withTime) {
+  if (!Number.isFinite(serial) || serial < 0 || serial > 2958466) return null;
+  let days = Math.floor(serial),
+    frac = serial - days;
+  if (!date1904 && days === 60) return null; // Excel 的 1900-02-29 并不存在
+  let ms = date1904
+    ? Date.UTC(1904, 0, 1) + days * 86400000
+    : Date.UTC(1899, 11, 31) + days * 86400000 - (days > 60 ? 86400000 : 0);
+  let sec = Math.round(frac * 86400);
+  if (sec >= 86400) ((sec -= 86400), (ms += 86400000));
+  const d = new Date(ms),
+    pad = (n) => String(n).padStart(2, "0"),
+    datePart = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  if (!withTime) return datePart;
+  const hh = Math.floor(sec / 3600),
+    mm = Math.floor((sec % 3600) / 60),
+    ss = sec % 60,
+    timePart = `${pad(hh)}:${pad(mm)}` + (ss ? `:${pad(ss)}` : "");
+  return days === 0 ? timePart : `${datePart} ${timePart}`;
+}
+function readXlsxCellValue(attrs, inner, ctx) {
+  const t = attrs.t || "n";
+  if (t === "inlineStr") {
+    const isMatch = inner && inner.match(/<(?:[A-Za-z0-9_]+:)?is\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?is>/);
+    return isMatch ? collectXmlText(isMatch[1]) : "";
+  }
+  const vMatch = inner && inner.match(/<(?:[A-Za-z0-9_]+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?v>/);
+  if (!vMatch) return "";
+  const raw = decodeXmlText(vMatch[1]);
+  if (t === "s") {
+    const idx = Number(raw);
+    return Number.isInteger(idx) && idx >= 0 && idx < ctx.sharedStrings.length ? ctx.sharedStrings[idx] : "";
+  }
+  if (t === "b") return raw === "1" || raw.toLowerCase() === "true" ? "true" : "false";
+  if (t === "e") return "";
+  if (t === "str") return raw;
+  if (t === "d") {
+    const dm = /^(\d{4}-\d{2}-\d{2})/.exec(raw.trim());
+    return dm ? dm[1] : raw;
+  }
+  const rawText = raw.trim();
+  if (!rawText) return "";
+  const num = Number(rawText);
+  if (!Number.isFinite(num)) return rawText;
+  const kind = ctx.dateKindOfStyle(attrs.s != null ? Number(attrs.s) : 0);
+  if (kind === "date" || kind === "datetime") {
+    const text = excelSerialToDateTime(num, ctx.date1904, kind === "datetime");
+    if (text) return text;
+  }
+  return rawText;
+}
+function parseXlsxSheetRows(xml, ctx) {
+  const sdMatch = String(xml ?? "").match(/<(?:[A-Za-z0-9_]+:)?sheetData\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sheetData>/);
+  if (!sdMatch) return [];
+  const rows = [];
+  scanXmlElements(sdMatch[1], "row", (_rowAttrs, rowInner) => {
+    const cells = [];
+    scanXmlElements(rowInner, "c", (attrs, cellInner) => {
+      let col = cells.length;
+      if (attrs.r) {
+        const m = /^([A-Z]+)\d+$/i.exec(attrs.r.trim());
+        if (m) {
+          col = 0;
+          const letters = m[1].toUpperCase();
+          for (let k = 0; k < letters.length; k++) col = col * 26 + (letters.charCodeAt(k) - 64);
+          col -= 1;
+        }
+      }
+      if (col >= 0 && col < 16384) cells[col] = readXlsxCellValue(attrs, cellInner, ctx);
+    });
+    for (let k = 0; k < cells.length; k++) if (cells[k] === void 0) cells[k] = "";
+    rows.push(cells);
+  });
+  return rows;
+}
+async function parseXlsxWorkbook(bytes) {
+  const invalid = () =>
+    new Error(__t("不是有效的 XLSX 文件（文件可能已损坏）", "Not a valid XLSX file (it may be corrupted)"));
+  if (!bytes || bytes.length < 4) throw invalid();
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0)
+    throw new Error(
+      __t(
+        "不支持加密工作簿或旧版 .xls；请在 Excel 中另存为未加密的 .xlsx 或 CSV",
+        "Encrypted workbooks and legacy .xls are not supported; save as an unencrypted .xlsx or CSV from Excel",
+      ),
+    );
+  const entries = readZipDirectory(bytes);
+  if (!entries) throw invalid();
+  const td = new TextDecoder("utf-8"),
+    readText = async (name) => {
+      const data = await readZipEntry(bytes, entries, name);
+      return data ? td.decode(data) : null;
+    };
+  let wbPath = "xl/workbook.xml";
+  const rootRels = await readText("_rels/.rels");
+  rootRels &&
+    scanXmlElements(rootRels, "Relationship", (attrs) => {
+      /\/officeDocument$/.test(attrs.Type || "") && attrs.Target && (wbPath = resolveXlsxPath("", attrs.Target));
+    });
+  const wbXml = await readText(wbPath);
+  if (!wbXml)
+    throw new Error(__t("不是有效的 XLSX 文件（缺少工作簿内容）", "Not a valid XLSX file (workbook content is missing)"));
+  const slash = wbPath.lastIndexOf("/"),
+    wbDir = slash >= 0 ? wbPath.slice(0, slash) : "",
+    wbFile = slash >= 0 ? wbPath.slice(slash + 1) : wbPath,
+    rels = new Map();
+  const relsXml = await readText((wbDir ? wbDir + "/" : "") + "_rels/" + wbFile + ".rels");
+  relsXml &&
+    scanXmlElements(relsXml, "Relationship", (attrs) => {
+      attrs.Id && rels.set(attrs.Id, { target: attrs.Target || "", type: attrs.Type || "" });
+    });
+  const relTarget = (suffix, fallback) => {
+    for (const rel of rels.values()) if (rel.type.endsWith(suffix) && rel.target) return resolveXlsxPath(wbDir, rel.target);
+    return resolveXlsxPath(wbDir, fallback);
+  };
+  let date1904 = !1;
+  scanXmlElements(wbXml, "workbookPr", (attrs) => {
+    date1904 = attrs.date1904 === "1" || attrs.date1904 === "true";
+  });
+  const ctx = {
+    sharedStrings: parseXlsxSharedStrings(await readText(relTarget("/sharedStrings", "sharedStrings.xml"))),
+    dateKindOfStyle: parseXlsxStyles(await readText(relTarget("/styles", "styles.xml"))),
+    date1904,
+  };
+  const sheetDefs = [];
+  scanXmlElements(wbXml, "sheet", (attrs) => {
+    const rel = attrs.id ? rels.get(attrs.id) : null;
+    if (!rel || !rel.target) return;
+    if (rel.type && !rel.type.endsWith("/worksheet")) return;
+    sheetDefs.push({
+      name: attrs.name || `Sheet${sheetDefs.length + 1}`,
+      hidden: !!attrs.state && attrs.state !== "visible",
+      path: resolveXlsxPath(wbDir, rel.target),
+    });
+  });
+  if (!sheetDefs.length) throw new Error(__t("工作簿中没有可用的工作表", "The workbook has no sheets"));
+  const sheetXmls = [];
+  for (const def of sheetDefs) {
+    const xml = await readText(def.path);
+    if (!xml) throw new Error(__t("读取工作表失败", "Failed to read worksheet"));
+    sheetXmls.push(xml);
+  }
+  const sheets = sheetDefs.map((def, idx) => {
+    let cached = null;
+    return {
+      name: def.name,
+      hidden: def.hidden,
+      getRows: () => (cached ? cached : (cached = parseXlsxSheetRows(sheetXmls[idx], ctx))),
+    };
+  });
+  return { sheets };
+}
+function buildXlsxGridDoc(book, sheetIndex, hasHeader) {
+  if (!book || !Array.isArray(book.sheets) || !book.sheets.length)
+    return { error: __t("工作簿中没有可用的工作表", "The workbook has no sheets") };
+  const idx = Math.max(0, Math.min(sheetIndex || 0, book.sheets.length - 1)),
+    rows = book.sheets[idx].getRows();
+  return buildImportGridDoc(rows, hasHeader);
 }
 function buildGridTemplate(kind) {
   const doc = (columns, views) => ({ format: "obsidian-grid", version: 1, columns, rows: [], views });
@@ -10718,6 +11041,9 @@ const CsvImportModal = class extends O.Modal {
     this.delimMode = "auto";
     this.hasHeader = !0;
     this.busy = !1;
+    this.fileKind = "text";
+    this.book = null;
+    this.sheetIndex = 0;
   }
   readFileBuffer(buf) {
     const bytes = new Uint8Array(buf);
@@ -10736,6 +11062,7 @@ const CsvImportModal = class extends O.Modal {
     }
   }
   buildDoc() {
+    if (this.fileKind === "xlsx") return buildXlsxGridDoc(this.book, this.sheetIndex, this.hasHeader);
     const text = this.text;
     if (!text.trim()) return { error: __t("文件为空或没有可导入的数据", "The file is empty or has no data") };
     const delim = this.delimMode === "auto" ? detectDelimiter(text) : this.delimMode;
@@ -10744,7 +11071,7 @@ const CsvImportModal = class extends O.Modal {
   onOpen() {
     const { contentEl } = this;
     (this.modalEl.addClass("og-modal-shell"),
-      this.titleEl.setText(__t("从 CSV / TSV 导入", "Import CSV / TSV")),
+      this.titleEl.setText(__t("从 CSV / TSV / XLSX 导入", "Import CSV / TSV / XLSX")),
       contentEl.empty(),
       contentEl.addClass("og-modal"),
       contentEl.addClass("og-csv-modal"));
@@ -10752,21 +11079,24 @@ const CsvImportModal = class extends O.Modal {
     const fileInput = pickRow.createEl("input", {
       cls: "og-csv-file-input",
       type: "file",
-      attr: { accept: ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" },
+      attr: {
+        accept:
+          ".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      },
     });
     fileInput.style.display = "none";
     const pickBtn = pickRow.createEl("button", {
       cls: "og-btn",
       type: "button",
-      text: __t("选择 CSV / TSV 文件", "Choose CSV / TSV file"),
+      text: __t("选择 CSV / TSV / XLSX 文件", "Choose CSV / TSV / XLSX file"),
     });
     pickBtn.addEventListener("click", () => fileInput.click());
     const pickName = pickRow.createSpan({ cls: "og-csv-filename" });
     pickRow.createDiv({
       cls: "og-csv-hint",
       text: __t(
-        "支持逗号、制表符、分号分隔，自动识别 UTF-8 / GBK 编码。",
-        "Supports comma, tab and semicolon delimiters; detects UTF-8 / GBK encoding.",
+        "CSV / TSV 支持逗号、制表符、分号分隔并自动识别 UTF-8 / GBK 编码；XLSX 读取单元格值（公式取保存的计算结果）。",
+        "CSV / TSV support comma, tab and semicolon delimiters and detect UTF-8 / GBK encoding; XLSX reads cell values (formulas use the saved result).",
       ),
     });
     const options = contentEl.createDiv({ cls: "og-csv-options" });
@@ -10784,6 +11114,10 @@ const CsvImportModal = class extends O.Modal {
       [";", "分号 ( ; )", "Semicolon ( ; )"],
     ])
       delimSel.createEl("option", { text: __t(zh, en), value: v });
+    const sheetWrap = options.createEl("label", { cls: "og-csv-field og-csv-sheet" });
+    sheetWrap.createSpan({ text: __t("工作表", "Sheet") });
+    const sheetSel = sheetWrap.createEl("select", { cls: "og-cf-select og-csv-sheet-select" });
+    sheetWrap.style.display = "none";
     const nameWrap = contentEl.createDiv({ cls: "og-csv-field og-csv-name-row" });
     nameWrap.createSpan({ text: __t("文件名", "File name") });
     const nameInput = nameWrap.createEl("input", {
@@ -10802,11 +11136,11 @@ const CsvImportModal = class extends O.Modal {
       meta.empty();
       preview.empty();
       this.errorEl.empty();
-      preview.createDiv({
-        cls: "og-csv-placeholder",
-        text: __t("选择文件后可在这里预览前几行。", "Pick a file to preview its first rows here."),
-      });
-      if (!this.text) {
+      if (this.fileKind === "xlsx" ? !this.book : !this.text) {
+        preview.createDiv({
+          cls: "og-csv-placeholder",
+          text: __t("选择文件后可在这里预览前几行。", "Pick a file to preview its first rows here."),
+        });
         importBtn.disabled = true;
         return;
       }
@@ -10857,15 +11191,39 @@ const CsvImportModal = class extends O.Modal {
       const base = this.fileName || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
       nameInput.placeholder = base;
     };
+    const resetFile = () => {
+      this.text = "";
+      this.fileKind = "text";
+      this.book = null;
+      this.sheetIndex = 0;
+      this.fileName = "";
+    };
+    const syncControls = () => {
+      const xlsx = this.fileKind === "xlsx";
+      delimWrap.style.display = xlsx ? "none" : "";
+      sheetSel.empty();
+      if (xlsx && this.book) {
+        sheetWrap.style.display = "";
+        this.book.sheets.forEach((sheet, idx) => {
+          sheetSel.createEl("option", { text: sheet.name, value: String(idx) });
+        });
+        sheetSel.value = String(this.sheetIndex);
+      } else sheetWrap.style.display = "none";
+    };
     const handleFile = async (file) => {
       if (!file) return;
       this.errorEl.empty();
+      const rawName = file.name || "";
+      let kind = "text";
       try {
+        const ext = ((rawName.match(/\.([^.]+)$/) || [])[1] || "").toLowerCase();
         if (file.size > 20 * 1024 * 1024) {
-          this.text = "";
-          this.fileName = "";
+          resetFile();
+          kind = ext === "xlsx" ? "xlsx" : "text";
+          this.fileKind = kind;
+          syncControls();
           nameInput.value = "";
-          pickName.setText(file.name || "");
+          pickName.setText(rawName);
           importBtn.disabled = true;
           meta.empty();
           preview.empty();
@@ -10878,20 +11236,58 @@ const CsvImportModal = class extends O.Modal {
           );
           return;
         }
+        if (ext === "xls" || ext === "xlsb" || ext === "ods" || ext === "numbers") {
+          kind = "xlsx";
+          throw new Error(
+            __t("不支持该格式，请另存为 .xlsx 或 CSV 后再导入", "This format is not supported; save it as .xlsx or CSV first"),
+          );
+        }
         const buf = await file.arrayBuffer();
+        if (ext === "xlsx") {
+          kind = "xlsx";
+          const book = await parseXlsxWorkbook(new Uint8Array(buf));
+          resetFile();
+          this.fileKind = "xlsx";
+          this.book = book;
+          const firstVisible = book.sheets.findIndex((s) => !s.hidden);
+          this.sheetIndex = firstVisible >= 0 ? firstVisible : 0;
+          this.fileName = rawName.replace(/\.xlsx$/i, "").trim() || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
+          pickName.setText(rawName);
+          nameInput.value = this.fileName;
+          updateNamePlaceholder();
+          syncControls();
+          refresh();
+          return;
+        }
         const text = this.readFileBuffer(buf);
+        resetFile();
         this.text = text;
-        this.fileName = (file.name || "").replace(/\.(csv|tsv|txt)$/i, "").trim() || "导入表格";
-        (pickName.setText(file.name || ""), nameInput.value = this.fileName, updateNamePlaceholder());
+        this.fileName = rawName.replace(/\.(csv|tsv|txt)$/i, "").trim() || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
+        pickName.setText(rawName);
+        nameInput.value = this.fileName;
+        updateNamePlaceholder();
+        syncControls();
         refresh();
       } catch (err) {
-        this.text = "";
+        const msg = err instanceof Error ? err.message : String(err);
+        const isXlsx = kind === "xlsx";
+        resetFile();
+        this.fileKind = kind;
+        syncControls();
         importBtn.disabled = true;
-        pickName.setText("");
+        pickName.setText(rawName);
+        nameInput.value = "";
+        preview.empty();
+        preview.createDiv({
+          cls: "og-csv-placeholder",
+          text: __t("无法预览该文件。", "Unable to preview this file."),
+        });
         this.errorEl.setText(
-          CURRENT_LANG === "en"
-            ? `Failed to read file: ${err instanceof Error ? err.message : String(err)}`
-            : `读取文件失败：${err instanceof Error ? err.message : String(err)}`,
+          isXlsx
+            ? msg
+            : CURRENT_LANG === "en"
+              ? `Failed to read file: ${msg}`
+              : `读取文件失败：${msg}`,
         );
       }
     };
@@ -10919,6 +11315,10 @@ const CsvImportModal = class extends O.Modal {
     });
     delimSel.addEventListener("change", () => {
       this.delimMode = delimSel.value;
+      refresh();
+    });
+    sheetSel.addEventListener("change", () => {
+      this.sheetIndex = Math.max(0, Number(sheetSel.value) || 0);
       refresh();
     });
     const btns = contentEl.createDiv({ cls: "og-modal-buttons" });
@@ -11014,10 +11414,10 @@ const TemplatePickerModal = class extends O.Modal {
       {
         id: "import",
         icon: "upload",
-        name: __t("从 CSV / TSV 导入", "Import CSV / TSV"),
+        name: __t("从 CSV / TSV / XLSX 导入", "Import CSV / TSV / XLSX"),
         desc: __t(
-          "从 CSV / TSV 文件生成新表格，自动识别数字、日期和勾选字段。",
-          "Create a new grid from a CSV / TSV file with automatic number, date and checkbox detection.",
+          "从 CSV / TSV / XLSX 文件生成新表格，自动识别数字、日期和勾选字段。",
+          "Create a new grid from a CSV / TSV / XLSX file with automatic number, date and checkbox detection.",
         ),
       },
     ];
@@ -11075,7 +11475,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         }),
         this.addCommand({
           id: "import-csv",
-          name: __t("从 CSV / TSV 导入多维表格", "Import grid from CSV / TSV"),
+          name: __t("从 CSV / TSV / XLSX 导入多维表格", "Import grid from CSV / TSV / XLSX"),
           callback: () => {
             this.openCsvImportModal();
           },

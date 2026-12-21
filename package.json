@@ -5,7 +5,8 @@
   "description": "Grid Multitable — a local multitable database in a single .grid file for Obsidian.",
   "main": "main.js",
   "scripts": {
-    "check": "node --check main.js"
+    "check": "node --check main.js",
+    "test": "node tests/xlsx-import.test.js"
   },
   "license": "MIT",
   "repository": {
