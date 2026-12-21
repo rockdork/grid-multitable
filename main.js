@@ -4374,7 +4374,7 @@ const oe = class {
       (this.el = activeDocument.createElement("div")),
       (this.el.className = "og-popover og-colmenu"),
       this.el.setAttribute("role", "menu"),
-      this.el.setAttribute("aria-label", __t("\u5B57\u6BB5\u64CD\u4F5C")),
+      this.el.setAttribute("aria-label", i.label ?? __t("\u5B57\u6BB5\u64CD\u4F5C")),
       (this.el.tabIndex = -1),
       activeDocument.body.appendChild(this.el),
       this.renderItems(this.el, i.entries, !1));
@@ -5752,7 +5752,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           onSelect: () => this.deleteCurrentView(),
         },
       ),
-        new oe({ x: e.clientX, y: e.clientY, anchor: t, entries: r }));
+        new oe({ x: e.clientX, y: e.clientY, anchor: t, entries: r, label: __t("\u89C6\u56FE\u64CD\u4F5C") }));
     }
     switchView(e) {
       e !== this.currentView().id &&

@@ -107,7 +107,7 @@ npm run check
 npm test
 ```
 
-`npm test` 运行 `tests/xlsx-import.test.js`（XLSX / CSV 导入回归测试，零依赖，需 Node 18+）。
+`npm test` 运行 `tests/xlsx-import.test.js`（XLSX / CSV 导入回归测试）与 `tests/tooltip.test.js`（提示气泡回归测试），零依赖，需 Node 18+。
 
 产品规格与技术约束见 [docs/PRD.md](docs/PRD.md)。
 

@@ -107,7 +107,7 @@ npm run check
 npm test
 ```
 
-`npm test` runs `tests/xlsx-import.test.js` (XLSX / CSV import regression tests, zero dependencies, Node 18+).
+`npm test` runs `tests/xlsx-import.test.js` (XLSX / CSV import regression tests) and `tests/tooltip.test.js` (tooltip behavior regression tests), zero dependencies, Node 18+.
 
 See [docs/PRD.md](docs/PRD.md) for the product spec and technical constraints.
 

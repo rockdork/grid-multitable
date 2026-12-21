@@ -1557,6 +1557,18 @@ button.og-add-row-btn .og-add-row-ic {
   }
 }
 
+/* 已展开的浮层与记录详情抽屉：容器上的 aria-label 只作无障碍名称，
+   不再弹 Obsidian 的提示气泡；容器内带 aria-label 的控件照常提示。 */
+.og-popover,
+.og-record-drawer {
+  --no-tooltip: true;
+}
+
+.og-popover [aria-label],
+.og-record-drawer [aria-label] {
+  --no-tooltip: false;
+}
+
 /* 字段操作菜单（表头 ▾ / 字段管理 ⋯ 共用） */
 
 .og-popover.og-colmenu {
@@ -4306,6 +4318,8 @@ table.og-table td.og-td-index {
 
 button.og-row-expand {
   color: var(--og-muted);
+  /* 自带 data-tip 气泡，不再叠加 Obsidian 原生的 aria-label 气泡 */
+  --no-tooltip: true;
 }
 
 button.og-row-expand:hover {

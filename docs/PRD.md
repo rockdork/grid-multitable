@@ -66,12 +66,12 @@
 - **设置中心**：经典 `PluginSettingTab.display()`；页面只保留设置项，不放介绍段落；文件夹使用库内下拉，不手输；默认根目录项为「库根目录」。
 - **样式**：类名前缀 `.og-`；全部使用 Obsidian 主题变量（`--background-* / --text-* / --interactive-accent / --radius-*`），不硬编码主题色；不覆盖 Obsidian 全局类。
 - **发布**：`manifest.json` + `package.json` 版本一致，`versions.json` 逐版本映射；Release tag 为精确 `X.Y.Z`（同提交保留 `vX.Y.Z`），附件 `main.js / manifest.json / styles.css`。
-- **代码检查**：`node --check main.js`、JSON 校验与 `node tests/xlsx-import.test.js`（纯 Node、零依赖）；实机重载 + `dev:errors`。
+- **代码检查**：`node --check main.js`、JSON 校验与 `npm test`（`tests/xlsx-import.test.js`、`tests/tooltip.test.js`，纯 Node、零依赖）；实机重载 + `dev:errors`。
 - **XLSX 导入**：不引入第三方运行时依赖；用 `DecompressionStream` 读 ZIP（仅 stored / deflate-raw），内置轻量 OOXML 扫描解析 workbook / rels / sharedStrings / styles / worksheet；日期序列号支持 1900（含 1900-02-29 边界）与 1904 纪元。
 
 ## 5. 变更日志
 
-- **未发布（main）** — 新增 XLSX 导入（工作簿多工作表选择、共享字符串、富文本、公式缓存值、日期 / 勾选识别）；工具栏三点「更多」菜单新增「从 CSV / TSV / XLSX 导入」，位于「设置中心」上方；新增导入回归测试 `tests/xlsx-import.test.js`。
+- **未发布（main）** — 新增 XLSX 导入（工作簿多工作表选择、共享字符串、富文本、公式缓存值、日期 / 勾选识别）；工具栏三点「更多」菜单新增「从 CSV / TSV / XLSX 导入」，位于「设置中心」上方；新增导入回归测试 `tests/xlsx-import.test.js`。修复已展开的浮层与记录详情抽屉仍弹原生提示气泡的问题：容器自身不再弹气泡、内部带 `aria-label` 的控件照常提示，行展开按钮不再叠加原生气泡，视图菜单 `aria-label` 更正为「视图操作」；新增 `tests/tooltip.test.js`。
 - **1.2.0**（2026-12-19）— 工具栏操作区新增三点「更多」菜单，提供设置中心直达入口；补充问题反馈与功能建议 Issue 模板。
 - **1.1.0**（2026-12-19）— 表格体验与数据能力增强：工具栏固定单行；自动换行、底部列汇总、多列排序、嵌套筛选组、TSV 复制粘贴；公式字段、固定首列、内置模板与日历拖拽改期；条件格式、CSV/TSV 导入与全局搜索（含多关键词搜索与体验打磨）。
 - **1.0.5**（2026-12-18）— 对齐统一规范：manifest 作者改为 `rockdork` 并补 `authorUrl`、精简描述；反馈入口改为 GitHub Issues；语言判定统一 `/^zh/i`；设置文案精简并新增「关于 / GitHub 仓库」；补齐 AGENTS/PRD/README 双语/package.json；CSS 前缀与发布约定登记。
