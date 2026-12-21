@@ -11115,7 +11115,7 @@ const CsvImportModal = class extends O.Modal {
   onOpen() {
     const { contentEl } = this;
     (this.modalEl.addClass("og-modal-shell"),
-      this.titleEl.setText(__t("从 CSV / TSV / XLSX 导入新表格", "Import a new grid from CSV / TSV / XLSX")),
+      this.titleEl.setText(__t("导入为新表格", "Import as new grid")),
       contentEl.empty(),
       contentEl.addClass("og-modal"),
       contentEl.addClass("og-csv-modal"));
@@ -11163,18 +11163,21 @@ const CsvImportModal = class extends O.Modal {
     const sheetSel = sheetWrap.createEl("select", { cls: "og-cf-select og-csv-sheet-select" });
     sheetWrap.style.display = "none";
     const nameWrap = contentEl.createDiv({ cls: "og-csv-field og-csv-name-row" });
-    nameWrap.createSpan({ text: __t("文件名", "File name") });
+    nameWrap.createSpan({ text: __t("新表格名称", "New grid name") });
     const nameInput = nameWrap.createEl("input", {
       cls: "og-modal-input og-csv-name",
       type: "text",
-      attr: { placeholder: __t("导入表格", "Imported table") },
+      attr: { placeholder: __t("新表格", "New grid") },
     });
     const dest = contentEl.createDiv({
       cls: "og-csv-dest",
       text:
         __t("保存到：", "Save to: ") +
         (this.folder || __t("库根目录", "Vault root")) +
-        __t("（将创建新的 .grid 文件，不会修改已有表格）", " (creates a new .grid file; existing grids are not changed)"),
+        __t(
+          "（将创建新的 .grid 文件，不会修改已有表格；同名自动另存）",
+          " (creates a new .grid file; existing grids are not changed; same names get a numbered suffix)",
+        ),
     });
     const meta = contentEl.createDiv({ cls: "og-csv-meta" });
     const preview = contentEl.createDiv({ cls: "og-csv-preview" });
@@ -11385,7 +11388,7 @@ const CsvImportModal = class extends O.Modal {
     const importBtn = btns.createEl("button", {
       cls: "og-btn mod-cta",
       type: "button",
-      text: __t("导入", "Import"),
+      text: __t("创建新表格", "Create new grid"),
     });
     importBtn.disabled = true;
     refresh();
@@ -11429,7 +11432,7 @@ const TemplatePickerModal = class extends O.Modal {
   onOpen() {
     const { contentEl } = this;
     (this.modalEl.addClass("og-modal-shell"),
-      this.titleEl.setText(__t("从模板新建多维表格", "New grid from template")),
+      this.titleEl.setText(__t("新建多维表格", "New grid")),
       contentEl.empty(),
       contentEl.addClass("og-modal"),
       contentEl.addClass("og-template-modal"));
@@ -11441,6 +11444,15 @@ const TemplatePickerModal = class extends O.Modal {
         desc: __t(
           "默认字段：名称、状态、标签、截止日期、备注。",
           "Default fields: Name, Status, Tags, Due date, Notes.",
+        ),
+      },
+      {
+        id: "import",
+        icon: "upload",
+        name: __t("从 CSV / TSV / XLSX 导入新表格", "Import a new grid from CSV / TSV / XLSX"),
+        desc: __t(
+          "从 CSV / TSV / XLSX 文件生成新表格，自动识别数字、日期和勾选字段。",
+          "Create a new grid from a CSV / TSV / XLSX file with automatic number, date and checkbox detection.",
         ),
       },
       {
@@ -11468,15 +11480,6 @@ const TemplatePickerModal = class extends O.Modal {
         desc: __t(
           "书名、作者、状态、评分、读完日期、笔记引用。",
           "Title, author, status, rating, finished date and note reference.",
-        ),
-      },
-      {
-        id: "import",
-        icon: "upload",
-        name: __t("从 CSV / TSV / XLSX 导入新表格", "Import a new grid from CSV / TSV / XLSX"),
-        desc: __t(
-          "从 CSV / TSV / XLSX 文件生成新表格，自动识别数字、日期和勾选字段。",
-          "Create a new grid from a CSV / TSV / XLSX file with automatic number, date and checkbox detection.",
         ),
       },
     ];
@@ -11516,7 +11519,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         this.registerView(Ee, (e) => new K(e, this)),
         this.registerExtensions([Pe], Ee),
         this.addRibbonIcon("table", __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"), () => {
-          this.createNewGrid();
+          this.openTemplatePicker();
         }),
         this.registerEvent(
           this.app.workspace.on("file-menu", (menu, file) => {
@@ -11534,7 +11537,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           id: "create-grid",
           name: __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"),
           callback: () => {
-            this.createNewGrid();
+            this.openTemplatePicker();
           },
         }),
         this.addCommand({
@@ -11692,7 +11695,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           n += 1;
         }
         const file = await this.app.vault.create(path, Ye(doc));
-        await this.openGridFile(file, !1);
+        await this.openGridFile(file, !0);
       }).open();
     }
     async createGridFromTemplate(kind) {
@@ -11748,7 +11751,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
       }
     }
     async openGridFile(e, t) {
-      let n = t ? this.app.workspace.getLeaf("tab") : this.app.workspace.getLeaf(!1);
+      let n = t && this.app.workspace.getActiveFile() ? this.app.workspace.getLeaf("tab") : this.app.workspace.getLeaf(!1);
       n &&
         (await n.openFile(e, { active: !0 }), this.app.workspace.setActiveLeaf(n, { focus: !0 }));
     }
