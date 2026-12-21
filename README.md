@@ -88,7 +88,7 @@ Desktop Obsidian only (`isDesktopOnly: true`), Obsidian 1.8.7 or later. XLSX exp
 - Desktop only; no mobile layout.
 - No account, collaboration, or cloud sync.
 - Formulas only reference fields in the same table and use built-in functions; no cross-table lookups or rollups.
-- CSV / TSV / XLSX import infers text, number, date and checkbox fields only; it does not infer single/multi select columns. Dates support `YYYY-MM-DD` and `YYYY/MM/DD`. File limits: 20 MB, 50,000 rows, 200 columns. XLSX selects the first visible sheet by default and lets you switch sheets; it reads cell values only (formulas use the result saved by Excel and are not recalculated), keeps date-times as text, and does not split merged cells or read legacy `.xls`, encrypted workbooks, or images.
+- CSV / TSV / XLSX import infers text, number, date and checkbox fields only; it does not infer single/multi select columns. Dates support `YYYY-MM-DD` and `YYYY/MM/DD`. File limits: 20 MB, 50,000 rows, 200 columns. XLSX selects the first visible sheet by default and lets you switch sheets; it reads cell values only (formulas use the result saved by Excel and are not recalculated; percentages, currency and other number formats are read as raw values), keeps date-times as text, caps decompressed content at 256 MB, and does not split merged cells or read legacy `.xls`, encrypted workbooks, or images.
 - Images are referenced from vault files; deleting a vault image marks the cell as missing.
 
 ## Development

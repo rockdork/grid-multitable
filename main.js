@@ -10362,9 +10362,13 @@ function buildCsvGridDoc(text, delim, hasHeader) {
 }
 // ---- XLSX 导入：ZIP 读取使用标准 Web API（DecompressionStream），OOXML 由轻量扫描解析，无第三方依赖 ----
 const XLSX_DATE_BUILTINS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]),
-  XLSX_DATETIME_BUILTINS = new Set([18, 19, 20, 21, 22, 45, 46, 47]);
+  XLSX_DATETIME_BUILTINS = new Set([18, 19, 20, 21, 22, 45, 46, 47]),
+  XLSX_MAX_UNCOMPRESSED_BYTES = 256 * 1024 * 1024;
+function xlsxTooLargeError() {
+  return new Error(__t("XLSX 内容过大，无法导入", "The XLSX content is too large to import"));
+}
 function decodeXmlText(s) {
-  return String(s ?? "").replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (m, code) => {
+  return String(s ?? "").replace(/&(#x[0-9a-fA-F]+|#X[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (m, code) => {
     if (code[0] === "#") {
       const cp = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
       if (!Number.isFinite(cp) || cp < 0 || cp > 0x10ffff) return "";
@@ -10441,24 +10445,48 @@ function findZipKey(entries, name) {
   for (const key of entries.keys()) if (key.toLowerCase() === lower) return key;
   return null;
 }
-async function readZipEntry(bytes, entries, name) {
+async function readZipEntry(bytes, entries, name, budget) {
   const key = findZipKey(entries, name);
   if (!key) return null;
   const e = entries.get(key),
     view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
-    invalid = () => new Error(__t("XLSX 文件已损坏，无法读取", "The XLSX file is corrupted and cannot be read"));
+    invalid = () => new Error(__t("XLSX 文件已损坏，无法读取", "The XLSX file is corrupted and cannot be read")),
+    limit = budget ? budget.remaining : XLSX_MAX_UNCOMPRESSED_BYTES;
+  if (e.uncompSize > limit) throw xlsxTooLargeError();
   if (e.localOffset + 30 > bytes.length || view.getUint32(e.localOffset, !0) !== 0x04034b50) throw invalid();
   const start = e.localOffset + 30 + view.getUint16(e.localOffset + 26, !0) + view.getUint16(e.localOffset + 28, !0),
     end = start + e.compSize;
   if (end > bytes.length) throw invalid();
   const data = bytes.subarray(start, end);
-  if (e.method === 0) return data;
+  if (e.method === 0) {
+    if (data.length > limit) throw xlsxTooLargeError();
+    budget && (budget.remaining -= data.length);
+    return data;
+  }
   if (e.method !== 8) throw new Error(__t("XLSX 使用了不支持的压缩方式", "The XLSX uses an unsupported compression method"));
   if (typeof DecompressionStream != "function")
     throw new Error(__t("当前环境不支持解压 XLSX", "XLSX decompression is not supported in this environment"));
   const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")),
-    buf = await new Response(stream).arrayBuffer();
-  return new Uint8Array(buf);
+    reader = stream.getReader(),
+    chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      try {
+        await reader.cancel();
+      } catch {}
+      throw xlsxTooLargeError();
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) (out.set(chunk, offset), (offset += chunk.length));
+  budget && (budget.remaining -= total);
+  return out;
 }
 function resolveXlsxPath(baseDir, target) {
   let t = String(target || "").replace(/\\/g, "/");
@@ -10522,14 +10550,33 @@ function excelSerialToDateTime(serial, date1904, withTime) {
   let sec = Math.round(frac * 86400);
   if (sec >= 86400) ((sec -= 86400), (ms += 86400000));
   const d = new Date(ms),
-    pad = (n) => String(n).padStart(2, "0"),
-    datePart = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    year = d.getUTCFullYear();
+  if (!Number.isFinite(ms) || year > 9999 || (year < 1900 && days !== 0)) return null;
+  const pad = (n) => String(n).padStart(2, "0"),
+    datePart = `${year}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   if (!withTime) return datePart;
   const hh = Math.floor(sec / 3600),
     mm = Math.floor((sec % 3600) / 60),
     ss = sec % 60,
     timePart = `${pad(hh)}:${pad(mm)}` + (ss ? `:${pad(ss)}` : "");
   return days === 0 ? timePart : `${datePart} ${timePart}`;
+}
+function plainXlsxNumberText(rawText) {
+  if (!/[eE]/.test(rawText)) return rawText;
+  const m = /^([+-]?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(rawText);
+  if (!m) return rawText;
+  const exp = Number(m[4]);
+  if (!Number.isInteger(exp) || Math.abs(exp) > 308) return rawText;
+  const digits = m[2] + (m[3] || ""),
+    point = m[2].length + exp;
+  let out;
+  if (point <= 0) out = "0." + "0".repeat(-point) + digits;
+  else if (point >= digits.length) out = digits + "0".repeat(point - digits.length);
+  else out = digits.slice(0, point) + "." + digits.slice(point);
+  if (out.includes(".")) out = out.replace(/0+$/, "").replace(/\.$/, "");
+  out = out.replace(/^0+(?=\d)/, "");
+  if (!out) return rawText;
+  return (m[1] === "-" ? "-" : m[1] === "+" ? "+" : "") + out;
 }
 function readXlsxCellValue(attrs, inner, ctx) {
   const t = attrs.t || "n";
@@ -10541,16 +10588,17 @@ function readXlsxCellValue(attrs, inner, ctx) {
   if (!vMatch) return "";
   const raw = decodeXmlText(vMatch[1]);
   if (t === "s") {
-    const idx = Number(raw);
+    const rawIdx = raw.trim();
+    const idx = rawIdx === "" ? NaN : Number(rawIdx);
     return Number.isInteger(idx) && idx >= 0 && idx < ctx.sharedStrings.length ? ctx.sharedStrings[idx] : "";
   }
-  if (t === "b") return raw === "1" || raw.toLowerCase() === "true" ? "true" : "false";
+  if (t === "b") {
+    const b = raw.trim().toLowerCase();
+    return b === "1" || b === "true" ? "true" : "false";
+  }
   if (t === "e") return "";
   if (t === "str") return raw;
-  if (t === "d") {
-    const dm = /^(\d{4}-\d{2}-\d{2})/.exec(raw.trim());
-    return dm ? dm[1] : raw;
-  }
+  if (t === "d") return raw.trim();
   const rawText = raw.trim();
   if (!rawText) return "";
   const num = Number(rawText);
@@ -10560,7 +10608,7 @@ function readXlsxCellValue(attrs, inner, ctx) {
     const text = excelSerialToDateTime(num, ctx.date1904, kind === "datetime");
     if (text) return text;
   }
-  return rawText;
+  return plainXlsxNumberText(rawText);
 }
 function parseXlsxSheetRows(xml, ctx) {
   const sdMatch = String(xml ?? "").match(/<(?:[A-Za-z0-9_]+:)?sheetData\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sheetData>/);
@@ -10600,8 +10648,9 @@ async function parseXlsxWorkbook(bytes) {
   const entries = readZipDirectory(bytes);
   if (!entries) throw invalid();
   const td = new TextDecoder("utf-8"),
+    budget = { remaining: XLSX_MAX_UNCOMPRESSED_BYTES },
     readText = async (name) => {
-      const data = await readZipEntry(bytes, entries, name);
+      const data = await readZipEntry(bytes, entries, name, budget);
       return data ? td.decode(data) : null;
     };
   let wbPath = "xl/workbook.xml";
@@ -10666,7 +10715,8 @@ async function parseXlsxWorkbook(bytes) {
 function buildXlsxGridDoc(book, sheetIndex, hasHeader) {
   if (!book || !Array.isArray(book.sheets) || !book.sheets.length)
     return { error: __t("工作簿中没有可用的工作表", "The workbook has no sheets") };
-  const idx = Math.max(0, Math.min(sheetIndex || 0, book.sheets.length - 1)),
+  const rawIdx = Number.isFinite(Number(sheetIndex)) ? Math.floor(Number(sheetIndex)) : 0,
+    idx = Math.max(0, Math.min(rawIdx, book.sheets.length - 1)),
     rows = book.sheets[idx].getRows();
   return buildImportGridDoc(rows, hasHeader);
 }
@@ -11132,10 +11182,30 @@ const CsvImportModal = class extends O.Modal {
     const meta = contentEl.createDiv({ cls: "og-csv-meta" });
     const preview = contentEl.createDiv({ cls: "og-csv-preview" });
     this.errorEl = contentEl.createDiv({ cls: "og-modal-error" });
+    let fileError = "",
+      fileSeq = 0,
+      loading = !1;
     const refresh = () => {
       meta.empty();
       preview.empty();
       this.errorEl.empty();
+      if (loading) {
+        preview.createDiv({
+          cls: "og-csv-placeholder",
+          text: __t("正在读取文件…", "Reading file…"),
+        });
+        importBtn.disabled = true;
+        return;
+      }
+      if (fileError) {
+        preview.createDiv({
+          cls: "og-csv-placeholder",
+          text: __t("无法预览该文件。", "Unable to preview this file."),
+        });
+        this.errorEl.setText(fileError);
+        importBtn.disabled = true;
+        return;
+      }
       if (this.fileKind === "xlsx" ? !this.book : !this.text) {
         preview.createDiv({
           cls: "og-csv-placeholder",
@@ -11212,40 +11282,36 @@ const CsvImportModal = class extends O.Modal {
     };
     const handleFile = async (file) => {
       if (!file) return;
-      this.errorEl.empty();
+      const seq = ++fileSeq;
+      fileError = "";
       const rawName = file.name || "";
       let kind = "text";
       try {
         const ext = ((rawName.match(/\.([^.]+)$/) || [])[1] || "").toLowerCase();
+        kind = ext === "xlsx" || ext === "xls" || ext === "xlsb" || ext === "ods" || ext === "numbers" ? "xlsx" : "text";
+        resetFile();
+        this.fileKind = kind;
+        syncControls();
+        nameInput.value = "";
+        pickName.setText(rawName);
         if (file.size > 20 * 1024 * 1024) {
-          resetFile();
-          kind = ext === "xlsx" ? "xlsx" : "text";
-          this.fileKind = kind;
-          syncControls();
-          nameInput.value = "";
-          pickName.setText(rawName);
-          importBtn.disabled = true;
-          meta.empty();
-          preview.empty();
-          preview.createDiv({
-            cls: "og-csv-placeholder",
-            text: __t("文件过大（上限 20 MB）", "File is too large (20 MB max)"),
-          });
-          this.errorEl.setText(
-            __t("文件过大（上限 20 MB）", "File is too large (20 MB max)"),
-          );
+          fileError = __t("文件过大（上限 20 MB）", "File is too large (20 MB max)");
+          refresh();
           return;
         }
         if (ext === "xls" || ext === "xlsb" || ext === "ods" || ext === "numbers") {
-          kind = "xlsx";
           throw new Error(
             __t("不支持该格式，请另存为 .xlsx 或 CSV 后再导入", "This format is not supported; save it as .xlsx or CSV first"),
           );
         }
+        loading = !0;
+        refresh();
         const buf = await file.arrayBuffer();
+        if (seq !== fileSeq) return;
         if (ext === "xlsx") {
-          kind = "xlsx";
           const book = await parseXlsxWorkbook(new Uint8Array(buf));
+          if (seq !== fileSeq) return;
+          loading = !1;
           resetFile();
           this.fileKind = "xlsx";
           this.book = book;
@@ -11260,7 +11326,9 @@ const CsvImportModal = class extends O.Modal {
           return;
         }
         const text = this.readFileBuffer(buf);
+        loading = !1;
         resetFile();
+        this.fileKind = "text";
         this.text = text;
         this.fileName = rawName.replace(/\.(csv|tsv|txt)$/i, "").trim() || (CURRENT_LANG === "en" ? "Imported table" : "导入表格");
         pickName.setText(rawName);
@@ -11269,26 +11337,20 @@ const CsvImportModal = class extends O.Modal {
         syncControls();
         refresh();
       } catch (err) {
+        if (seq !== fileSeq) return;
+        loading = !1;
         const msg = err instanceof Error ? err.message : String(err);
-        const isXlsx = kind === "xlsx";
         resetFile();
         this.fileKind = kind;
         syncControls();
-        importBtn.disabled = true;
         pickName.setText(rawName);
         nameInput.value = "";
-        preview.empty();
-        preview.createDiv({
-          cls: "og-csv-placeholder",
-          text: __t("无法预览该文件。", "Unable to preview this file."),
-        });
-        this.errorEl.setText(
-          isXlsx
-            ? msg
-            : CURRENT_LANG === "en"
-              ? `Failed to read file: ${msg}`
-              : `读取文件失败：${msg}`,
-        );
+        fileError = kind === "xlsx"
+          ? msg
+          : CURRENT_LANG === "en"
+            ? `Failed to read file: ${msg}`
+            : `读取文件失败：${msg}`;
+        refresh();
       }
     };
     fileInput.addEventListener("change", () => {

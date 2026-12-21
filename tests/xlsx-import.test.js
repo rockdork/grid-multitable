@@ -406,6 +406,124 @@ test("csv：现有 CSV / TSV 解析回归（类型推断、未闭合引号提示
   assert.strictEqual(unclosed.unclosed, true);
 });
 
+
+test("xlsx：单元格边界（空共享字符串索引、布尔空白、ISO 日期不截断、科学计数法数字）", async () => {
+  const ss =
+    XML_HEAD +
+    '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="1" uniqueCount="1"><si><t>不应出现</t></si></sst>';
+  const sheet =
+    XML_HEAD +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+    '<row r="1"><c r="A1" t="inlineStr"><is><t>空串</t></is></c><c r="B1" t="inlineStr"><is><t>布尔</t></is></c>' +
+    '<c r="C1" t="inlineStr"><is><t>ISO时间</t></is></c><c r="D1" t="inlineStr"><is><t>科学计数</t></is></c></row>' +
+    '<row r="2"><c r="A2" t="s"><v></v></c><c r="B2" t="b"><v> 1 </v></c>' +
+    '<c r="C2" t="d"><v>2026-01-15T12:34:56</v></c><c r="D2"><v>1.5e-7</v></c></row>' +
+    '<row r="3"><c r="A3" t="s"><v>0</v></c><c r="B3" t="b"><v> false </v></c>' +
+    '<c r="C3" t="d"><v>2026-01-16</v></c><c r="D3"><v>2.5E+3</v></c></row>' +
+    "</sheetData></worksheet>";
+  const files = [
+    { name: "_rels/.rels", data: ROOT_RELS },
+    {
+      name: "xl/workbook.xml",
+      data:
+        XML_HEAD +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><sheets><sheet name="边界" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      data:
+        XML_HEAD +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>',
+    },
+    { name: "xl/sharedStrings.xml", data: ss },
+    { name: "xl/worksheets/sheet1.xml", data: sheet },
+  ];
+  const book = await app.parseXlsxWorkbook(buildZip(files, 8));
+  const res = app.buildXlsxGridDoc(book, 0, true);
+  assert.ok(!res.error, res.error);
+  assert.deepStrictEqual(
+    norm(res.doc.columns.map((c) => [c.name, c.type])),
+    [
+      ["空串", "text"],
+      ["布尔", "checkbox"],
+      ["ISO时间", "text"],
+      ["科学计数", "number"],
+    ],
+  );
+  assert.strictEqual(rowValue(res.doc, 0, "空串"), undefined, "空索引不应误取首个共享字符串");
+  assert.strictEqual(rowValue(res.doc, 1, "空串"), "不应出现");
+  assert.strictEqual(rowValue(res.doc, 0, "布尔"), true, "布尔值应允许首尾空白");
+  assert.strictEqual(rowValue(res.doc, 1, "布尔"), false);
+  assert.strictEqual(rowValue(res.doc, 0, "ISO时间"), "2026-01-15T12:34:56", "t=d 的日期时间不应被截断");
+  assert.strictEqual(rowValue(res.doc, 1, "ISO时间"), "2026-01-16");
+  assert.strictEqual(rowValue(res.doc, 0, "科学计数"), 1.5e-7, "科学计数法数值应识别为数字");
+  assert.strictEqual(rowValue(res.doc, 1, "科学计数"), 2500);
+  assert.strictEqual(app.plainXlsxNumberText("1e+21"), "1000000000000000000000");
+  assert.strictEqual(app.plainXlsxNumberText("-2.5E-3"), "-0.0025");
+  assert.strictEqual(app.plainXlsxNumberText("12.5"), "12.5");
+});
+
+test("xlsx：1904 日期纪元与序列号上限", async () => {
+  assert.strictEqual(app.excelSerialToDateTime(2958465, false, false), "9999-12-31");
+  assert.strictEqual(app.excelSerialToDateTime(2958466, false, false), null, "超出 9999 年应返回 null");
+  const sheet =
+    XML_HEAD +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+    '<row r="1"><c r="A1" t="inlineStr"><is><t>日期</t></is></c></row>' +
+    '<row r="2"><c r="A2" s="1"><v>0</v></c></row>' +
+    '<row r="3"><c r="A3" s="1"><v>1</v></c></row>' +
+    "</sheetData></worksheet>";
+  const styles =
+    XML_HEAD +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>';
+  const files = [
+    { name: "_rels/.rels", data: ROOT_RELS },
+    {
+      name: "xl/workbook.xml",
+      data:
+        XML_HEAD +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="1"/><sheets><sheet name="纪元" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      data:
+        XML_HEAD +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    },
+    { name: "xl/styles.xml", data: styles },
+    { name: "xl/worksheets/sheet1.xml", data: sheet },
+  ];
+  const book = await app.parseXlsxWorkbook(buildZip(files, 8));
+  const res = app.buildXlsxGridDoc(book, 0, true);
+  assert.ok(!res.error, res.error);
+  assert.strictEqual(rowValue(res.doc, 0, "日期"), "1904-01-01");
+  assert.strictEqual(rowValue(res.doc, 1, "日期"), "1904-01-02");
+});
+
+test("xlsx：解压体积上限保护（声明体积超限时拒绝）", async () => {
+  const bytes = buildZip(sampleWorkbookFiles(), 8);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= 0; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  assert.ok(eocd >= 0);
+  let p = view.getUint32(eocd + 16, true);
+  const count = view.getUint16(eocd + 10, true);
+  for (let n = 0; n < count; n++) {
+    const nameLen = view.getUint16(p + 28, true),
+      extraLen = view.getUint16(p + 30, true),
+      commentLen = view.getUint16(p + 32, true);
+    const name = Buffer.from(bytes.subarray(p + 46, p + 46 + nameLen)).toString("utf8");
+    if (name === "xl/worksheets/sheet1.xml") view.setUint32(p + 24, 300 * 1024 * 1024, true);
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  await assert.rejects(() => app.parseXlsxWorkbook(bytes), /XLSX 内容过大/);
+});
+
 (async () => {
   let failed = 0;
   for (const t of tests) {
