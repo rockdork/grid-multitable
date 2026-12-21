@@ -5354,7 +5354,8 @@ button.og-f-neg.is-active {
 
 button.og-template-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: 12px;
   width: 100%;
   white-space: normal;
@@ -5392,6 +5393,7 @@ button.og-template-item:hover {
 }
 
 .og-template-body {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
