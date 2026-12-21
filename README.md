@@ -23,7 +23,7 @@ Keywords: Obsidian multitable, database, grid, table, board, gallery, calendar, 
   - Filters, sort, grouping, hidden fields, row height, wrap, summaries, conditional rules, pinned first column, and view settings are saved per view
 - **Formula field**: reference fields with `{Field name}`, supports `+ - * / %`, comparisons, logic, `&` text concatenation, and `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`; read-only, usable in filters, sorting, summaries, copy/paste and XLSX export
 - **Calendar view**: drag a chip to another day to reschedule
-- **New grid dialog**: click **New grid** in the ribbon or run it from the command palette to choose a blank grid, import a new grid from CSV / TSV / XLSX, or pick Project tasks, Content topics, or Reading list; the tasks template includes a days-left formula and a calendar view, and every option creates a new `.grid` file
+- **New grid dialog**: click **New grid** in the ribbon or run it from the command palette to choose **New blank grid** or **Import** (create a new grid from CSV / TSV / XLSX); every option creates a new `.grid` file
 - **CSV / TSV / XLSX import**: use the new-grid dialog, run **Import new grid from CSV / TSV / XLSX** from the command palette, or right-click a folder in the file explorer; delimiters and UTF-8 / GBK / UTF-16 encoding are detected automatically for CSV / TSV, XLSX sheets can be switched; the first-row header can be toggled with a preview, and numbers, dates and checkboxes are inferred into a new `.grid` file that opens in a new tab (existing grids are never overwritten or changed)
 - **Global search**: run **Search all grids** from the command palette to search records across every `.grid` file in the vault; space-separated keywords must all match, and clicking a result opens the file and focuses the record
 - **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate to the previous or next record without closing it, and duplicate or delete records
@@ -53,7 +53,7 @@ Add the repository `rockdork/grid-multitable` in BRAT to install the latest GitH
 
 ## Usage
 
-1. Create a `.grid` file in any folder, click the table icon in the ribbon to create one, or run **New grid from template** from the command palette.
+1. Create a `.grid` file in any folder, or click the table icon in the ribbon to open the **New grid** dialog and choose **New blank grid** or **Import**.
 2. Add fields from **Fields** in the toolbar.
 3. Use **Filter**, **Group**, and **Sort** in the toolbar to configure the current view; open them again to edit or clear conditions.
 4. Hover the left edge of a table row and click the expand button, or click a record in Board / Gallery / Calendar, to open the record detail drawer on the right.

@@ -5395,6 +5395,7 @@ button.og-template-item:hover {
 .og-template-body {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .og-template-name {
@@ -5408,12 +5409,6 @@ button.og-template-item:hover {
   color: var(--og-muted);
   font-size: 12px;
   line-height: 1.4;
-}
-
-.og-template-foot {
-  margin-top: 2px;
-  color: var(--og-muted);
-  font-size: 11.5px;
 }
 
 /* 条件格式 */

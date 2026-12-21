@@ -10714,74 +10714,6 @@ function buildXlsxGridDoc(book, sheetIndex, hasHeader) {
     rows = book.sheets[idx].getRows();
   return buildImportGridDoc(rows, hasHeader);
 }
-function buildGridTemplate(kind) {
-  const doc = (columns, views) => ({ format: "obsidian-grid", version: 1, columns, rows: [], views });
-  if (kind === "tasks") {
-    const title = ee(__t("任务", "Task"), "text"),
-      status = ee(__t("状态", "Status"), "select", [
-        __t("待办", "Todo"),
-        __t("进行中", "In progress"),
-        __t("已完成", "Done"),
-      ]),
-      priority = ee(__t("优先级", "Priority"), "select", [
-        __t("高", "High"),
-        __t("中", "Medium"),
-        __t("低", "Low"),
-      ]),
-      owner = ee(__t("负责人", "Owner"), "text"),
-      due = ee(__t("截止日期", "Due date"), "date"),
-      progress = ee(__t("进度", "Progress"), "progress"),
-      remain = { ...ee(__t("剩余天数", "Days left"), "formula"), formula: 'if({截止日期}, days({截止日期}, today()), "")' };
-    return doc(
-      [title, status, priority, owner, due, progress, remain],
-      [
-        { id: Jt, name: __t("任务表", "Tasks"), type: "table" },
-        { id: D("v"), name: __t("日历", "Calendar"), type: "calendar", dateField: due.id, titleField: title.id },
-      ],
-    );
-  }
-  if (kind === "topics") {
-    const title = ee(__t("标题", "Title"), "text"),
-      platform = ee(__t("平台", "Platform"), "select", [
-        __t("公众号", "Official account"),
-        __t("小红书", "Xiaohongshu"),
-        __t("抖音", "Douyin"),
-        __t("视频号", "Channels"),
-      ]),
-      status = ee(__t("状态", "Status"), "select", [
-        __t("选题", "Idea"),
-        __t("写作中", "Drafting"),
-        __t("已发布", "Published"),
-      ]),
-      plan = ee(__t("计划日期", "Planned date"), "date"),
-      views = ee(__t("阅读量", "Views"), "number"),
-      link = ee(__t("链接", "Link"), "link");
-    return doc(
-      [title, platform, status, plan, views, link],
-      [
-        { id: Jt, name: __t("选题表", "Topics"), type: "table" },
-        { id: D("v"), name: __t("排期日历", "Calendar"), type: "calendar", dateField: plan.id, titleField: title.id },
-      ],
-    );
-  }
-  if (kind === "reading") {
-    const title = ee(__t("书名", "Title"), "text"),
-      author = ee(__t("作者", "Author"), "text"),
-      status = ee(__t("状态", "Status"), "select", [
-        __t("想读", "To read"),
-        __t("在读", "Reading"),
-        __t("读完", "Finished"),
-      ]),
-      rating = ee(__t("评分", "Rating"), "number"),
-      done = ee(__t("读完日期", "Finished on"), "date"),
-      note = ee(__t("笔记", "Note"), "note");
-    return doc(
-      [title, author, status, rating, done, note],
-      [{ id: Jt, name: __t("书单", "Books"), type: "table" }],
-    );
-  }
-  return on();
-}
 function appendHighlightedTerms(el, text, terms) {
   const lower = text.toLowerCase(),
     ranges = [];
@@ -11132,15 +11064,15 @@ const CsvImportModal = class extends O.Modal {
     const pickBtn = pickRow.createEl("button", {
       cls: "og-btn",
       type: "button",
-      text: __t("选择 CSV / TSV / XLSX 文件", "Choose CSV / TSV / XLSX file"),
+      text: __t("选择文件", "Choose file"),
     });
     pickBtn.addEventListener("click", () => fileInput.click());
     const pickName = pickRow.createSpan({ cls: "og-csv-filename" });
     pickRow.createDiv({
       cls: "og-csv-hint",
       text: __t(
-        "CSV / TSV 支持逗号、制表符、分号分隔并自动识别 UTF-8 / GBK 编码；XLSX 读取单元格值（公式取保存的计算结果）。",
-        "CSV / TSV support comma, tab and semicolon delimiters and detect UTF-8 / GBK encoding; XLSX reads cell values (formulas use the saved result).",
+        "支持 CSV / TSV / XLSX，可拖入文件；上限 20 MB / 50000 行 / 200 列。",
+        "CSV / TSV / XLSX, drag-and-drop supported; max 20 MB / 50,000 rows / 200 columns.",
       ),
     });
     const options = contentEl.createDiv({ cls: "og-csv-options" });
@@ -11174,10 +11106,7 @@ const CsvImportModal = class extends O.Modal {
       text:
         __t("保存到：", "Save to: ") +
         (this.folder || __t("库根目录", "Vault root")) +
-        __t(
-          "（将创建新的 .grid 文件，不会修改已有表格；同名自动另存）",
-          " (creates a new .grid file; existing grids are not changed; same names get a numbered suffix)",
-        ),
+        __t("（同名自动另存）", " (same name gets a number)"),
     });
     const meta = contentEl.createDiv({ cls: "og-csv-meta" });
     const preview = contentEl.createDiv({ cls: "og-csv-preview" });
@@ -11209,7 +11138,7 @@ const CsvImportModal = class extends O.Modal {
       if (this.fileKind === "xlsx" ? !this.book : !this.text) {
         preview.createDiv({
           cls: "og-csv-placeholder",
-          text: __t("选择文件后可在这里预览前几行。", "Pick a file to preview its first rows here."),
+          text: __t("尚未选择文件", "No file selected"),
         });
         importBtn.disabled = true;
         return;
@@ -11440,7 +11369,7 @@ const TemplatePickerModal = class extends O.Modal {
       {
         id: "blank",
         icon: "table",
-        name: __t("空白表格", "Blank grid"),
+        name: __t("新建空白表格", "New blank grid"),
         desc: __t(
           "默认字段：名称、状态、标签、截止日期、备注。",
           "Default fields: Name, Status, Tags, Due date, Notes.",
@@ -11449,37 +11378,10 @@ const TemplatePickerModal = class extends O.Modal {
       {
         id: "import",
         icon: "upload",
-        name: __t("从 CSV / TSV / XLSX 导入新表格", "Import a new grid from CSV / TSV / XLSX"),
+        name: __t("导入", "Import"),
         desc: __t(
-          "从 CSV / TSV / XLSX 文件生成新表格，自动识别数字、日期和勾选字段。",
-          "Create a new grid from a CSV / TSV / XLSX file with automatic number, date and checkbox detection.",
-        ),
-      },
-      {
-        id: "tasks",
-        icon: "listChecks",
-        name: __t("项目任务", "Project tasks"),
-        desc: __t(
-          "任务、状态、优先级、负责人、截止日期、进度与剩余天数公式；附日历视图。",
-          "Tasks with status, priority, owner, due date, progress and a days-left formula; includes a calendar view.",
-        ),
-      },
-      {
-        id: "topics",
-        icon: "pencil",
-        name: __t("内容选题", "Content topics"),
-        desc: __t(
-          "标题、平台、状态、计划日期、阅读量、链接；附排期日历视图。",
-          "Title, platform, status, planned date, views and link; includes a schedule calendar view.",
-        ),
-      },
-      {
-        id: "reading",
-        icon: "note",
-        name: __t("阅读清单", "Reading list"),
-        desc: __t(
-          "书名、作者、状态、评分、读完日期、笔记引用。",
-          "Title, author, status, rating, finished date and note reference.",
+          "从 CSV / TSV / XLSX 文件创建新表格，自动识别字段类型。",
+          "Create a new grid from a CSV / TSV / XLSX file with automatic field type detection.",
         ),
       },
     ];
@@ -11495,13 +11397,6 @@ const TemplatePickerModal = class extends O.Modal {
         item.id === "import" && this.onImport ? this.onImport() : this.onPick(item.id);
       });
     }
-    contentEl.createDiv({
-      cls: "og-template-foot",
-      text: __t(
-        "模板与导入都会创建新的 .grid 文件，不会改动已有表格。",
-        "Templates and imports create a new .grid file and never change existing grids.",
-      ),
-    });
   }
   onClose() {
     this.contentEl.empty();
@@ -11536,13 +11431,6 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         this.addCommand({
           id: "create-grid",
           name: __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"),
-          callback: () => {
-            this.openTemplatePicker();
-          },
-        }),
-        this.addCommand({
-          id: "create-grid-from-template",
-          name: __t("从模板新建多维表格", "New grid from template"),
           callback: () => {
             this.openTemplatePicker();
           },
@@ -11646,8 +11534,8 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
     openTemplatePicker() {
       new TemplatePickerModal(
         this.app,
-        (kind) => {
-          this.createGridFromTemplate(kind);
+        () => {
+          this.createNewGrid();
         },
         () => this.openCsvImportModal(),
       ).open();
@@ -11697,38 +11585,6 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         const file = await this.app.vault.create(path, Ye(doc));
         await this.openGridFile(file, !0);
       }).open();
-    }
-    async createGridFromTemplate(kind) {
-      if (!kind || kind === "blank") {
-        await this.createNewGrid();
-        return;
-      }
-      const e = this.settings.newFileFolder.trim(),
-        t = (0, N.normalizePath)(e || "/");
-      try {
-        e && (this.app.vault.getAbstractFileByPath(t) || (await this.app.vault.createFolder(t)));
-        const base =
-            kind === "tasks"
-              ? __t("项目任务", "Project tasks")
-              : kind === "topics"
-                ? __t("内容选题", "Content topics")
-                : __t("阅读清单", "Reading list"),
-          doc = buildGridTemplate(kind);
-        let name = nt(e, base),
-          n = 2;
-        for (; this.app.vault.getAbstractFileByPath(name); ) {
-          name = nt(e, `${base} ${n}`);
-          n += 1;
-        }
-        const file = await this.app.vault.create(name, Ye(doc));
-        await this.openGridFile(file, !1);
-      } catch (err) {
-        new N.Notice(
-          CURRENT_LANG === "en"
-            ? `Failed to create file: ${err instanceof Error ? err.message : String(err)}`
-            : `新建失败：${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
     }
     async createNewGrid() {
       let e = this.settings.newFileFolder.trim(),
