@@ -5299,6 +5299,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let t = this.toolbarEl.createDiv({ cls: "og-tb-group" });
       this.makeButton(t, "plus", __t("\u6DFB\u52A0\u884C"), () => this.onAddRow(), !0).addClass(
         "mod-cta",
+        "og-tb-add-row",
       );
       let s = this.makeButton(t, "layoutGrid", __t("\u5B57\u6BB5\u7BA1\u7406"), () =>
         this.onFieldManagerButton(),
@@ -7996,6 +7997,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     buildDataRow(e, t, n) {
       let s = activeDocument.createElement("tr");
       ((s.className = "og-row"), (s.dataset.rowId = e.id));
+      this.editing &&
+        this.editing.rowId === e.id &&
+        this.editingRowHeight > 0 &&
+        s.style.setProperty("--og-row-h", `${this.editingRowHeight}px`);
       let r = activeDocument.createElement("td");
       r.className = "og-td og-td-index";
       let l = this.selectedRows.has(e.id);
@@ -8360,8 +8365,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             n.type === "link" && (p.placeholder = "https://\u2026"),
             (a = p),
             (c = () => {
-              let m = this.currentView().rowHeight ?? H,
-                g = Math.max(On, m);
+              let m = this.currentView().rowHeight ?? H;
+              this.editing &&
+                this.editing.rowId === e &&
+                this.editing.colId === n.id &&
+                this.editingRowHeight > 0 &&
+                (m = Math.max(m, this.editingRowHeight));
+              let g = Math.max(On, m);
               p.style.height = "";
               let f = Math.max(m, Math.min(g, p.scrollHeight));
               p.style.height = `${f}px`;
@@ -8396,6 +8406,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             )
               return;
             this.editing = null;
+            let rowEl = s.closest("tr.og-row");
+            rowEl && rowEl.style.removeProperty("--og-row-h");
             let p = A(this.doc, e, n.id),
               m = this.parseEditedInput(n, a.value);
             if (!m.ok) {
@@ -8555,6 +8567,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         s.addEventListener("mousedown", (l) => this.onCellMouseDown(l, e, n.id)),
         s.addEventListener("click", (l) => this.onCellClick(l, e, n)),
         s.addEventListener("dblclick", (l) => {
+          let a = l.target;
+          if (a && a.closest && a.closest("input,textarea,select,button,a")) return;
           de(n.type) && (l.stopPropagation(), this.startEdit(e, n.id));
         }),
         s.addEventListener("keydown", (l) => this.onCellKeydown(l, e, n)),
@@ -9017,7 +9031,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             return;
           }
         }
-        this.startEdit(t, n.id);
+        this.focusCell(t, n.id);
       }
     }
     onCellKeydown(e, t, n) {
@@ -9133,13 +9147,15 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     startEdit(e, t) {
       let n = this.doc.columns.find((s) => s.id === t);
-      n &&
-        de(n.type) &&
-        (x(),
-        k(),
-        (this.focused = { rowId: e, colId: t }),
-        (this.editing = { rowId: e, colId: t }),
-        this.renderTable());
+      if (!n || !de(n.type)) return;
+      if (this.editing && this.editing.rowId === e && this.editing.colId === t) return;
+      let r = this.gridWrapEl?.querySelector(`tr.og-row[data-row-id="${F(e)}"]`);
+      this.editingRowHeight = r ? Math.ceil(r.getBoundingClientRect().height) : 0;
+      x();
+      k();
+      this.focused = { rowId: e, colId: t };
+      this.editing = { rowId: e, colId: t };
+      this.renderTable();
     }
     parseEditedInput(e, t) {
       if (e.type === "number" || e.type === "progress") {
@@ -11613,92 +11629,155 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
     }
   },
   dt = class extends N.PluginSettingTab {
-    constructor(i, e) {
-      (super(i, e), (this.plugin = e));
+    constructor(app, plugin) {
+      super(app, plugin);
+      this.plugin = plugin;
     }
-    display() {
-      let { containerEl: i } = this;
-      i.empty();
-      new N.Setting(i)
-        .setName(__t("界面语言", "Interface language"))
-        .setDesc(__t("默认跟随 Obsidian。", "Follow Obsidian by default."))
-        .addDropdown((e) => {
-          e.addOption("auto", __t("自动（跟随 Obsidian）", "Auto (follow Obsidian)"));
-          e.addOption("zh", "简体中文");
-          e.addOption("en", "English");
-          e.setValue(this.plugin.settings.language || "auto").onChange(async (t) => {
-            ((this.plugin.settings.language = t),
-              initLanguage(t),
-              await this.plugin.saveSettings(),
-              this.display(),
-              this.plugin.refreshLanguage?.());
-          });
-        });
-      new N.Setting(i)
-        .setName(__t("新建文件的默认文件夹", "Default folder for new files"))
-        .setDesc(
-          __t(
-            "从库内已有文件夹中选择；旧文件不会自动迁移。",
-            "Pick an existing vault folder; existing files are not moved.",
-          ),
-        )
-        .addDropdown((e) => {
-          e.addOption("", __t("库根目录", "Vault root"));
-          const cur = (this.plugin.settings.newFileFolder || "").trim(),
-            folders = this.app.vault
-              .getAllLoadedFiles()
-              .filter((t) => t instanceof N.TFolder && t.path && t.path !== "/")
-              .map((t) => t.path)
-              .sort((t, n) =>
-                t.localeCompare(n, "zh-Hans-CN", { numeric: !0, sensitivity: "base" }),
-              );
-          for (const f of folders) e.addOption(f, f);
-          if (cur && !folders.includes(cur)) e.addOption(cur, cur);
-          e.setValue(cur).onChange(async (t) => {
-            ((this.plugin.settings.newFileFolder = t.trim()), await this.plugin.saveSettings());
-          });
-        });
-      new N.Setting(i)
-        .setName(__t("空文件自动套用默认模板", "Apply default template to empty files"))
-        .setDesc(
-          __t(
-            "打开空 .grid 文件时自动生成默认字段。",
-            "Generate the default fields when opening an empty .grid file.",
-          ),
-        )
-        .addToggle((e) =>
-          e.setValue(this.plugin.settings.applyTemplateToBlank).onChange(async (t) => {
-            ((this.plugin.settings.applyTemplateToBlank = t), await this.plugin.saveSettings());
-          }),
+
+    /* 声明式分组（Obsidian 1.13+）：常规块无小标题，支持块带轻量小标题。 */
+    getSettingDefinitions() {
+      const folders = this.app.vault
+        .getAllLoadedFiles()
+        .filter((f) => f instanceof N.TFolder && f.path && f.path !== "/")
+        .map((f) => f.path)
+        .sort((a, b) =>
+          a.localeCompare(b, "zh-Hans-CN", { numeric: true, sensitivity: "base" })
         );
-      new N.Setting(i)
-        .setName(__t("问题反馈", "Feedback"))
-        .setDesc(
-          __t(
-            "遇到问题或有优化建议，请在 GitHub 提交 Issue。",
-            "Found a bug or have a suggestion? Open an issue on GitHub.",
-          ),
-        )
-        .addButton((e) => {
-          e.setButtonText(__t("提交反馈", "Submit feedback")).onClick(() => {
-            try {
-              window.open(REPO_URL + "/issues", "_blank", "noopener,noreferrer");
-            } catch {
-              new N.Notice(__t("无法打开链接", "Unable to open link"));
-            }
-          });
-        });
-      new N.Setting(i)
-        .setName(__t("关于", "About"))
-        .setDesc(`v${this.plugin.manifest.version} · rockdork`)
-        .addButton((e) => {
-          e.setButtonText(__t("GitHub 仓库", "GitHub repository")).onClick(() => {
-            try {
-              window.open(REPO_URL, "_blank", "noopener,noreferrer");
-            } catch {
-              new N.Notice(__t("无法打开链接", "Unable to open link"));
-            }
-          });
-        });
+      const folderOptions = { "": __t("库根目录", "Vault root") };
+      for (const f of folders) folderOptions[f] = f;
+      const cur = String(this.plugin.settings.newFileFolder || "").trim();
+      if (cur && !folderOptions[cur]) folderOptions[cur] = cur;
+      const languageOptions = {
+        auto: __t("自动（跟随 Obsidian）", "Auto (follow Obsidian)"),
+        zh: "简体中文",
+        en: "English",
+      };
+
+      return [
+        {
+          type: "group",
+          cls: "og-settings-group",
+          items: [
+            {
+              name: __t("界面语言", "Interface language"),
+              desc: __t("默认跟随 Obsidian。", "Follow Obsidian by default."),
+              render: (setting) => {
+                setting.addDropdown((dropdown) => {
+                  for (const [value, label] of Object.entries(languageOptions)) {
+                    dropdown.addOption(value, label);
+                  }
+                  dropdown
+                    .setValue(this.plugin.settings.language || "auto")
+                    .onChange(async (v) => {
+                      this.plugin.settings.language = v;
+                      initLanguage(v);
+                      await this.plugin.saveSettings();
+                      if (typeof this.update === "function") this.update();
+                      else this.display();
+                      this.plugin.refreshLanguage?.();
+                    });
+                });
+              },
+            },
+            {
+              name: __t("新建文件的默认文件夹", "Default folder for new files"),
+              desc: __t(
+                "从库内已有文件夹中选择；旧文件不会自动迁移。",
+                "Pick an existing vault folder; existing files are not moved."
+              ),
+              render: (setting) => {
+                setting.addDropdown((dropdown) => {
+                  for (const [value, label] of Object.entries(folderOptions)) {
+                    dropdown.addOption(value, label);
+                  }
+                  dropdown.setValue(cur).onChange(async (v) => {
+                    this.plugin.settings.newFileFolder = String(v || "").trim();
+                    await this.plugin.saveSettings();
+                  });
+                });
+              },
+            },
+            {
+              name: __t("空文件自动套用默认模板", "Apply default template to empty files"),
+              desc: __t(
+                "打开空表格时直接显示「名称、状态、负责人、备注」默认列。",
+                'Show default "Name, Status, Owner, Notes" columns when opening an empty table.'
+              ),
+              render: (setting) => {
+                setting.addToggle((toggle) =>
+                  toggle
+                    .setValue(this.plugin.settings.applyTemplateToBlank)
+                    .onChange(async (v) => {
+                      this.plugin.settings.applyTemplateToBlank = v;
+                      await this.plugin.saveSettings();
+                    })
+                );
+              },
+            },
+          ],
+        },
+        {
+          type: "group",
+          heading: __t("支持", "Support"),
+          cls: "og-settings-group",
+          items: [
+            {
+              name: __t("问题反馈", "Feedback"),
+              desc: __t(
+                "遇到问题或有优化建议，请在 GitHub 提交 Issue。",
+                "Found a bug or have a suggestion? Open an issue on GitHub."
+              ),
+              render: (setting) => {
+                setting.addButton((button) =>
+                  button
+                    .setButtonText(__t("提交反馈", "Submit feedback"))
+                    .onClick(() => {
+                      try {
+                        window.open(REPO_URL + "/issues", "_blank", "noopener,noreferrer");
+                      } catch {
+                        new N.Notice(__t("无法打开链接", "Unable to open link"));
+                      }
+                    })
+                );
+              },
+            },
+            {
+              name: __t("关于", "About"),
+              desc: `v${this.plugin.manifest.version} · rockdork`,
+              render: (setting) => {
+                setting.addButton((button) =>
+                  button
+                    .setButtonText(__t("GitHub 仓库", "GitHub repository"))
+                    .onClick(() => {
+                      try {
+                        window.open(REPO_URL, "_blank", "noopener,noreferrer");
+                      } catch {
+                        new N.Notice(__t("无法打开链接", "Unable to open link"));
+                      }
+                    })
+                );
+              },
+            },
+          ],
+        },
+      ];
+    }
+
+    /* 旧版 Obsidian 不支持 getSettingDefinitions 时，用经典 Setting 渲染同一份设置。 */
+    display() {
+      const { containerEl } = this;
+      containerEl.empty();
+      const flat = [];
+      for (const groupDef of this.getSettingDefinitions()) {
+        if (groupDef.type === "group" || groupDef.type === "list") {
+          for (const item of groupDef.items || []) flat.push(item);
+        } else {
+          flat.push(groupDef);
+        }
+      }
+      for (const def of flat) {
+        const setting = new N.Setting(containerEl).setName(def.name).setDesc(def.desc);
+        if (def.render) def.render(setting);
+      }
     }
   };

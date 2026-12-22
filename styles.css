@@ -23,6 +23,7 @@
   --og-radius-m: var(--radius-m, 8px);
   --og-radius-l: var(--radius-l, 12px);
   --og-row-h: 34px;
+  --og-add-row-h: 34px;
   --og-head-h: 38px;
   --og-shadow-pop: 0 4px 10px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.18);
 }
@@ -180,6 +181,23 @@ button.og-btn.og-tb-btn.is-active {
 
 button.og-tb-btn.mod-cta:hover {
   color: var(--text-on-accent, #fff);
+}
+
+button.og-tb-btn.mod-cta.og-tb-add-row {
+  background: transparent;
+  color: var(--og-accent);
+  border-color: var(--og-accent);
+  box-shadow: none;
+}
+
+button.og-tb-btn.mod-cta.og-tb-add-row:hover {
+  background: var(--og-hover-soft);
+  color: var(--og-accent);
+  border-color: var(--og-accent);
+}
+
+button.og-tb-btn.mod-cta.og-tb-add-row:active {
+  background: var(--og-hover);
 }
 
 button.og-tb-btn.is-icon-only {
@@ -1070,6 +1088,12 @@ textarea.og-cell-input {
   line-height: 1.35;
 }
 
+/* 预览保留单元格内手动换行；关闭自动换行时保持单行宽度，不额外折行 */
+.og-cell-text .og-text,
+.og-cell-link .og-link {
+  white-space: pre;
+}
+
 .og-placeholder {
   color: var(--og-faint);
   font-size: 12.5px;
@@ -1447,7 +1471,7 @@ table.og-table tr.og-add-row {
   position: sticky;
   bottom: 0;
   z-index: 6;
-  height: var(--og-row-h);
+  height: var(--og-add-row-h);
   background: var(--og-bg);
 }
 
@@ -1458,7 +1482,7 @@ table.og-table tr.og-add-row.og-group-add-row {
 }
 
 table.og-table td.og-add-cell {
-  height: var(--og-row-h);
+  height: var(--og-add-row-h);
   padding: 0 !important;
   background: var(--og-bg);
   border-top: 1px solid var(--og-border-soft);
@@ -4983,7 +5007,7 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
 .og-grid-wrap.is-wrap-text .og-cell-text .og-text {
   overflow: visible;
   text-overflow: clip;
-  white-space: normal;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
   line-height: 1.5;
@@ -4992,7 +5016,7 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
 .og-grid-wrap.is-wrap-text .og-cell-link .og-link {
   overflow: visible;
   text-overflow: clip;
-  white-space: normal;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
   line-height: 1.5;
@@ -5844,4 +5868,12 @@ tr.og-row.is-search-hit > td.og-td {
   100% {
     background-color: transparent;
   }
+}
+
+/* ---------- 设置中心：分组 ---------- */
+/* 常规块无小标题；支持块的小标题使用更小、更轻的字重（统一设计规范） */
+.setting-group.og-settings-group .setting-item-heading .setting-item-name {
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  color: var(--text-muted);
 }
