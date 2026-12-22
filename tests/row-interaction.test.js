@@ -54,4 +54,18 @@ assert.match(
   /a\.dataset\.selectOnFocus === "1" && a\.select\(\)[\s\S]{0,120}this\.bindCellEvents\(s, e, n\)/,
   "editing cells should also bind click/double-click listeners before blur",
 );
+
+// 详情抽屉里的文本多行框保持足够高度，避免长内容时只剩很矮的一条
+assert.match(
+  main,
+  /cls: "og-modal-textarea og-rowedit-textarea",\s*attr: \{ rows: "5"/,
+  "record drawer text field should default to about five rows",
+);
+const drawerHeightMatch = css.match(
+  /\.og-rd-value textarea\.og-modal-textarea\s*\{[^}]*min-height:\s*(\d+)px/,
+);
+assert.ok(
+  drawerHeightMatch && Number(drawerHeightMatch[1]) >= 120,
+  "record drawer textarea should keep a comfortable minimum height",
+);
 console.log("row-interaction tests passed");

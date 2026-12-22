@@ -2730,7 +2730,7 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
   if (type === "text") {
     const ta = field.createEl("textarea", {
       cls: "og-modal-textarea og-rowedit-textarea",
-      attr: { rows: "2", placeholder: __t("输入文本") },
+      attr: { rows: "5", placeholder: __t("输入文本") },
     });
     ((ta.value = typeof val == "string" ? val : ""),
       ta.addEventListener("input", () => {
