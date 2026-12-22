@@ -1,6 +1,6 @@
 {
   "name": "grid-multitable",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Grid Multitable — a local multitable database in a single .grid file for Obsidian.",
   "main": "main.js",
