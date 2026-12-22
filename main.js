@@ -8444,7 +8444,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           window.setTimeout(() => {
             a.isConnected && (c?.(), a.focus(), a.dataset.selectOnFocus === "1" && a.select());
           }, 0),
-          s
+          this.bindCellEvents(s, e, n)
         );
       }
       if (n.type === "checkbox") {
@@ -8564,6 +8564,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           this.focused.rowId === e &&
           this.focused.colId === n.id &&
           s.classList.add("is-focused"),
+        this.bindCellEvents(s, e, n)
+      );
+    }
+    bindCellEvents(s, e, n) {
+      return (
         s.addEventListener("mousedown", (l) => this.onCellMouseDown(l, e, n.id)),
         s.addEventListener("click", (l) => this.onCellClick(l, e, n)),
         s.addEventListener("dblclick", (l) => {
@@ -8581,8 +8586,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     fillCellDisplay(e, t, n) {
       for (; e.firstChild;) e.removeChild(e.firstChild);
       if (
-        (e.classList.remove("is-editing"),
-        e.classList.toggle("is-number", t.type === "number" || (t.type === "formula" && typeof n === "number")),
+        (e.classList.remove("is-editing", "is-editing-multiline"),
+        e.classList.toggle("is-number", t.type === "number" || (t.type === "formula" && typeof n == "number")),
         t.type === "progress")
       ) {
         if (typeof n == "number" && Number.isFinite(n)) {
@@ -8698,13 +8703,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         r = n.querySelector(s);
       r && (r.classList.add("is-focused"), (r.tabIndex = 0));
     }
-    focusCell(e, t) {
+    focusCell(e, t, preventScroll = false) {
       this.setFocused(e, t);
       let n = this.gridWrapEl;
       if (!n) return;
       let s = `.og-cell[data-row-id="${F(e)}"][data-col-id="${F(t)}"]`,
         r = n.querySelector(s);
-      r && r.focus({ preventScroll: !1 });
+      r && r.focus({ preventScroll });
     }
     moveFocusFrom(e, t, n) {
       let s = this.displayedOrder(),
@@ -8763,6 +8768,19 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             this.selectCellRange(this.cellAnchor, { rowId: t, colId: n }),
             (this.suppressCellClickUntil = Date.now() + 250));
         }
+        return;
+      }
+      const col = this.doc.columns.find((s) => s.id === n);
+      if (
+        e.detail >= 2 &&
+        col &&
+        de(col.type) &&
+        !(col.type === "link" && (e.metaKey || e.ctrlKey))
+      ) {
+        e.preventDefault();
+        this.suppressCellClickUntil = Date.now() + 300;
+        this.setFocused(t, n);
+        this.startEdit(t, n);
         return;
       }
       this.clearCellSelection();
@@ -8985,6 +9003,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     onCellClick(e, t, n) {
       if (e.defaultPrevented) return;
+      let s = e.currentTarget;
+      if (s.classList.contains("is-editing") || (e.target && e.target.closest && e.target.closest("textarea")))
+        return;
       if (this.suppressCellClickUntil) {
         if (Date.now() < this.suppressCellClickUntil) {
           this.suppressCellClickUntil = 0;
@@ -8992,7 +9013,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         }
         this.suppressCellClickUntil = 0;
       }
-      let s = e.currentTarget;
       if (n.type === "select" || n.type === "multiselect") {
         (this.setFocused(t, n.id), this.openOptionPopover(s, t, n));
         return;
@@ -9031,7 +9051,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             return;
           }
         }
-        this.focusCell(t, n.id);
+        this.focusCell(t, n.id, !0);
       }
     }
     onCellKeydown(e, t, n) {

@@ -1088,10 +1088,16 @@ textarea.og-cell-input {
   line-height: 1.35;
 }
 
-/* 预览保留单元格内手动换行；关闭自动换行时保持单行宽度，不额外折行 */
+/* 预览保留单元格内手动换行；未开启自动换行时限制在预设行高内，不把行撑高 */
 .og-cell-text .og-text,
 .og-cell-link .og-link {
   white-space: pre;
+}
+
+.og-grid-wrap:not(.is-wrap-text) .og-text,
+.og-grid-wrap:not(.is-wrap-text) .og-link {
+  max-height: calc(var(--og-row-h, 34px) - 2px);
+  overflow: hidden;
 }
 
 .og-placeholder {
