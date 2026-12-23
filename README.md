@@ -17,7 +17,7 @@ Keywords: Obsidian multitable, database, grid, table, board, gallery, calendar, 
   - Multi-column sorting (reorder priority, ascending / descending)
   - Pin first column (from the table view menu; stays visible while scrolling horizontally)
   - Conditional formatting (table view menu → Conditional formatting…; color cells by field conditions for text / number / date / single select / multi select / checkbox, with multiple rules)
-  - Fixed-height row presets: Regular 34px (1 line), Medium 52px (2 lines), Tall 80px (4 lines), Extra tall 120px (6 lines); text and links always wrap within the column and truncate with ellipsis beyond the preset line count
+  - Fixed-height row presets: Regular 34px (1 line), Medium 52px (2 lines), Tall 80px (4 lines), Extra tall 120px (6 lines); cell content is top-left aligned, text and links always wrap within the column and truncate with ellipsis beyond the preset line count, and inline editing starts at the same position
   - Column summaries (sum / average / min / max / count / empty / unique / checked)
   - Copy and paste cell ranges as TSV
   - Filters, sort, grouping, hidden fields, row height, summaries, conditional rules, pinned first column, and view settings are saved per view

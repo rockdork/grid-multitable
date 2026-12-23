@@ -2,7 +2,7 @@
 // 行高与单元格点击回归测试：
 // 1) 行高预设（常规/中/高/超高）均为固定行高，预设行数 1 / 2 / 4 / 6，文本始终自动换行并按行数截断；
 // 2) 不再提供「自动换行」开关（视图设置、命令、持久化字段均已移除）；
-// 3) 单击可编辑单元格直接进入编辑，双击同样直接进入；编辑框正常换行且与显示垂直对齐。
+// 3) 单击可编辑单元格直接进入编辑，双击同样直接进入；单元格统一左上对齐，编辑框与显示同一位置且正常换行。
 const fs = require("fs");
 const path = require("path");
 const assert = require("assert");
@@ -53,21 +53,31 @@ assert.match(
   /\.og-grid-wrap\.is-row-fixed \.og-cell-note \.og-note-text\s*\{[^}]*white-space:\s*nowrap/,
   "note chip should stay single-line",
 );
-// 显示态垂直居中由 td 基础对齐保证，编辑态输入框同样换行
+// 显示态与编辑态统一左上对齐：共用同一顶部内边距与行高，不再上下居中
 assert.match(
   css,
-  /\.og-td\s*\{[^}]*vertical-align:\s*middle/,
-  "cells should stay vertically centered",
+  /\.og-td\.og-cell\s*\{[^}]*vertical-align:\s*top/,
+  "table cell content should be top aligned",
 );
 assert.match(
   css,
-  /\.og-cell\.is-number \.og-text\s*\{[^}]*vertical-align:\s*middle/,
-  "number cells should keep inline text vertically centered",
+  /\.og-cell\s*\{[^}]*padding:\s*4px 10px 0 !important/,
+  "cells should share the same top padding",
 );
 assert.match(
   css,
-  /textarea\.og-cell-input\s*\{[^}]*white-space:\s*pre-wrap;[^}]*overflow-wrap:\s*anywhere;[^}]*word-break:\s*break-word/,
-  "inline editor textarea should always wrap",
+  /\.og-cell\.is-number \.og-text\s*\{[^}]*vertical-align:\s*top/,
+  "number cells should keep inline text top aligned",
+);
+assert.match(
+  css,
+  /\.og-cell-number\.is-number input\.og-cell-input,\s*\.og-cell-progress input\.og-cell-input\s*\{[^}]*padding:\s*4px 10px 0 !important;[^}]*line-height:\s*1\.33 !important;[^}]*text-align:\s*right;/,
+  "number and progress editors should match display top padding and right alignment",
+);
+assert.match(
+  css,
+  /textarea\.og-cell-input\s*\{[^}]*padding:\s*4px 10px 0 !important;[\s\S]*?line-height:\s*1\.33 !important;[\s\S]*?white-space:\s*pre-wrap;[\s\S]*?overflow-wrap:\s*anywhere;[\s\S]*?word-break:\s*break-word/,
+  "inline editor textarea should share display top padding and wrap always",
 );
 
 assert.match(
@@ -123,16 +133,12 @@ assert.ok(
   drawerHeightMatch && Number(drawerHeightMatch[1]) >= 120,
   "record drawer textarea should keep a comfortable minimum height",
 );
-// 行内编辑框的高度与垂直位置跟显示对齐：短内容垂直居中，长内容从顶部展开
+// 行内编辑框的高度与位置跟显示对齐：顶部对齐，短内容保持同一顶边距，长内容向下展开
 assert.match(
   main,
-  /let raw = p\.scrollHeight,\s*contentH = Math\.max\(0, raw - 12\),\s*f = Math\.max\(m, Math\.min\(g, raw\)\);/,
-  "cell textarea autosize should measure content height separately from the row height",
+  /let raw = p\.scrollHeight,\s*f = Math\.max\(m, Math\.min\(g, raw\)\);/,
+  "cell textarea autosize should fit content height without vertical centering math",
 );
-assert.match(
-  main,
-  /let padY = Math\.max\(6, \(f - contentH\) \/ 2\);/,
-  "cell textarea should center its text vertically within the row",
-);
+assert.doesNotMatch(main, /padY/, "cell textarea should no longer compute vertical centering padding");
 
 console.log("row-interaction tests passed");

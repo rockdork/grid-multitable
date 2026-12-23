@@ -8332,16 +8332,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
               let g = Math.max(On, m);
               p.style.minHeight = "0px";
               p.style.height = "0px";
-              p.style.setProperty("padding-top", "6px", "important");
-              p.style.setProperty("padding-bottom", "6px", "important");
               let raw = p.scrollHeight,
-                contentH = Math.max(0, raw - 12),
                 f = Math.max(m, Math.min(g, raw));
               p.style.minHeight = "";
               p.style.height = `${f}px`;
-              let padY = Math.max(6, (f - contentH) / 2);
-              p.style.setProperty("padding-top", `${padY}px`, "important");
-              p.style.setProperty("padding-bottom", `${padY}px`, "important");
             }),
             p.addEventListener("input", c));
         }

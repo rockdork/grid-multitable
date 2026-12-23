@@ -975,11 +975,16 @@ body.og-row-dragging * {
 /* ---------- 单元格 ---------- */
 
 .og-cell {
-  padding: 0 10px !important;
+  padding: 4px 10px 0 !important;
   cursor: default;
   user-select: none;
   outline: none;
   transition: background-color 100ms ease;
+}
+
+/* 单元格内容统一左上对齐：显示态与编辑态共用同一顶边距，不再上下居中 */
+.og-td.og-cell {
+  vertical-align: top;
 }
 
 .og-cell.is-focused {
@@ -1021,7 +1026,7 @@ body.og-row-dragging * {
 .og-cell.is-number .og-text {
   display: inline-block;
   max-width: 100%;
-  vertical-align: middle;
+  vertical-align: top;
 }
 
 .og-cell.og-cell-pills {
@@ -1048,12 +1053,21 @@ input.og-cell-input {
   outline: none !important;
 }
 
-.og-cell-number.is-number input.og-cell-input {
+.og-cell-number.is-number input.og-cell-input,
+.og-cell-progress input.og-cell-input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 4px 10px 0 !important;
+  line-height: 1.33 !important;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-/* 文本/链接编辑：多行输入框，随内容自适应高度并覆盖下方行 */
+/* 文本/链接编辑：多行输入框与显示态共用顶部内边距和行高，随内容向下长高并覆盖下方行 */
 textarea.og-cell-input {
   position: absolute;
   left: 0;
@@ -1063,14 +1077,14 @@ textarea.og-cell-input {
   height: auto;
   min-height: var(--og-row-h);
   max-height: none;
-  padding: 6px 9px !important;
+  padding: 4px 10px 0 !important;
   border: none !important;
   border-radius: var(--og-radius-s) !important;
   background: var(--og-bg) !important;
   color: var(--og-text) !important;
   font-family: inherit !important;
   font-size: inherit !important;
-  line-height: 1.5 !important;
+  line-height: 1.33 !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -4517,7 +4531,7 @@ table.og-table input.og-row-check {
 /* ---------- 图片字段 ---------- */
 
 .og-cell.og-cell-image {
-  padding: 0 10px !important;
+  padding: 4px 10px 0 !important;
   cursor: pointer;
 }
 
@@ -4831,7 +4845,7 @@ button.og-imgpop-btn.is-danger:hover {
 /* ---------- 笔记引用字段 ---------- */
 
 .og-cell.og-cell-note {
-  padding: 0 10px !important;
+  padding: 4px 10px 0 !important;
   cursor: pointer;
 }
 
@@ -5012,7 +5026,11 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
-  line-height: 1.35;
+  line-height: 1.33;
+}
+
+.og-grid-wrap.is-row-fixed .og-text {
+  line-height: 1.33;
 }
 
 .og-grid-wrap.is-row-fixed .og-cell-link .og-link-wrap {
@@ -5025,6 +5043,7 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   max-height: calc(var(--og-row-h) - 8px);
   overflow: hidden;
   white-space: nowrap;
+  vertical-align: top;
 }
 
 .og-grid-wrap.is-row-fixed .og-cell-note .og-note-text {
