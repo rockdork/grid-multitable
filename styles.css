@@ -1100,6 +1100,20 @@ textarea.og-cell-input {
   overflow: hidden;
 }
 
+/* 常规行高 + 关闭自动换行：只显示一行并以省略号收尾，不在半行处裁断 */
+.og-grid-wrap:not(.is-row-fixed):not(.is-wrap-text) .og-cell-text .og-text,
+.og-grid-wrap:not(.is-row-fixed):not(.is-wrap-text) .og-cell-link .og-link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  max-height: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .og-placeholder {
   color: var(--og-faint);
   font-size: 12.5px;
@@ -5005,7 +5019,7 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
 .og-grid-wrap.is-wrap-text .og-cell-text,
 .og-grid-wrap.is-wrap-text .og-cell-link,
 .og-grid-wrap.is-wrap-text .og-cell-note {
-  vertical-align: top;
+  vertical-align: middle;
   padding-top: 8px !important;
   padding-bottom: 8px !important;
 }
@@ -5029,11 +5043,11 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
 }
 
 .og-grid-wrap.is-wrap-text .og-cell-link .og-link-wrap {
-  align-items: flex-start;
+  align-items: center;
 }
 
 .og-grid-wrap.is-wrap-text .og-cell-note .og-note-chip {
-  align-items: flex-start;
+  align-items: center;
   white-space: normal;
 }
 

@@ -111,4 +111,30 @@ assert.ok(
   drawerHeightMatch && Number(drawerHeightMatch[1]) >= 120,
   "record drawer textarea should keep a comfortable minimum height",
 );
+// 常规行高 + 关闭自动换行：只显示一行并省略号收尾，不在半行处裁断
+assert.match(
+  css,
+  /\.og-grid-wrap:not\(\.is-row-fixed\):not\(\.is-wrap-text\) \.og-cell-text \.og-text,\s*\.og-grid-wrap:not\(\.is-row-fixed\):not\(\.is-wrap-text\) \.og-cell-link \.og-link\s*\{[^}]*-webkit-line-clamp:\s*1;[^}]*text-overflow:\s*ellipsis;/,
+  "regular row height with wrap off should clamp to a single ellipsized line",
+);
+
+// 自动换行模式下显示内容同样垂直居中
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-wrap-text \.og-cell-text,\s*\.og-grid-wrap\.is-wrap-text \.og-cell-link,\s*\.og-grid-wrap\.is-wrap-text \.og-cell-note\s*\{[^}]*vertical-align:\s*middle/,
+  "wrap mode cells should stay vertically centered",
+);
+
+// 行内编辑框的高度与垂直位置跟显示对齐：短内容垂直居中，长内容从顶部展开
+assert.match(
+  main,
+  /let raw = p\.scrollHeight,\s*contentH = Math\.max\(0, raw - 12\),\s*f = Math\.max\(m, Math\.min\(g, raw\)\);/,
+  "cell textarea autosize should measure content height separately from the row height",
+);
+assert.match(
+  main,
+  /let padY = Math\.max\(6, \(f - contentH\) \/ 2\);/,
+  "cell textarea should center its text vertically within the row",
+);
+
 console.log("row-interaction tests passed");
