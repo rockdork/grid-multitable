@@ -61,6 +61,11 @@ assert.match(
 );
 assert.match(
   css,
+  /\.og-cell\.is-number \.og-text\s*\{[^}]*vertical-align:\s*middle/,
+  "number cells should keep inline text vertically centered",
+);
+assert.match(
+  css,
   /textarea\.og-cell-input\s*\{[^}]*white-space:\s*pre-wrap;[^}]*overflow-wrap:\s*anywhere;[^}]*word-break:\s*break-word/,
   "inline editor textarea should always wrap",
 );

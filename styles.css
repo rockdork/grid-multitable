@@ -1021,6 +1021,7 @@ body.og-row-dragging * {
 .og-cell.is-number .og-text {
   display: inline-block;
   max-width: 100%;
+  vertical-align: middle;
 }
 
 .og-cell.og-cell-pills {

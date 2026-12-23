@@ -17,10 +17,10 @@ Keywords: Obsidian multitable, database, grid, table, board, gallery, calendar, 
   - Multi-column sorting (reorder priority, ascending / descending)
   - Pin first column (from the table view menu; stays visible while scrolling horizontally)
   - Conditional formatting (table view menu → Conditional formatting…; color cells by field conditions for text / number / date / single select / multi select / checkbox, with multiple rules)
-  - Row height presets and a Wrap text toggle (wrap long text within column width)
+  - Fixed-height row presets: Regular 34px (1 line), Medium 52px (2 lines), Tall 80px (4 lines), Extra tall 120px (6 lines); text and links always wrap within the column and truncate with ellipsis beyond the preset line count
   - Column summaries (sum / average / min / max / count / empty / unique / checked)
   - Copy and paste cell ranges as TSV
-  - Filters, sort, grouping, hidden fields, row height, wrap, summaries, conditional rules, pinned first column, and view settings are saved per view
+  - Filters, sort, grouping, hidden fields, row height, summaries, conditional rules, pinned first column, and view settings are saved per view
 - **Formula field**: reference fields with `{Field name}`, supports `+ - * / %`, comparisons, logic, `&` text concatenation, and `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`; read-only, usable in filters, sorting, summaries, copy/paste and XLSX export
 - **Calendar view**: drag a chip to another day to reschedule
 - **New grid dialog**: click **New grid** in the ribbon or run it from the command palette to choose **New blank grid** or **Import** (create a new grid from CSV / TSV / XLSX); every option creates a new `.grid` file
