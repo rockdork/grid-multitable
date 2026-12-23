@@ -5045,6 +5045,68 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   word-break: break-word;
 }
 
+/* 固定行高预设（中/高/超高）：行高固定，内容不得把行撑高，超出按可见行数截断并显示省略号 */
+.og-grid-wrap.is-row-fixed tr.og-row,
+.og-grid-wrap.is-row-fixed tr.og-row > .og-td {
+  height: var(--og-row-h);
+}
+
+.og-grid-wrap.is-row-fixed tr.og-row > .og-td:not(.is-editing) {
+  max-height: var(--og-row-h);
+  overflow: hidden;
+}
+
+.og-grid-wrap.is-row-fixed .og-cell-text:not(.is-editing),
+.og-grid-wrap.is-row-fixed .og-cell-link:not(.is-editing),
+.og-grid-wrap.is-row-fixed .og-cell-note:not(.is-editing) {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  vertical-align: middle;
+}
+
+.og-grid-wrap.is-row-fixed .og-cell-text .og-text,
+.og-grid-wrap.is-row-fixed .og-cell-link .og-link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--og-row-lines, 2);
+  max-height: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+/* 固定行高 + 关闭自动换行：保留手动换行、不按列宽额外折行，仍按可见行数截断 */
+.og-grid-wrap.is-row-fixed:not(.is-wrap-text) .og-cell-text .og-text,
+.og-grid-wrap.is-row-fixed:not(.is-wrap-text) .og-cell-link .og-link {
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.og-grid-wrap.is-row-fixed .og-cell-link .og-link-wrap {
+  align-items: flex-start;
+}
+
+/* 固定行高下备注胶囊保持单行省略，不因换行撑高 */
+.og-grid-wrap.is-row-fixed .og-cell-note .og-note-chip {
+  align-items: center;
+  max-height: calc(var(--og-row-h) - 8px);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.og-grid-wrap.is-row-fixed .og-cell-note .og-note-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 /* 行高菜单里的「自动换行」开关 */
 .og-rh-sep {
   height: 1px;

@@ -5957,14 +5957,23 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       });
     }
     applyViewPreferences() {
-      let e = this.currentView().rowHeight ?? H;
+      let e = this.currentView().rowHeight ?? H,
+        t = e !== H;
       this.contentEl.style.setProperty("--og-row-h", `${e}px`);
-      this.gridWrapEl?.classList.toggle("is-wrap-text", !!this.wrapText);
-      if (this.gridWrapEl)
+      if (this.gridWrapEl) {
+        this.gridWrapEl.classList.toggle("is-wrap-text", !!this.wrapText);
+        this.gridWrapEl.classList.toggle("is-row-fixed", t);
+        let n = 1;
+        if (t) {
+          let s = parseFloat(getComputedStyle(this.gridWrapEl).fontSize) || 16;
+          n = Math.max(1, Math.floor((e - 7) / (s * 1.35)));
+        }
+        this.gridWrapEl.style.setProperty("--og-row-lines", String(n));
         this.gridWrapEl.classList.toggle(
           "is-pin-first",
           !!this.pinFirstColumn && this.currentView().type === "table",
         );
+      }
     }
     toggleWrapText() {
       if (this.currentView().type !== "table") {
@@ -8617,7 +8626,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           let l = activeDocument.createElement("div");
           l.className = "og-link-wrap";
           let a = activeDocument.createElement("span");
-          ((a.className = "og-link"), (a.textContent = n), l.appendChild(a));
+          ((a.className = "og-link"), (a.textContent = n), (a.title = n), l.appendChild(a));
           let c = activeDocument.createElement("button");
           ((c.type = "button"),
             (c.className = "og-link-open"),
@@ -8655,6 +8664,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       ((s.className = r ? "og-text" : "og-placeholder"),
         t.type === "formula" && typeof n === "string" && n.startsWith("#") && s.classList.add("is-formula-error"),
         (s.textContent = r),
+        t.type === "text" && r && (s.title = r),
         e.appendChild(s));
       this.applyCondFormatClasses(e, t, n);
     }

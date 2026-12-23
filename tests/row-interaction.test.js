@@ -26,6 +26,38 @@ assert.match(
   "wrap mode should still allow rows to grow with wrapped text",
 );
 
+// 中 / 高 / 超高为固定行高：标记 is-row-fixed，按可见行数截断并显示省略号，编辑态不被裁剪
+assert.match(
+  main,
+  /classList\.toggle\("is-row-fixed",\s*t\)/,
+  "non-default row height presets should toggle the fixed-row class",
+);
+assert.match(
+  main,
+  /--og-row-lines/,
+  "fixed row presets should compute visible line count for clamping",
+);
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-row-fixed tr\.og-row,\s*\.og-grid-wrap\.is-row-fixed tr\.og-row > \.og-td\s*\{[^}]*height:\s*var\(--og-row-h\)/,
+  "fixed row presets should keep row and cell height locked to the preset",
+);
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-row-fixed \.og-cell-text \.og-text,\s*\.og-grid-wrap\.is-row-fixed \.og-cell-link \.og-link\s*\{[^}]*-webkit-line-clamp:\s*var\(--og-row-lines,\s*2\);[^}]*text-overflow:\s*ellipsis;/,
+  "fixed row presets should clamp text/link lines with ellipsis",
+);
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-row-fixed tr\.og-row > \.og-td:not\(\.is-editing\)\s*\{[^}]*overflow:\s*hidden/,
+  "fixed row cells should clip overflow except while editing",
+);
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-row-fixed \.og-cell-note \.og-note-text\s*\{[^}]*white-space:\s*nowrap/,
+  "note chip should stay single-line in fixed row presets",
+);
+
 assert.match(
   main,
   /focusCell\(e, t, preventScroll = false\)/,
