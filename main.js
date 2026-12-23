@@ -9051,7 +9051,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             return;
           }
         }
-        this.focusCell(t, n.id, !0);
+        this.startEdit(t, n.id);
       }
     }
     onCellKeydown(e, t, n) {
