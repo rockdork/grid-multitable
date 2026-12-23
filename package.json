@@ -6,7 +6,7 @@
   "main": "main.js",
   "scripts": {
     "check": "node --check main.js",
-    "test": "node tests/xlsx-import.test.js && node tests/tooltip.test.js && node tests/row-interaction.test.js"
+    "test": "node tests/xlsx-import.test.js && node tests/tooltip.test.js && node tests/row-interaction.test.js && node tests/selection-scroll.test.js"
   },
   "license": "MIT",
   "repository": {

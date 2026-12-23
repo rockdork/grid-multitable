@@ -8726,6 +8726,38 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     endCellSelectionDrag() {
       this.cellDragCleanup && (this.cellDragCleanup(), (this.cellDragCleanup = null));
     }
+    cellAtPoint(e, t) {
+      const n = this.gridWrapEl;
+      if (!n) return null;
+      const s = n.getBoundingClientRect();
+      if (s.width <= 0 || s.height <= 0) return null;
+      const head = n.querySelector("table.og-table thead"),
+        headBottom = head
+          ? Math.max(s.top, Math.min(head.getBoundingClientRect().bottom, s.bottom))
+          : s.top,
+        x = Math.max(s.left + 1, Math.min(s.right - 1, e)),
+        y = Math.max(headBottom + 1, Math.min(s.bottom - 1, t)),
+        hit = activeDocument.elementFromPoint(x, y),
+        direct = hit && hit.closest ? hit.closest("td.og-cell") : null;
+      if (direct && n.contains(direct)) return direct;
+      let row = null,
+        best = Infinity;
+      for (const tr of n.querySelectorAll("tr.og-row")) {
+        const r = tr.getBoundingClientRect();
+        if (r.height <= 0) continue;
+        const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+        if (d < best) ((best = d), (row = tr));
+      }
+      if (!row) return null;
+      let cell = null,
+        cbest = Infinity;
+      for (const td of row.querySelectorAll("td.og-cell")) {
+        const r = td.getBoundingClientRect(),
+          d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        if (d < cbest) ((cbest = d), (cell = td));
+      }
+      return cell;
+    }
     onCellMouseDown(e, t, n) {
       if (e.button !== 0) return;
       const r = e.target;
@@ -8754,15 +8786,55 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.clearCellSelection();
       const l = { rowId: t, colId: n };
       ((this.cellAnchor = l), this.endCellSelectionDrag());
-      let a = !1;
-      const c = (s) => {
-          const u = s.target && s.target.closest ? s.target.closest("td.og-cell") : null;
-          if (!u || !this.gridWrapEl || !this.gridWrapEl.contains(u)) return;
+      let a = !1,
+        startX = e.clientX,
+        startY = e.clientY,
+        lastX = startX,
+        lastY = startY,
+        lastTarget = "",
+        raf = 0;
+      const win = winOf(this.contentEl) || window,
+        apply = () => {
+          const u = this.cellAtPoint(lastX, lastY);
+          if (!u) return;
           const h = u.dataset.rowId,
             p = u.dataset.colId;
           if (!h || !p) return;
-          ((h !== t || p !== n) && (a = !0),
-            a && (s.preventDefault(), this.selectCellRange(l, { rowId: h, colId: p })));
+          (h !== t || p !== n) && (a = !0);
+          if (!a) return;
+          const k = h + "|" + p;
+          k !== lastTarget && ((lastTarget = k), this.selectCellRange(l, { rowId: h, colId: p }));
+        },
+        step = () => {
+          raf = 0;
+          const wrap = this.gridWrapEl;
+          if (!wrap) return;
+          const rect = wrap.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const zone = Math.min(32, rect.width / 4, rect.height / 4),
+            speed = (d) => Math.sign(d) * Math.min(26, Math.max(2, Math.ceil(Math.abs(d) * 0.75)));
+          let dy = 0,
+            dx = 0;
+          if (lastY < rect.top + zone) dy = speed(lastY - (rect.top + zone));
+          else if (lastY > rect.bottom - zone) dy = speed(lastY - (rect.bottom - zone));
+          if (lastX < rect.left + zone) dx = speed(lastX - (rect.left + zone));
+          else if (lastX > rect.right - zone) dx = speed(lastX - (rect.right - zone));
+          if (!dx && !dy) return;
+          const maxY = Math.max(0, wrap.scrollHeight - wrap.clientHeight),
+            maxX = Math.max(0, wrap.scrollWidth - wrap.clientWidth),
+            oy = wrap.scrollTop,
+            ox = wrap.scrollLeft;
+          if (dy) wrap.scrollTop = Math.max(0, Math.min(maxY, oy + dy));
+          if (dx) wrap.scrollLeft = Math.max(0, Math.min(maxX, ox + dx));
+          if (wrap.scrollTop === oy && wrap.scrollLeft === ox) return;
+          (apply(), (raf = win.requestAnimationFrame(step)));
+        },
+        c = (s) => {
+          ((lastX = s.clientX), (lastY = s.clientY));
+          if (Math.abs(lastX - startX) > 3 || Math.abs(lastY - startY) > 3) {
+            (s.preventDefault(), apply());
+            raf || (raf = win.requestAnimationFrame(step));
+          } else apply();
         },
         d = () => {
           (this.endCellSelectionDrag(),
@@ -8771,9 +8843,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         };
       (activeDocument.addEventListener("mousemove", c),
         activeDocument.addEventListener("mouseup", d),
+        win.addEventListener("blur", d),
         (this.cellDragCleanup = () => {
-          (activeDocument.removeEventListener("mousemove", c),
-            activeDocument.removeEventListener("mouseup", d));
+          (raf && win.cancelAnimationFrame(raf),
+            (raf = 0),
+            activeDocument.removeEventListener("mousemove", c),
+            activeDocument.removeEventListener("mouseup", d),
+            win.removeEventListener("blur", d));
         }));
     }
     selectionBounds() {
