@@ -413,13 +413,10 @@ const EN_UI = {
   移除此排序条件: "Remove this sort",
   空值数: "Empty count",
   "粘贴的内容与字段类型不匹配，未写入": "Pasted content does not match field types; nothing was written",
-  自动换行: "Wrap text",
-  自动换行仅对表格视图生效: "Text wrap applies to table view only",
   "计数（已填）": "Count (filled)",
   设置列汇总: "Set column summary",
   降低优先级: "Move priority down",
   非: "Not",
-  "在当前多维表格中切换自动换行": "Toggle text wrap in current grid",
   "在当前多维表格中新建一行": "Add a row in current grid",
   复制选中单元格: "Copy selected cells",
   "编辑公式": "Edit formula",
@@ -538,10 +535,10 @@ const j = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "teal",
   he = 24,
   pe = 400,
   gt = [
-    { label: "\u5E38\u89C4", height: H },
-    { label: "\u4E2D", height: 52 },
-    { label: "\u9AD8", height: 80 },
-    { label: "\u8D85\u9AD8", height: 120 },
+    { label: "\u5E38\u89C4", height: H, lines: 1 },
+    { label: "\u4E2D", height: 52, lines: 2 },
+    { label: "\u9AD8", height: 80, lines: 4 },
+    { label: "\u8D85\u9AD8", height: 120, lines: 6 },
   ];
 function Le(o) {
   return Number.isFinite(o) ? Math.max(he, Math.min(pe, Math.round(o))) : H;
@@ -863,7 +860,6 @@ function De(o) {
         }
         Object.keys(sm).length && (p.summaries = sm);
       }
-      c.wrapText === !0 && (p.wrapText = !0);
       c.pinFirstColumn === !0 && (p.pinFirstColumn = !0);
       if (Array.isArray(c.conditionalFormats)) {
         const cf = [];
@@ -2504,7 +2500,6 @@ const vn = "http://www.w3.org/2000/svg",
     trash:
       '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
     type: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
-    wrapText: '<path d="M3 6h18"/><path d="M3 12h13a3 3 0 0 1 0 6h-4"/><path d="m9 15-3 3 3 3"/><path d="M3 18h3"/>',
     calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/><path d="M8 15h.01"/><path d="M12 15h.01"/><path d="M16 15h.01"/><path d="M8 19h.01"/><path d="M12 19h.01"/><path d="M16 19h.01"/>',
     hash: '<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/>',
     checkbox: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 2.7 2.7L16 9"/>',
@@ -4069,32 +4064,6 @@ const Oe = class {
         this.el.appendChild(d),
         this.presetItems.push({ el: d, checkEl: u, height: c.height }));
     }
-    let sep = activeDocument.createElement("div");
-    ((sep.className = "og-rh-sep"), this.el.appendChild(sep));
-    let wrapBtn = activeDocument.createElement("button");
-    ((wrapBtn.type = "button"),
-      (wrapBtn.className = "og-rh-item" + (this.params.wrapText ? " is-active" : "")),
-      wrapBtn.setAttribute("role", "menuitemcheckbox"),
-      wrapBtn.setAttribute("aria-checked", this.params.wrapText ? "true" : "false"),
-      (wrapBtn.dataset.action = "wrap"));
-    let wrapCheck = this.makeCheckSlot();
-    (this.params.wrapText && wrapCheck.classList.add("is-visible"),
-      wrapBtn.appendChild(wrapCheck),
-      wrapBtn.appendChild(v("wrapText", "og-rh-ic")));
-    let wrapLabel = activeDocument.createElement("span");
-    ((wrapLabel.className = "og-rh-label"), (wrapLabel.textContent = __t("自动换行")),
-      wrapBtn.appendChild(wrapLabel),
-      wrapBtn.addEventListener("click", () => {
-        let next = !this.params.wrapText;
-        ((this.params.wrapText = next),
-          wrapBtn.classList.toggle("is-active", next),
-          wrapBtn.setAttribute("aria-checked", next ? "true" : "false"),
-          wrapCheck.classList.toggle("is-visible", next),
-          this.params.onToggleWrap?.(next));
-      }),
-      this.el.appendChild(wrapBtn),
-      (this.wrapBtn = wrapBtn),
-      (this.wrapCheck = wrapCheck));
     this.updateActive();
   }
   updateActive() {
@@ -4873,7 +4842,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.activeViewId = null;
       this.sorts = [];
       this.summaries = {};
-      this.wrapText = !1;
       this.pinFirstColumn = !1;
       this.conditionalFormats = [];
       this.groupBy = null;
@@ -5023,7 +4991,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.calendarCursor = null),
         (this.sorts = []),
         (this.summaries = {}),
-        (this.wrapText = !1),
         (this.pinFirstColumn = !1),
         (this.conditionalFormats = []),
         (this.query = ""),
@@ -5450,7 +5417,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             : `排序(${this.sorts.length})`
           : __t("排序"));
       (this.rowHeightBtn.toggleClass("is-hidden", t.type !== "table"),
-        this.rowHeightBtn.toggleClass("has-wrap", !!this.wrapText),
         this.announcementBtn?.toggleClass(
           "is-active",
           !!this.doc.announcement || this.announcementEditing,
@@ -5494,7 +5460,6 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           sort: null,
           sorts: this.sorts.map((n) => ({ columnId: n.columnId, dir: n.dir })),
           summaries: Object.keys(this.summaries).length > 0 ? { ...this.summaries } : null,
-          wrapText: this.wrapText ? !0 : null,
           pinFirstColumn: this.pinFirstColumn ? !0 : null,
           conditionalFormats: this.conditionalFormats.length
             ? this.conditionalFormats.map((r) => ({ ...r }))
@@ -5544,8 +5509,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             summarizeOptions(sc).some((o) => o.key === key) &&
             (this.summaries[s] = key);
         }
-      ((this.wrapText = e?.wrapText === !0),
-        (this.pinFirstColumn = e?.pinFirstColumn === !0 && e?.type === "table"),
+      ((this.pinFirstColumn = e?.pinFirstColumn === !0 && e?.type === "table"),
         (this.conditionalFormats = Array.isArray(e?.conditionalFormats)
           ? e.conditionalFormats.map((r) => ({ ...r }))
           : []),
@@ -5938,18 +5902,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       new Oe({
         anchor: this.rowHeightBtn,
         rowHeight: t.rowHeight ?? H,
-        wrapText: !!this.wrapText,
         onSelectHeight: (n) => {
           let s = this.currentView(),
             r = Le(n);
           if (!Number.isFinite(r) || r === (s.rowHeight ?? H)) return;
           this.patchCurrentView({ rowHeight: r === H ? null : r }, e);
-        },
-        onToggleWrap: (n) => {
-          ((this.wrapText = !!n),
-            this.persistViewState(),
-            this.applyViewPreferences(),
-            this.renderToolbarState());
         },
         onClose: () => {
           ((this.rowHeightMenuOpen = !1), this.rowHeightBtn?.classList.remove("is-active"));
@@ -5957,33 +5914,25 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       });
     }
     applyViewPreferences() {
-      let e = this.currentView().rowHeight ?? H,
-        t = e !== H;
+      let e = this.currentView().rowHeight ?? H;
       this.contentEl.style.setProperty("--og-row-h", `${e}px`);
       if (this.gridWrapEl) {
-        this.gridWrapEl.classList.toggle("is-wrap-text", !!this.wrapText);
-        this.gridWrapEl.classList.toggle("is-row-fixed", t);
-        let n = 1;
-        if (t) {
-          let s = parseFloat(getComputedStyle(this.gridWrapEl).fontSize) || 16;
-          n = Math.max(1, Math.floor((e - 7) / (s * 1.35)));
-        }
+        this.gridWrapEl.classList.add("is-row-fixed");
+        let t = gt.find((n) => n.height === e),
+          n = t
+            ? t.lines
+            : Math.max(
+                1,
+                Math.floor(
+                  (e - 7) / ((parseFloat(getComputedStyle(this.gridWrapEl).fontSize) || 16) * 1.35),
+                ),
+              );
         this.gridWrapEl.style.setProperty("--og-row-lines", String(n));
         this.gridWrapEl.classList.toggle(
           "is-pin-first",
           !!this.pinFirstColumn && this.currentView().type === "table",
         );
       }
-    }
-    toggleWrapText() {
-      if (this.currentView().type !== "table") {
-        new E.Notice(__t("自动换行仅对表格视图生效"), 2500);
-        return;
-      }
-      ((this.wrapText = !this.wrapText),
-        this.persistViewState(),
-        this.applyViewPreferences(),
-        this.renderToolbarState());
     }
     onAnnouncementButton() {
       if (!(!this.loadedOnce || this.loadError)) {
@@ -11526,14 +11475,6 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           checkCallback: (e) => {
             let t = this.getActiveGrid();
             return t ? (e || t.onAddRow(), !0) : !1;
-          },
-        }),
-        this.addCommand({
-          id: "toggle-wrap-text",
-          name: __t("\u5728\u5F53\u524D\u591A\u7EF4\u8868\u683C\u4E2D\u5207\u6362\u81EA\u52A8\u6362\u884C"),
-          checkCallback: (e) => {
-            let t = this.getActiveGrid();
-            return t ? (e || t.toggleWrapText(), !0) : !1;
           },
         }),
         this.addCommand({

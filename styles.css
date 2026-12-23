@@ -1088,32 +1088,6 @@ textarea.og-cell-input {
   line-height: 1.35;
 }
 
-/* 预览保留单元格内手动换行；未开启自动换行时限制在预设行高内，不把行撑高 */
-.og-cell-text .og-text,
-.og-cell-link .og-link {
-  white-space: pre;
-}
-
-.og-grid-wrap:not(.is-wrap-text) .og-text,
-.og-grid-wrap:not(.is-wrap-text) .og-link {
-  max-height: calc(var(--og-row-h, 34px) - 2px);
-  overflow: hidden;
-}
-
-/* 常规行高 + 关闭自动换行：只显示一行并以省略号收尾，不在半行处裁断 */
-.og-grid-wrap:not(.is-row-fixed):not(.is-wrap-text) .og-cell-text .og-text,
-.og-grid-wrap:not(.is-row-fixed):not(.is-wrap-text) .og-cell-link .og-link {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  max-height: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-  overflow-wrap: normal;
-  word-break: normal;
-}
-
 .og-placeholder {
   color: var(--og-faint);
   font-size: 12.5px;
@@ -5013,53 +4987,9 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   box-shadow: inset 0 0 0 2px var(--og-accent);
 }
 
-/* ---------- 视图增强：自动换行 / 列汇总 / 多列排序 / 筛选组 ---------- */
+/* ---------- 视图增强：行高截断 / 列汇总 / 多列排序 / 筛选组 ---------- */
 
-/* 自动换行：行高预设仍作为最小高度（表格行高本身会随内容撑开），文本按列宽折行 */
-.og-grid-wrap.is-wrap-text .og-cell-text,
-.og-grid-wrap.is-wrap-text .og-cell-link,
-.og-grid-wrap.is-wrap-text .og-cell-note {
-  vertical-align: middle;
-  padding-top: 8px !important;
-  padding-bottom: 8px !important;
-}
-
-.og-grid-wrap.is-wrap-text .og-cell-text .og-text {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  line-height: 1.5;
-}
-
-.og-grid-wrap.is-wrap-text .og-cell-link .og-link {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  line-height: 1.5;
-}
-
-.og-grid-wrap.is-wrap-text .og-cell-link .og-link-wrap {
-  align-items: center;
-}
-
-.og-grid-wrap.is-wrap-text .og-cell-note .og-note-chip {
-  align-items: center;
-  white-space: normal;
-}
-
-.og-grid-wrap.is-wrap-text .og-cell-note .og-note-text {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-/* 固定行高预设（中/高/超高）：行高固定，内容不得把行撑高，超出按可见行数截断并显示省略号 */
+/* 行高预设（常规/中/高/超高）均为固定行高：文本始终按列宽自动换行，超出按预设行数（1/2/4/6）截断并显示省略号 */
 .og-grid-wrap.is-row-fixed tr.og-row,
 .og-grid-wrap.is-row-fixed tr.og-row > .og-td {
   height: var(--og-row-h);
@@ -5070,19 +5000,11 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   overflow: hidden;
 }
 
-.og-grid-wrap.is-row-fixed .og-cell-text:not(.is-editing),
-.og-grid-wrap.is-row-fixed .og-cell-link:not(.is-editing),
-.og-grid-wrap.is-row-fixed .og-cell-note:not(.is-editing) {
-  padding-top: 3px !important;
-  padding-bottom: 3px !important;
-  vertical-align: middle;
-}
-
 .og-grid-wrap.is-row-fixed .og-cell-text .og-text,
 .og-grid-wrap.is-row-fixed .og-cell-link .og-link {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--og-row-lines, 2);
+  -webkit-line-clamp: var(--og-row-lines, 1);
   max-height: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5092,19 +5014,11 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   line-height: 1.35;
 }
 
-/* 固定行高 + 关闭自动换行：保留手动换行、不按列宽额外折行，仍按可见行数截断 */
-.og-grid-wrap.is-row-fixed:not(.is-wrap-text) .og-cell-text .og-text,
-.og-grid-wrap.is-row-fixed:not(.is-wrap-text) .og-cell-link .og-link {
-  white-space: pre;
-  overflow-wrap: normal;
-  word-break: normal;
-}
-
 .og-grid-wrap.is-row-fixed .og-cell-link .og-link-wrap {
   align-items: flex-start;
 }
 
-/* 固定行高下备注胶囊保持单行省略，不因换行撑高 */
+/* 备注胶囊保持单行省略，不撑高行 */
 .og-grid-wrap.is-row-fixed .og-cell-note .og-note-chip {
   align-items: center;
   max-height: calc(var(--og-row-h) - 8px);
@@ -5119,17 +5033,6 @@ table.og-table td.og-cell.is-cell-selected.is-focused {
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
-}
-
-/* 行高菜单里的「自动换行」开关 */
-.og-rh-sep {
-  height: 1px;
-  margin: 5px 6px;
-  background: var(--og-divider);
-}
-
-button.og-btn.og-tb-rowheight.has-wrap .og-tb-icon {
-  color: var(--og-accent);
 }
 
 /* 底部汇总行：贴底吸附，与列对齐 */

@@ -1,8 +1,8 @@
 "use strict";
 // 行高与单元格点击回归测试：
-// 1) 关闭自动换行时，预览内容必须被限制在预设行高内，不能把表格行撑高；
-// 2) 单击可编辑单元格直接进入编辑，双击同样直接进入；
-// 3) 编辑提交后单元格仍可继续单击编辑。
+// 1) 行高预设（常规/中/高/超高）均为固定行高，预设行数 1 / 2 / 4 / 6，文本始终自动换行并按行数截断；
+// 2) 不再提供「自动换行」开关（视图设置、命令、持久化字段均已移除）；
+// 3) 单击可编辑单元格直接进入编辑，双击同样直接进入；编辑框正常换行且与显示垂直对齐。
 const fs = require("fs");
 const path = require("path");
 const assert = require("assert");
@@ -10,52 +10,59 @@ const assert = require("assert");
 const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
 const main = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
 
-assert.match(
-  css,
-  /\.og-cell-text \.og-text,\s*\.og-cell-link \.og-link\s*\{\s*white-space:\s*pre;/,
-  "preview should keep manual line breaks",
-);
-assert.match(
-  css,
-  /\.og-grid-wrap:not\(\.is-wrap-text\) \.og-text,\s*\.og-grid-wrap:not\(\.is-wrap-text\) \.og-link\s*\{[^}]*max-height:\s*calc\(var\(--og-row-h,\s*34px\)\s*-\s*2px\);[^}]*overflow:\s*hidden;/,
-  "non-wrapping preview text should be clipped to the configured row height",
-);
-assert.match(
-  css,
-  /\.og-grid-wrap\.is-wrap-text \.og-cell-text \.og-text\s*\{[^}]*overflow:\s*visible;[^}]*white-space:\s*pre-wrap;/,
-  "wrap mode should still allow rows to grow with wrapped text",
-);
+// 行高预设与可见行数：常规 1 行、中 2 行、高 4 行、超高 6 行
+assert.match(main, /height: H,\s*lines: 1/, "regular preset should show 1 line");
+assert.match(main, /height: 52,\s*lines: 2/, "medium preset should show 2 lines");
+assert.match(main, /height: 80,\s*lines: 4/, "tall preset should show 4 lines");
+assert.match(main, /height: 120,\s*lines: 6/, "extra tall preset should show 6 lines");
 
-// 中 / 高 / 超高为固定行高：标记 is-row-fixed，按可见行数截断并显示省略号，编辑态不被裁剪
+// 自动换行开关已移除
+assert.doesNotMatch(main, /wrapText/, "auto-wrap toggle state should be removed from main.js");
+assert.doesNotMatch(main, /toggle-wrap-text/, "auto-wrap command should be removed");
+assert.doesNotMatch(main, /\u81EA\u52A8\u6362\u884C/, "auto-wrap menu label should be removed");
+assert.doesNotMatch(css, /is-wrap-text|has-wrap|og-rh-sep/, "auto-wrap CSS should be removed");
+
+// 所有行高预设都是固定行高：始终标记 is-row-fixed，按预设行数截断并显示省略号
 assert.match(
   main,
-  /classList\.toggle\("is-row-fixed",\s*t\)/,
-  "non-default row height presets should toggle the fixed-row class",
+  /classList\.add\("is-row-fixed"\)/,
+  "every row height preset should use fixed row height",
 );
 assert.match(
   main,
   /--og-row-lines/,
-  "fixed row presets should compute visible line count for clamping",
+  "row presets should set visible line count for clamping",
 );
 assert.match(
   css,
   /\.og-grid-wrap\.is-row-fixed tr\.og-row,\s*\.og-grid-wrap\.is-row-fixed tr\.og-row > \.og-td\s*\{[^}]*height:\s*var\(--og-row-h\)/,
-  "fixed row presets should keep row and cell height locked to the preset",
+  "row height presets should keep row and cell height locked to the preset",
 );
 assert.match(
   css,
-  /\.og-grid-wrap\.is-row-fixed \.og-cell-text \.og-text,\s*\.og-grid-wrap\.is-row-fixed \.og-cell-link \.og-link\s*\{[^}]*-webkit-line-clamp:\s*var\(--og-row-lines,\s*2\);[^}]*text-overflow:\s*ellipsis;/,
-  "fixed row presets should clamp text/link lines with ellipsis",
+  /\.og-grid-wrap\.is-row-fixed \.og-cell-text \.og-text,\s*\.og-grid-wrap\.is-row-fixed \.og-cell-link \.og-link\s*\{[^}]*-webkit-line-clamp:\s*var\(--og-row-lines,\s*1\);[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*pre-wrap;/,
+  "cell text and links should always wrap and clamp with ellipsis",
 );
 assert.match(
   css,
   /\.og-grid-wrap\.is-row-fixed tr\.og-row > \.og-td:not\(\.is-editing\)\s*\{[^}]*overflow:\s*hidden/,
-  "fixed row cells should clip overflow except while editing",
+  "row cells should clip overflow except while editing",
 );
 assert.match(
   css,
   /\.og-grid-wrap\.is-row-fixed \.og-cell-note \.og-note-text\s*\{[^}]*white-space:\s*nowrap/,
-  "note chip should stay single-line in fixed row presets",
+  "note chip should stay single-line",
+);
+// 显示态垂直居中由 td 基础对齐保证，编辑态输入框同样换行
+assert.match(
+  css,
+  /\.og-td\s*\{[^}]*vertical-align:\s*middle/,
+  "cells should stay vertically centered",
+);
+assert.match(
+  css,
+  /textarea\.og-cell-input\s*\{[^}]*white-space:\s*pre-wrap;[^}]*overflow-wrap:\s*anywhere;[^}]*word-break:\s*break-word/,
+  "inline editor textarea should always wrap",
 );
 
 assert.match(
@@ -111,20 +118,6 @@ assert.ok(
   drawerHeightMatch && Number(drawerHeightMatch[1]) >= 120,
   "record drawer textarea should keep a comfortable minimum height",
 );
-// 常规行高 + 关闭自动换行：只显示一行并省略号收尾，不在半行处裁断
-assert.match(
-  css,
-  /\.og-grid-wrap:not\(\.is-row-fixed\):not\(\.is-wrap-text\) \.og-cell-text \.og-text,\s*\.og-grid-wrap:not\(\.is-row-fixed\):not\(\.is-wrap-text\) \.og-cell-link \.og-link\s*\{[^}]*-webkit-line-clamp:\s*1;[^}]*text-overflow:\s*ellipsis;/,
-  "regular row height with wrap off should clamp to a single ellipsized line",
-);
-
-// 自动换行模式下显示内容同样垂直居中
-assert.match(
-  css,
-  /\.og-grid-wrap\.is-wrap-text \.og-cell-text,\s*\.og-grid-wrap\.is-wrap-text \.og-cell-link,\s*\.og-grid-wrap\.is-wrap-text \.og-cell-note\s*\{[^}]*vertical-align:\s*middle/,
-  "wrap mode cells should stay vertically centered",
-);
-
 // 行内编辑框的高度与垂直位置跟显示对齐：短内容垂直居中，长内容从顶部展开
 assert.match(
   main,
