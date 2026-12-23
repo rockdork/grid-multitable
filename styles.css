@@ -1059,9 +1059,10 @@ input.og-cell-input {
   left: 0;
   top: 0;
   width: 100%;
-  height: auto;
+  /* 单行输入框撑满整格作为点击热区，用底部内边距把文字顶到与显示态相同的 4px 位置 */
+  height: var(--og-row-h);
   min-height: 0;
-  padding: 4px 10px 0 !important;
+  padding: 4px 10px max(0px, calc(var(--og-row-h) - 4px - 1.33em)) 10px !important;
   line-height: 1.33 !important;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -3333,10 +3334,7 @@ button.og-kanban-add .og-ic {
   gap: 6px;
 }
 
-.is-phone .og-cell,
-.is-tablet .og-cell {
-  padding: 0 10px !important;
-}/* 触屏没有 hover：操作按钮常显 */
+/* 触屏没有 hover：操作按钮常显 */
 .is-phone .og-col-menu, .is-tablet .og-col-menu{
   opacity: 1;
 }

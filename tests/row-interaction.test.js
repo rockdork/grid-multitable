@@ -71,8 +71,13 @@ assert.match(
 );
 assert.match(
   css,
-  /\.og-cell-number\.is-number input\.og-cell-input,\s*\.og-cell-progress input\.og-cell-input\s*\{[^}]*padding:\s*4px 10px 0 !important;[^}]*line-height:\s*1\.33 !important;[^}]*text-align:\s*right;/,
-  "number and progress editors should match display top padding and right alignment",
+  /\.og-cell-number\.is-number input\.og-cell-input,\s*\.og-cell-progress input\.og-cell-input\s*\{[^}]*height:\s*var\(--og-row-h\);[^}]*padding:\s*4px 10px max\(0px, calc\(var\(--og-row-h\) - 4px - 1\.33em\)\) 10px !important;[^}]*line-height:\s*1\.33 !important;[^}]*text-align:\s*right;/,
+  "number and progress editors should fill the cell height while keeping display top padding and right alignment",
+);
+assert.doesNotMatch(
+  css,
+  /\.is-(?:phone|tablet) \.og-cell\s*\{[^}]*padding:\s*0/,
+  "touch layouts should not reset cell top padding away from the top-aligned display",
 );
 assert.match(
   css,
