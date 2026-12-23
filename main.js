@@ -2698,6 +2698,14 @@ const NotePicker = class extends E.FuzzySuggestModal {
     this.onPick(e.path);
   }
 };
+function autosizeRecordTextarea(ta) {
+  if (!ta || !ta.isConnected) return;
+  ta.style.height = "auto";
+  const cs = getComputedStyle(ta),
+    border =
+      (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  ta.style.height = Math.ceil(ta.scrollHeight + border) + "px";
+}
 function buildRecordControl(field, col, val, onChange, onFirst, view) {
   const type = col.type,
     set = (v) => onChange(col.id, v),
@@ -2724,13 +2732,14 @@ function buildRecordControl(field, col, val, onChange, onFirst, view) {
   }
   if (type === "text") {
     const ta = field.createEl("textarea", {
-      cls: "og-modal-textarea og-rowedit-textarea",
-      attr: { rows: "5", placeholder: __t("输入文本") },
+      cls: "og-modal-textarea og-rowedit-textarea og-rd-textarea",
+      attr: { rows: "1", placeholder: __t("输入文本") },
     });
     ((ta.value = typeof val == "string" ? val : ""),
       ta.addEventListener("input", () => {
         const t = ta.value;
         set(t.trim() === "" ? null : t);
+        autosizeRecordTextarea(ta);
       }),
       first(ta));
   } else if (type === "link") {
@@ -4850,6 +4859,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.selectedRows = new Set();
       this.expandedRowId = null;
       this.rowDrawerEl = null;
+      this.rowDrawerResizeObserver = null;
       this.rowDrawerKeyHandler = null;
       this.rowDrawerOutsideHandler = null;
       this.lastCheckedRowId = null;
@@ -9624,6 +9634,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     closeRowDrawer(e) {
       const t = this.rowDrawerEl;
       if (t) t.remove();
+      if (this.rowDrawerResizeObserver)
+        (this.rowDrawerResizeObserver.disconnect(), (this.rowDrawerResizeObserver = null));
       if (this.rowDrawerKeyHandler)
         (activeDocument.removeEventListener("keydown", this.rowDrawerKeyHandler, !0),
           (this.rowDrawerKeyHandler = null));
@@ -9718,6 +9730,15 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           null,
           this,
         );
+      }
+      const fitTextareas = () =>
+        el.querySelectorAll("textarea.og-rd-textarea").forEach(autosizeRecordTextarea);
+      fitTextareas();
+      if (this.rowDrawerResizeObserver) this.rowDrawerResizeObserver.disconnect();
+      this.rowDrawerResizeObserver = null;
+      if (typeof ResizeObserver === "function") {
+        this.rowDrawerResizeObserver = new ResizeObserver(fitTextareas);
+        this.rowDrawerResizeObserver.observe(el);
       }
     }
     updateRowCellInline(e, t, n) {

@@ -125,18 +125,47 @@ assert.match(
   "editing cells should also bind click/double-click listeners before blur",
 );
 
-// 详情抽屉里的文本多行框保持足够高度，避免长内容时只剩很矮的一条
+// 详情抽屉里的文本多行框按内容自适应高度：短内容约一行，长内容随内容增高并设上限
 assert.match(
   main,
-  /cls: "og-modal-textarea og-rowedit-textarea",\s*attr: \{ rows: "5"/,
-  "record drawer text field should default to about five rows",
+  /cls: "og-modal-textarea og-rowedit-textarea og-rd-textarea",\s*attr: \{ rows: "1"/,
+  "record drawer text field should start from a single row and grow with content",
+);
+assert.match(
+  main,
+  /function autosizeRecordTextarea\(ta\) \{\s*if \(!ta \|\| !ta\.isConnected\) return;\s*ta\.style\.height = "auto";[\s\S]{0,260}scrollHeight/,
+  "record drawer textarea should resize to its scroll height",
+);
+assert.match(
+  main,
+  /ta\.addEventListener\("input", \(\) => \{[\s\S]{0,160}autosizeRecordTextarea\(ta\);/,
+  "record drawer textarea should re-fit height while typing",
+);
+assert.match(
+  main,
+  /this\.rowDrawerResizeObserver = new ResizeObserver\(fitTextareas\)/,
+  "record drawer textarea should re-fit when the drawer width changes",
 );
 const drawerHeightMatch = css.match(
   /\.og-rd-value textarea\.og-modal-textarea\s*\{[^}]*min-height:\s*(\d+)px/,
 );
 assert.ok(
-  drawerHeightMatch && Number(drawerHeightMatch[1]) >= 120,
-  "record drawer textarea should keep a comfortable minimum height",
+  drawerHeightMatch && Number(drawerHeightMatch[1]) <= 44,
+  "record drawer textarea minimum height should fit a single short line",
+);
+const drawerTextareaCss = css.match(/\.og-rd-value textarea\.og-modal-textarea\s*\{([^}]*)\}/);
+assert.ok(
+  drawerTextareaCss && /max-height:\s*min\(\d+px,\s*\d+vh\)/.test(drawerTextareaCss[1]),
+  "record drawer textarea should cap growth and scroll internally",
+);
+// 详情抽屉加宽，并在窄容器里保留左侧可见区域
+const drawerBlocks = [...css.matchAll(/\.og-record-drawer\s*\{([^}]*)\}/g)].map((m) => m[1]);
+const drawerWidthMatch = drawerBlocks
+  .map((block) => block.match(/width:\s*min\((\d+)px,\s*calc\(100% - 12px\)\)/))
+  .find(Boolean);
+assert.ok(
+  drawerWidthMatch && Number(drawerWidthMatch[1]) >= 480 && Number(drawerWidthMatch[1]) <= 560,
+  "record drawer should be slightly wider while still fitting narrow containers",
 );
 // 行内编辑框的高度与位置跟显示对齐：顶部对齐，短内容保持同一顶边距，长内容向下展开
 assert.match(
