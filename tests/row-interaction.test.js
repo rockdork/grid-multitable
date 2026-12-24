@@ -61,7 +61,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\.og-cell\s*\{[^}]*padding:\s*4px 10px 0 !important/,
+  /\.og-cell\s*\{[^}]*padding:\s*6px 10px 0 !important/,
   "cells should share the same top padding",
 );
 assert.match(
@@ -71,7 +71,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\.og-cell-number\.is-number input\.og-cell-input,\s*\.og-cell-progress input\.og-cell-input\s*\{[^}]*height:\s*var\(--og-row-h\);[^}]*padding:\s*4px 10px max\(0px, calc\(var\(--og-row-h\) - 4px - 1\.33em\)\) 10px !important;[^}]*line-height:\s*1\.33 !important;[^}]*text-align:\s*right;/,
+  /\.og-cell-number\.is-number input\.og-cell-input,\s*\.og-cell-progress input\.og-cell-input\s*\{[^}]*height:\s*var\(--og-row-h\);[^}]*padding:\s*6px 10px 0 10px !important;[^}]*line-height:\s*var\(--og-cell-lh,\s*1\.33\) !important;[^}]*text-align:\s*right;/,
   "number and progress editors should fill the cell height while keeping display top padding and right alignment",
 );
 assert.doesNotMatch(
@@ -81,8 +81,19 @@ assert.doesNotMatch(
 );
 assert.match(
   css,
-  /textarea\.og-cell-input\s*\{[^}]*padding:\s*4px 10px 0 !important;[\s\S]*?line-height:\s*1\.33 !important;[\s\S]*?white-space:\s*pre-wrap;[\s\S]*?overflow-wrap:\s*anywhere;[\s\S]*?word-break:\s*break-word/,
+  /textarea\.og-cell-input\s*\{[^}]*padding:\s*6px 10px !important;[\s\S]*?line-height:\s*var\(--og-cell-lh,\s*1\.33\) !important;[\s\S]*?white-space:\s*pre-wrap;[\s\S]*?overflow-wrap:\s*anywhere;[\s\S]*?word-break:\s*break-word/,
   "inline editor textarea should share display top padding and wrap always",
+);
+// 固定行高下首行上下留白对称：单元格上下 6px，行高按预设行数均分剩余高度
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-row-fixed\s*\{\s*--og-cell-lh:\s*calc\(\(var\(--og-row-h,\s*34px\)\s*-\s*12px\)\s*\/\s*var\(--og-row-lines,\s*1\)\)/,
+  "fixed row presets should compute a line height that leaves symmetric 6px top and bottom padding",
+);
+assert.match(
+  css,
+  /\.og-grid-wrap\.is-row-fixed tr\.og-row > \.og-td\.og-cell:not\(\.is-editing\):not\(\.og-cell-image\):not\(\.og-cell-note\)\s*\{[^}]*padding-top:\s*6px !important;[^}]*padding-bottom:\s*6px !important/,
+  "cells in fixed-height rows should keep symmetric vertical padding",
 );
 
 assert.match(
