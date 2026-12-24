@@ -874,6 +874,12 @@ function De(o) {
         for (let x of c.hiddenColumns) typeof x == "string" && x && !hc.includes(x) && hc.push(x);
         hc.length && (p.hiddenColumns = hc);
       }
+      if (Array.isArray(c.collapsedGroups)) {
+        let cg = [];
+        for (let x of c.collapsedGroups)
+          typeof x == "string" && x && x.includes("|") && !cg.includes(x) && cg.length < 400 && cg.push(x);
+        cg.length && (p.collapsedGroups = cg);
+      }
       if (typeof c.rowHeight == "number" && Number.isFinite(c.rowHeight)) {
         let rh = Le(c.rowHeight);
         rh !== H && (p.rowHeight = rh);
@@ -5479,6 +5485,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       return (
         (t.groupBy = this.groupBy || null),
         (t.groupSort = this.groupSort === "desc" ? "desc" : null),
+        (t.collapsedGroups = this.groupBy
+          ? Array.from(this.collapsedGroups).filter((n) => n.startsWith(`${this.groupBy}|`) && n.length > this.groupBy.length + 1)
+          : []),
         t
       );
     }
@@ -5527,6 +5536,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.groupSort = e?.groupSort === "desc" ? "desc" : "asc"),
         (this.hiddenColumns = new Set(
           Array.isArray(e?.hiddenColumns) ? e.hiddenColumns.filter((s) => n(s)) : [],
+        )),
+        (this.collapsedGroups = new Set(
+          this.groupBy && Array.isArray(e?.collapsedGroups)
+            ? e.collapsedGroups.filter(
+                (s) => typeof s == "string" && s.startsWith(`${this.groupBy}|`) && s.length > this.groupBy.length + 1,
+              )
+            : [],
         )));
       if (t.length > 0 && this.hiddenColumns.size >= t.length)
         for (let s of t)
@@ -6915,11 +6931,13 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     toggleGroupCollapsed(e, t) {
       let n = this.collapseKey(e, t);
       (this.collapsedGroups.has(n) ? this.collapsedGroups.delete(n) : this.collapsedGroups.add(n),
+        this.persistViewState(),
         this.renderTable(),
         this.renderFooter());
     }
     setGroupBy(e) {
-      ((this.groupBy = e),
+      (this.groupBy !== e && (this.collapsedGroups = new Set()),
+        (this.groupBy = e),
         this.persistViewState(),
         (this.editing = null),
         x(),
@@ -6932,9 +6950,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let n = e.columns.find((r) => r.id === this.groupBy);
       if (!n) return;
       let s = _(e, this.currentQueryState());
+      let changed = !1;
       for (let r of Ae(e, s, n.id))
         if (r.rows.some((l) => l.id === t)) {
-          this.collapsedGroups.delete(this.collapseKey(n.id, r.key));
+          let k = this.collapseKey(n.id, r.key);
+          this.collapsedGroups.has(k) && ((this.collapsedGroups.delete(k), (changed = !0)), this.persistViewState());
           break;
         }
     }
@@ -7205,16 +7225,18 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let Ce = activeDocument.createElement("td");
       ((Ce.className = "og-add-cell"), (Ce.colSpan = r.length + 2));
       let J = activeDocument.createElement("button");
-      ((J.type = "button"),
-        (J.className = "og-add-row-btn"),
-        J.appendChild(v("plus", "og-add-row-ic")));
+      ((J.type = "button"), (J.className = "og-add-row-btn"));
+      let addInner = activeDocument.createElement("span");
+      addInner.className = "og-add-row-inner";
+      addInner.appendChild(v("plus", "og-add-row-ic"));
       let ut = activeDocument.createElement("span");
       if (
         ((ut.textContent =
           r.length === 0
             ? __t("\u5148\u6DFB\u52A0\u5B57\u6BB5\uFF0C\u518D\u6DFB\u52A0\u884C")
             : __t("\u6DFB\u52A0\u884C")),
-        J.appendChild(ut),
+        addInner.appendChild(ut),
+        J.appendChild(addInner),
         J.addEventListener("click", () => this.onAddRow()),
         Ce.appendChild(J),
         Y.appendChild(Ce),
@@ -8041,9 +8063,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       ((td.className = "og-add-cell"), (td.colSpan = cols.length + 2));
       const btn = activeDocument.createElement("button");
       ((btn.type = "button"), (btn.className = "og-add-row-btn"));
-      btn.appendChild(v("plus", "og-add-row-ic"));
+      const inner = activeDocument.createElement("span");
+      inner.className = "og-add-row-inner";
+      inner.appendChild(v("plus", "og-add-row-ic"));
       const label = activeDocument.createElement("span");
-      ((label.textContent = __t("添加行")), btn.appendChild(label));
+      ((label.textContent = __t("添加行")), inner.appendChild(label), btn.appendChild(inner));
       btn.setAttribute(
         "aria-label",
         CURRENT_LANG === "en" ? `Add a row in "${group.label}"` : `在「${group.label}」中添加行`,

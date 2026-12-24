@@ -1500,12 +1500,10 @@ table.og-table td.og-add-cell {
 }
 
 button.og-add-row-btn {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  display: block;
   width: 100%;
   height: 100%;
-  padding: 0 12px 0 80px;
+  padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -1517,6 +1515,20 @@ button.og-add-row-btn {
   cursor: pointer;
   box-shadow: none;
   transition: background-color 120ms ease, color 120ms ease;
+}
+
+/* 图标 + 文案靠最左并在横向滚动时粘在视口左侧（不随内容区滚走） */
+.og-add-row-inner {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  white-space: nowrap;
 }
 
 button.og-add-row-btn:hover {
@@ -3372,10 +3384,6 @@ table.og-table .is-tablet tr.og-row input.og-row-check {
   padding: 0 5px;
 }
 
-.is-phone button.og-add-row-btn,
-.is-tablet button.og-add-row-btn {
-  padding-left: 16px;
-}
 
 .is-phone .og-kanban-lane,
 .is-tablet .og-kanban-lane {
@@ -3881,12 +3889,12 @@ button.og-fp-remove:hover {
   height: 18px;
 }
 
-/* 添加行按钮居中，分组模式下不再重复显示底部全局添加行 */
+/* 添加行按钮文案靠左，分组模式下不再重复显示底部全局添加行 */
 button.og-add-row-btn,
 .is-phone button.og-add-row-btn,
 .is-tablet button.og-add-row-btn {
-  justify-content: center;
-  padding: 0 12px;
+  justify-content: flex-start;
+  padding: 0;
 }
 
 textarea.og-rowedit-textarea {
