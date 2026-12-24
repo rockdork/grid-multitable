@@ -2,7 +2,7 @@
 
 # AGENTS.md · grid-multitable（Grid Multitable）
 
-> Obsidian 多维表格插件。产品规格见 [docs/PRD.md](docs/PRD.md)，使用说明见 [README.zh.md](README.zh.md)。
+> Obsidian 多维表格插件。产品规格见 [docs/PRD.md](docs/PRD.md)，使用说明见 [README.md](README.md)。
 
 ## 约束
 

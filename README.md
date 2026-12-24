@@ -1,42 +1,35 @@
-# Grid Multitable · Local Multitable Database in a Single .grid File
+# Grid Multitable · 本地多维表格 / Local Multitable Database
 
-[简体中文](README.zh.md) | **English**
+## 简体中文
 
-A local multidimensional table database inside Obsidian, stored in a single `.grid` JSON file. No notes are split off and no external service is required.
+Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 文件就是一张表，支持**表格、看板、画册、日历**四种视图。字段、筛选、分组、排序、公式、图片和笔记引用都在库里完成，数据只存在本地，不需要账号或外部服务。适合管理内容选题、项目任务、阅读清单、素材库或轻量 CRM。
 
-Keywords: Obsidian multitable, database, grid, table, board, gallery, calendar, filters, grouping, XLSX import and export.
+**关键词**：Obsidian 多维表格 · 数据库表格 · 表格视图 · 看板视图 · 画册视图 · 日历视图 · XLSX 导入导出 · Notion Database / Airtable 替代
 
-## Features
+![Grid Multitable 表格视图：分组、视图切换与多字段展示](assets/table-views.png)
 
-- **Field types**: Text, Number, Progress, Link, Image, Note reference, Checkbox, Date, Single select, Multi select, Auto number, Created time, Last modified time, Formula
-- **Bilingual UI**: Follows Obsidian's language by default — Simplified Chinese shows Chinese; all other languages show English. You can also force 简体中文 or English in the plugin settings.
-- **Four view types**: Table, Board, Gallery, Calendar
-- **View capabilities**:
-  - Filters (match all conditions / match any condition)
-  - Grouping with group sort (A → Z / Z → A)
-  - Multi-column sorting (reorder priority, ascending / descending)
-  - Pin first column (from the table view menu; stays visible while scrolling horizontally)
-  - Conditional formatting (table view menu → Conditional formatting…; color cells by field conditions for text / number / date / single select / multi select / checkbox, with multiple rules)
-  - Fixed-height row presets: Regular 34px (1 line), Medium 52px (2 lines), Tall 80px (4 lines), Extra tall 120px (6 lines); cell content is top-left aligned, text and links always wrap within the column and truncate with ellipsis beyond the preset line count, and inline editing starts at the same position
-  - Column summaries (sum / average / min / max / count / empty / unique / checked)
-  - Copy and paste cell ranges as TSV
-  - Filters, sort, grouping, hidden fields, row height, summaries, conditional rules, pinned first column, and view settings are saved per view
-- **Formula field**: reference fields with `{Field name}`, supports `+ - * / %`, comparisons, logic, `&` text concatenation, and `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`; read-only, usable in filters, sorting, summaries, copy/paste and XLSX export
-- **Calendar view**: drag a chip to another day to reschedule
-- **New grid dialog**: click **New grid** in the ribbon or run it from the command palette to choose **New blank grid** or **Import** (create a new grid from CSV / TSV / XLSX); every option creates a new `.grid` file
-- **CSV / TSV / XLSX import**: use the new-grid dialog, run **Import new grid from CSV / TSV / XLSX** from the command palette, or right-click a folder in the file explorer; delimiters and UTF-8 / GBK / UTF-16 encoding are detected automatically for CSV / TSV, XLSX sheets can be switched; the first-row header can be toggled with a preview, and numbers, dates and checkboxes are inferred into a new `.grid` file that opens in a new tab (existing grids are never overwritten or changed)
-- **Global search**: run **Search all grids** from the command palette to search records across every `.grid` file in the vault; space-separated keywords must all match, and clicking a result opens the file and focuses the record
-- **Record detail drawer**: Click an image/calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate to the previous or next record without closing it, and duplicate or delete records
-- **Image field**: Click an image cell to open a small upload popover; preview the current image, upload or drop a replacement, or remove the reference from that cell (the vault file is kept). Imported images are saved in your Obsidian attachment folder and previewed in table cells, cards, and the drawer; if an image file is deleted from the vault, cells show it as missing and the popover lets you re-upload or remove the reference
-- **Note reference field**: Search and reference Markdown notes in the current vault; click to open the referenced note
-- **XLSX export**: Export the current table via the system save dialog
-- **Undo / redo, current-grid search (space-separated keywords), global search, announcement, inline editing**
+*表格视图：分组折叠、视图切换与多种字段类型。*
 
-## Installation
+![Grid Multitable 记录详情抽屉](assets/record-detail.png)
 
-### Manual installation
+*记录详情抽屉：不离开表格即可查看和编辑整条记录字段，并切换到上一条 / 下一条。*
 
-Copy the following files into your vault:
+### 核心能力
+
+- **四种视图**：表格、看板、画册、日历；每个视图独立保存筛选、排序、分组、隐藏字段、行高、汇总、条件格式与固定首列。
+- **字段类型**：文本、数字、进度、链接、图片、笔记引用、复选框、日期、单选、多选、编号、创建时间、最后修改时间、公式。
+- **筛选、分组与排序**：嵌套筛选条件（满足所有 / 任一条件，可整组或单条件取反）、分组与分组排序、多列排序。
+- **表格体验**：固定首列；条件格式按字段规则给单元格上色；四档固定行高（常规 34px / 中 52px / 高 80px / 超高 120px），单元格左上对齐并自动换行；列汇总（求和 / 平均 / 最小 / 最大 / 计数 / 空值 / 唯一值 / 已勾选）；单元格区域可复制粘贴为 TSV，与 Excel 互通。
+- **公式字段**：用 `{字段名}` 引用同表字段，支持 `+ - * / %`、比较与逻辑运算、`&` 文本拼接，以及 `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`。
+- **记录详情抽屉**：点击图片 / 日历条目、看板卡片、画册卡片，或表格行首的展开按钮，在右侧抽屉编辑全部字段；支持上一条 / 下一条、复制记录和删除记录。
+- **图片与笔记引用**：图片字段可上传 / 替换 / 移除引用，并在表格、卡片和抽屉中预览；笔记引用字段可搜索并打开库内 Markdown 笔记。
+- **导入与导出**：从 CSV / TSV / XLSX 创建新 `.grid` 文件（自动识别分隔符与编码，XLSX 可切换工作表；导入永远只新建文件，不覆盖当前表格）；当前表格可导出为 XLSX。
+- **搜索与编辑**：撤销 / 重做、当前表格搜索、跨所有 `.grid` 的全局搜索（空格分隔多关键词）、行内编辑。
+- **界面语言**：默认跟随 Obsidian（简体中文 / 其他语言显示英文），也可在设置中固定为中文或 English。
+
+### 安装
+
+手动安装：将以下文件复制到 `<你的库>/.obsidian/plugins/grid-multitable/`，重启 Obsidian 并在「第三方插件」中启用 **Grid Multitable**。
 
 ```text
 <your-vault>/.obsidian/plugins/grid-multitable/
@@ -45,80 +38,92 @@ Copy the following files into your vault:
 └── styles.css
 ```
 
-Restart Obsidian, then enable **Grid Multitable** under Community plugins.
+或使用 BRAT：添加仓库 `rockdork/grid-multitable` 安装最新 Release。
 
-### BRAT (optional)
+### 使用
 
-Add the repository `rockdork/grid-multitable` in BRAT to install the latest GitHub release.
+1. 在任意文件夹新建 `.grid` 文件，或点击左侧栏表格图标，在「新建多维表格」弹窗中选择「新建空白表格」或「导入」。
+2. 用工具栏「字段管理」添加字段，用「筛选 / 分组 / 排序 / 行高」配置当前视图。
+3. 展开视图菜单可切换或新建表格 / 看板 / 画册 / 日历视图。
+4. 在表格行首悬浮点击展开按钮，或点击看板 / 画册 / 日历中的记录，从右侧抽屉编辑整条记录。
+5. 用工具栏「导出」导出 XLSX；也可以从文件列表右键文件夹导入 CSV / TSV / XLSX 为新表格。
 
-## Usage
+### 平台与隐私
 
-1. Create a `.grid` file in any folder, or click the table icon in the ribbon to open the **New grid** dialog and choose **New blank grid** or **Import**.
-2. Add fields from **Fields** in the toolbar.
-3. Use **Filter**, **Group**, and **Sort** in the toolbar to configure the current view; open them again to edit or clear conditions.
-4. Hover the left edge of a table row and click the expand button, or click a record in Board / Gallery / Calendar, to open the record detail drawer on the right.
-5. Click an Image cell to open its upload popover (upload / replace / remove); click a Note reference cell to pick or open a vault note.
-6. Click **Export** in the toolbar to export XLSX.
-7. Use the **New grid** dialog, run **Import new grid from CSV / TSV / XLSX** from the command palette, or right-click a folder in the file explorer. Importing always creates a new `.grid` file and opens it in a new tab without overwriting or changing existing grids.
+- 仅桌面端，Obsidian 1.8.7 及以上。
+- 表格数据只保存在当前库内的 `.grid` 文件；无账号、无遥测、无远程同步。只有点击反馈或仓库链接时才会打开浏览器。
+- 选择的图片会复制到库的默认附件文件夹；移除图片只清除单元格引用，不删除库内文件。导出 XLSX 只写入你选择的保存位置。
 
-## Platform
+### 已知限制
 
-Desktop Obsidian only (`isDesktopOnly: true`), Obsidian 1.8.7 or later. XLSX export uses the system save dialog when available, otherwise it saves next to the `.grid` file in the vault.
+- 仅桌面端，无移动端布局；不支持账号、协作与云同步。
+- 公式只引用同一张表的字段，不支持跨表 lookup / rollup。
+- CSV / TSV / XLSX 导入只推断文本、数字、日期和勾选字段，不推断单选 / 多选；文件上限 20 MB、50,000 行、200 列。
+- 图片以库内文件引用保存，删除库内图片后单元格会标记为丢失。
 
-## Settings
+反馈与问题：<https://github.com/rockdork/grid-multitable/issues> · 产品规格见 [docs/PRD.md](docs/PRD.md) · [MIT License](LICENSE)
 
-| Setting | Description |
-|---|---|
-| Interface language | `Auto` (follows Obsidian), `简体中文`, `English`; applies immediately |
-| Default folder for new files | Pick an existing vault folder (including Vault root); existing files are not moved |
-| Apply default template to empty files | Generate the default fields when opening an empty `.grid` file |
-| Feedback | Opens GitHub Issues |
-| About | Shows the current version and opens the GitHub repository |
+---
 
-## Privacy and data access
+## English
 
-- Table data is stored only in the local `.grid` file in your vault. The plugin has no telemetry, accounts, uploads, or remote sync.
-- **External links**: Clicking **Submit feedback** or the GitHub repository button opens GitHub in your browser. No network request is made unless you click.
-- **Files outside the vault**: When you choose an image for an Image field, the plugin reads the local image you selected through the system file picker and copies it into your vault's default attachment folder; it does not read other unselected files. Removing an image only clears the cell reference; the vault file itself is not deleted.
-- **Note references**: Only opens Markdown notes inside the current Obsidian vault.
-- **Export**: Uses the system save dialog to write XLSX to the location you choose.
+Grid Multitable turns Obsidian into a small local database: one `.grid` file is one table with **Table, Board, Gallery, and Calendar** views. Fields, filters, grouping, sorting, formulas, images, and note references all live inside your vault — no account, no external service. Use it for content pipelines, project tasks, reading lists, asset libraries, or a lightweight CRM.
 
-## Known limitations
+**Keywords:** Obsidian database · multitable · spreadsheet · table view · board view · gallery view · calendar view · XLSX import/export · Notion Database / Airtable alternative
 
-- Desktop only; no mobile layout.
-- No account, collaboration, or cloud sync.
-- Formulas only reference fields in the same table and use built-in functions; no cross-table lookups or rollups.
-- CSV / TSV / XLSX import infers text, number, date and checkbox fields only; it does not infer single/multi select columns. Dates support `YYYY-MM-DD` and `YYYY/MM/DD`. File limits: 20 MB, 50,000 rows, 200 columns. XLSX selects the first visible sheet by default and lets you switch sheets; it reads cell values only (formulas use the result saved by Excel and are not recalculated; percentages, currency and other number formats are read as raw values), keeps date-times as text, caps decompressed content at 256 MB, and does not split merged cells or read legacy `.xls`, encrypted workbooks, or images.
-- Images are referenced from vault files; deleting a vault image marks the cell as missing.
+![Grid Multitable table view with grouping, view switching, and multiple field types](assets/table-views.png)
 
-## Development
+*Table view with collapsible groups, view switching, and multiple field types.*
 
-This repository is an Obsidian plugin with no third-party runtime dependencies:
+![Grid Multitable record detail drawer](assets/record-detail.png)
 
-- `main.js`: readable source code and the plugin entry file, no build step
-- `styles.css`: plugin styles
-- `manifest.json`: plugin manifest
-- `versions.json`: version to minimum Obsidian version mapping
+*Record detail drawer: edit every field without leaving the table and step through previous / next records.*
 
-Local check:
+### Highlights
 
-```bash
-npm run check
-npm test
+- **Four views**: Table, Board, Gallery, Calendar. Each view keeps its own filters, sort, grouping, hidden fields, row height, summaries, conditional formatting, and pinned first column.
+- **Field types**: Text, Number, Progress, Link, Image, Note reference, Checkbox, Date, Single select, Multi select, Auto number, Created time, Last modified time, Formula.
+- **Filter, group, sort**: nested filter conditions (match all / any, negate a single condition or a group), grouping with group sort, and multi-column sorting.
+- **Table experience**: pinned first column; conditional formatting colors cells by field rules; four fixed-height presets (Regular 34px / Medium 52px / Tall 80px / Extra tall 120px) with top-left-aligned, wrapped text; column summaries (sum / average / min / max / count / empty / unique / checked); copy and paste cell ranges as TSV.
+- **Formula field**: reference fields with `{Field name}`, with `+ - * / %`, comparisons, logic, `&` text concatenation, and `round / abs / floor / ceil / min / max / sum / avg / if / concat / today / days`.
+- **Record detail drawer**: click an image / calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate previous / next, duplicate, or delete records.
+- **Images and note references**: image cells open a small upload popover to upload / replace / remove the reference and preview images in tables, cards, and the drawer; note-reference cells search and open Markdown notes in the vault.
+- **Import and export**: create a new `.grid` from CSV / TSV / XLSX (auto-detected delimiters and encoding, switchable XLSX sheets; import never overwrites an existing grid), and export the current table to XLSX.
+- **Search and editing**: undo / redo, current-grid search, global search across every `.grid` file in the vault (space-separated keywords), and inline editing.
+- **Bilingual UI**: follows Obsidian by default (Simplified Chinese / English elsewhere), or force 简体中文 / English in settings.
+
+### Installation
+
+Manual: copy these files into `<your-vault>/.obsidian/plugins/grid-multitable/`, restart Obsidian, and enable **Grid Multitable** under Community plugins.
+
+```text
+<your-vault>/.obsidian/plugins/grid-multitable/
+├── main.js
+├── manifest.json
+└── styles.css
 ```
 
-`npm test` runs `tests/xlsx-import.test.js` (XLSX / CSV import regression tests) and `tests/tooltip.test.js` (tooltip behavior regression tests), zero dependencies, Node 18+.
+Or use BRAT and add the repository `rockdork/grid-multitable`.
 
-See [docs/PRD.md](docs/PRD.md) for the product spec and technical constraints.
+### Usage
 
-## Feedback
+1. Create a `.grid` file in any folder, or click the table icon in the ribbon and choose **New blank grid** or **Import** in the New grid dialog.
+2. Add fields from **Fields** in the toolbar; use **Filter / Group / Sort / Row height** to configure the current view.
+3. Open the view menu to switch to or create a Table / Board / Gallery / Calendar view.
+4. Hover the left edge of a table row and click expand, or click a record in Board / Gallery / Calendar, to edit it in the right-side drawer.
+5. Use **Export** to export XLSX, or right-click a folder in the file explorer to import CSV / TSV / XLSX as a new grid.
 
-Found a bug or have a suggestion? Open an issue:
+### Platform and privacy
 
-<https://github.com/rockdork/grid-multitable/issues>
+- Desktop only, Obsidian 1.8.7 or later.
+- Table data stays in the `.grid` file inside your vault; no accounts, telemetry, or remote sync. A browser opens only when you click feedback or repository links.
+- Chosen images are copied into the vault's default attachment folder; removing an image clears the cell reference without deleting the vault file. XLSX export writes only to the location you choose.
 
-## License
+### Known limitations
 
-[MIT License](LICENSE).
+- Desktop only; no mobile layout, accounts, collaboration, or cloud sync.
+- Formulas only reference fields in the same table; no cross-table lookups or rollups.
+- CSV / TSV / XLSX import infers text, number, date, and checkbox fields only (not single / multi select); limits are 20 MB, 50,000 rows, and 200 columns.
+- Images are references to vault files; deleting an image file marks the cell as missing.
 
-Some icon path styles are inspired by [Lucide](https://lucide.dev/) and [Feather Icons](https://feathericons.com/). See [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) for their license notices.
+Feedback: <https://github.com/rockdork/grid-multitable/issues> · Product spec: [docs/PRD.md](docs/PRD.md) · [MIT License](LICENSE)
