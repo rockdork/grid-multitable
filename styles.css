@@ -5902,3 +5902,50 @@ tr.og-row.is-search-hit > td.og-td {
   font-weight: 500;
   color: var(--text-muted);
 }
+
+/* ---------- Bases 自定义视图（只读） ---------- */
+.og-bases-view {
+  padding: 8px 12px 16px;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.og-bases-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+}
+
+.og-bases-table th,
+.og-bases-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.og-bases-table th {
+  position: sticky;
+  top: 0;
+  background: var(--background-primary);
+  color: var(--text-muted);
+  font-weight: 500;
+  z-index: 1;
+}
+
+.og-bases-table tbody tr:hover {
+  background: var(--background-modifier-hover);
+  cursor: pointer;
+}
+
+.og-bases-empty {
+  padding: 24px 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}

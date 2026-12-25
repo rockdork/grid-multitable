@@ -11521,6 +11521,906 @@ const TemplatePickerModal = class extends O.Modal {
     this.contentEl.empty();
   }
 };
+const GRID_API_VERSION = 1;
+class GridApiError extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.name = "GridApiError";
+    this.code = code;
+    if (details !== void 0) this.details = details;
+  }
+}
+function gridApiError(code, message, details) {
+  return new GridApiError(code, message, details);
+}
+function gridApiErrorJson(e) {
+  const code = e && e.code ? e.code : "INTERNAL";
+  const message = e instanceof Error ? e.message : String(e);
+  const out = { ok: !1, error: { code, message } };
+  if (e && e.details !== void 0) out.error.details = e.details;
+  return out;
+}
+function gridApiColumnSchema(col) {
+  const out = { id: col.id, name: col.name, type: col.type };
+  if (Array.isArray(col.options)) {
+    out.options = col.options.map((o) => ({ id: o.id, name: o.name, color: o.color }));
+  }
+  if (col.type === "formula") out.formula = col.formula ?? "";
+  return out;
+}
+function gridApiColumnsSchema(doc) {
+  return doc.columns.map(gridApiColumnSchema);
+}
+function gridApiSerializeRow(doc, row) {
+  const cells = {};
+  const display = {};
+  for (const col of doc.columns) {
+    let value;
+    try {
+      value = col.type === "formula" ? cellValueOf(doc.columns, row, col) : row.cells[col.id];
+    } catch (e) {
+      value = null;
+    }
+    if (value === void 0 || (typeof value === "number" && Number.isNaN(value))) value = null;
+    cells[col.id] = value;
+    display[col.name] = W(col, value);
+  }
+  return { id: row.id, cells, display };
+}
+function gridApiResolveFile(plugin, target) {
+  if (typeof target !== "string" || !target.trim()) {
+    throw gridApiError("MISSING_FILE", "缺少目标 .grid 文件（file 或 path）");
+  }
+  const raw = target.trim().replace(/^!?\[\[/, "").replace(/\]\]$/, "").split("|")[0].trim();
+  if (!raw) throw gridApiError("MISSING_FILE", "缺少目标 .grid 文件（file 或 path）");
+  const vault = plugin.app.vault;
+  let file = vault.getAbstractFileByPath(raw);
+  if (!file && !raw.toLowerCase().endsWith("." + Pe)) {
+    file = vault.getAbstractFileByPath(raw + "." + Pe);
+  }
+  if (file && file.extension && file.extension.toLowerCase() === Pe) return file;
+  const needle = raw.replace(/\\/g, "/").replace(/\.grid$/i, "").toLowerCase();
+  const matches = vault
+    .getFiles()
+    .filter((f) => f.extension.toLowerCase() === Pe)
+    .filter((f) => {
+      const pathNoExt = f.path.replace(/\.grid$/i, "").toLowerCase();
+      return pathNoExt === needle || f.basename.toLowerCase() === needle;
+    });
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) {
+    throw gridApiError("AMBIGUOUS_FILE", `找到多个匹配的 .grid 文件：${raw}`, {
+      candidates: matches.map((f) => f.path),
+    });
+  }
+  throw gridApiError("FILE_NOT_FOUND", `找不到 .grid 文件：${raw}`);
+}
+function gridApiFindOpenView(plugin, file) {
+  for (const leaf of plugin.app.workspace.getLeavesOfType(Ee)) {
+    const view = leaf.view;
+    if (view && view.file && view.file.path === file.path && typeof view.commit === "function") {
+      return view;
+    }
+  }
+  return null;
+}
+function gridApiEnqueue(plugin, key, task) {
+  if (!plugin._gridApiQueues) plugin._gridApiQueues = new Map();
+  const previous = plugin._gridApiQueues.get(key) || Promise.resolve();
+  const run = previous.catch(() => {}).then(task);
+  plugin._gridApiQueues.set(key, run);
+  const cleanup = () => {
+    if (plugin._gridApiQueues.get(key) === run) plugin._gridApiQueues.delete(key);
+  };
+  run.then(cleanup, cleanup);
+  return run;
+}
+function gridApiIsBlankDoc(doc) {
+  return !doc.columns.length && !doc.rows.length;
+}
+async function gridApiReadDoc(plugin, file) {
+  const openView = gridApiFindOpenView(plugin, file);
+  if (openView && openView.loadedOnce && !openView.loadError) {
+    await openView.flushSave();
+    let doc = openView.doc;
+    if (!doc.views || !doc.views.length) doc = Ze(doc);
+    return { doc, view: openView };
+  }
+  const text = await plugin.app.vault.read(file);
+  const parsed = De(text);
+  let doc =
+    parsed.blank && !(plugin.settings && plugin.settings.applyTemplateToBlank)
+      ? { format: "obsidian-grid", version: 1, columns: [], rows: [] }
+      : parsed.doc;
+  doc = Ze(doc);
+  return { doc, view: null };
+}
+async function gridApiPersistDoc(plugin, file, nextDoc, openView) {
+  if (openView && openView.file && openView.file.path === file.path) {
+    openView.commit(nextDoc);
+    await openView.flushSave();
+    if (openView.dirty) throw gridApiError("WRITE_FAILED", "写入 .grid 文件失败");
+    return;
+  }
+  const text = Ye(nextDoc);
+  if (typeof plugin.app.vault.process === "function") {
+    await plugin.app.vault.process(file, () => text);
+  } else {
+    await plugin.app.vault.modify(file, text);
+  }
+}
+async function gridApiMutate(plugin, target, mutator, options) {
+  const opts = options || {};
+  const file = gridApiResolveFile(plugin, target);
+  return gridApiEnqueue(plugin, file.path, async () => {
+    const { doc, view } = await gridApiReadDoc(plugin, file);
+    const result = mutator(doc, file);
+    if (!result || !result.doc) throw gridApiError("INTERNAL", "写入操作没有返回文档");
+    if (!opts.dryRun && result.doc !== doc) {
+      await gridApiPersistDoc(plugin, file, result.doc, view);
+    }
+    const payload = result.payload || { ok: !0, path: file.path };
+    if (opts.dryRun) payload.dry = !0;
+    return payload;
+  });
+}
+function gridApiFindColumn(doc, key) {
+  if (typeof key !== "string" || !key.trim()) throw gridApiError("MISSING_COLUMN", "缺少字段名或字段 ID");
+  const needle = key.trim();
+  const col =
+    doc.columns.find((c) => c.id === key) ||
+    doc.columns.find((c) => c.name === key) ||
+    doc.columns.find((c) => c.name.trim().toLowerCase() === needle.toLowerCase());
+  if (!col) {
+    throw gridApiError("UNKNOWN_COLUMN", `找不到字段：${key}`, {
+      columns: doc.columns.map((c) => ({ id: c.id, name: c.name, type: c.type })),
+    });
+  }
+  return col;
+}
+function gridApiFindRow(doc, rowId) {
+  if (typeof rowId !== "string" || !rowId) throw gridApiError("MISSING_ROW", "缺少行 ID");
+  const row = doc.rows.find((r) => r.id === rowId);
+  if (!row) throw gridApiError("ROW_NOT_FOUND", `找不到行：${rowId}`);
+  return row;
+}
+function gridApiIsReadOnlyType(type) {
+  return (
+    type === "formula" ||
+    type === "autoNumber" ||
+    type === "createdTime" ||
+    type === "lastModifiedTime"
+  );
+}
+function gridApiNormalizeCell(col, value) {
+  if (gridApiIsReadOnlyType(col.type)) {
+    throw gridApiError("READ_ONLY_FIELD", `字段「${col.name}」(${col.type}) 为只读，不能直接写入`);
+  }
+  if (value === null || value === void 0) return null;
+  switch (col.type) {
+    case "text": {
+      if (typeof value === "string") return value.trim() === "" ? null : value;
+      return String(value);
+    }
+    case "link":
+    case "image":
+    case "note": {
+      const s = String(value).trim();
+      return s === "" ? null : s;
+    }
+    case "number": {
+      let n = NaN;
+      if (typeof value === "number") n = value;
+      else if (typeof value === "string" && value.trim() !== "") n = Number(value);
+      if (!Number.isFinite(n)) {
+        throw gridApiError("INVALID_VALUE", `字段「${col.name}」需要数字`);
+      }
+      return n;
+    }
+    case "progress": {
+      let n = NaN;
+      if (typeof value === "number") n = value;
+      else if (typeof value === "string" && value.trim() !== "") n = Number(value.replace(/%$/, ""));
+      if (!Number.isFinite(n)) {
+        throw gridApiError("INVALID_VALUE", `字段「${col.name}」需要 0-100 的数字`);
+      }
+      return Math.max(0, Math.min(100, n));
+    }
+    case "checkbox": {
+      if (typeof value === "boolean") return value;
+      if (typeof value === "number" && (value === 0 || value === 1)) return value === 1;
+      if (typeof value === "string") {
+        const s = value.trim().toLowerCase();
+        if (["true", "1", "yes", "y", "是", "✓", "已完成"].includes(s)) return true;
+        if (["false", "0", "no", "n", "否", "✗", "未完成"].includes(s)) return false;
+      }
+      throw gridApiError("INVALID_VALUE", `字段「${col.name}」需要布尔值（true/false）`);
+    }
+    case "date": {
+      const s = String(value).trim().replace(/[/.]/g, "-");
+      if (s === "") return null;
+      const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!m) throw gridApiError("INVALID_VALUE", `字段「${col.name}」需要 YYYY-MM-DD 日期`);
+      const normalized = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+      const d = new Date(`${normalized}T00:00:00`);
+      if (
+        Number.isNaN(d.getTime()) ||
+        d.getFullYear() !== +m[1] ||
+        d.getMonth() + 1 !== +m[2] ||
+        d.getDate() !== +m[3]
+      ) {
+        throw gridApiError("INVALID_VALUE", `字段「${col.name}」日期无效：${value}`);
+      }
+      return normalized;
+    }
+    case "select": {
+      if (typeof value !== "string") {
+        throw gridApiError("INVALID_VALUE", `字段「${col.name}」需要选项名称或选项 ID`);
+      }
+      const s = value.trim();
+      if (s === "") return null;
+      const option =
+        (col.options || []).find((o) => o.id === s) ||
+        (col.options || []).find((o) => o.name.trim().toLowerCase() === s.toLowerCase());
+      if (!option) {
+        throw gridApiError("INVALID_OPTION", `字段「${col.name}」没有选项「${value}」`, {
+          options: (col.options || []).map((o) => o.name),
+        });
+      }
+      return option.id;
+    }
+    case "multiselect": {
+      let list;
+      if (Array.isArray(value)) list = value;
+      else if (typeof value === "string") {
+        const s = value.trim();
+        if (s === "") return null;
+        list = s.split(/\s*[,，、;；]\s*/).filter(Boolean);
+      } else {
+        throw gridApiError("INVALID_VALUE", `字段「${col.name}」需要选项数组或逗号分隔的选项名`);
+      }
+      const ids = [];
+      for (const raw of list) {
+        if (raw === null || raw === void 0) continue;
+        const s = String(raw).trim();
+        if (!s) continue;
+        const option =
+          (col.options || []).find((o) => o.id === s) ||
+          (col.options || []).find((o) => o.name.trim().toLowerCase() === s.toLowerCase());
+        if (!option) {
+          throw gridApiError("INVALID_OPTION", `字段「${col.name}」没有选项「${raw}」`, {
+            options: (col.options || []).map((o) => o.name),
+          });
+        }
+        if (!ids.includes(option.id)) ids.push(option.id);
+      }
+      return ids.length ? ids : null;
+    }
+    default:
+      throw gridApiError("UNSUPPORTED_FIELD", `暂不支持写入字段类型：${col.type}`);
+  }
+}
+function gridApiNormalizeCells(doc, cells) {
+  let source = cells;
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source);
+    } catch (e) {
+      throw gridApiError("INVALID_JSON", `cells 不是有效 JSON：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  if (source === null || source === void 0) source = {};
+  if (typeof source !== "object" || Array.isArray(source)) {
+    throw gridApiError("INVALID_CELLS", "cells 必须是 { 字段名或字段ID: 值 } 对象");
+  }
+  const updates = [];
+  const seen = new Set();
+  for (const [key, value] of Object.entries(source)) {
+    const col = gridApiFindColumn(doc, key);
+    if (seen.has(col.id)) throw gridApiError("DUPLICATE_COLUMN", `同一字段被重复指定：${col.name}`);
+    seen.add(col.id);
+    updates.push({ col, value: gridApiNormalizeCell(col, value) });
+  }
+  return updates;
+}
+function gridApiApplyUpdates(doc, rowId, updates, now) {
+  let next = doc;
+  for (const { col, value } of updates) {
+    next = S(next, rowId, col.id, value, now);
+  }
+  return next;
+}
+function gridApiCreateRow(doc, cells, index) {
+  const now = new Date().toISOString();
+  const updates = gridApiNormalizeCells(doc, cells);
+  const added = me(doc, index, now);
+  let next = added.doc;
+  const rowId = added.row.id;
+  for (const { col, value } of updates) {
+    next = S(next, rowId, col.id, value, now);
+  }
+  return { doc: next, row: next.rows.find((r) => r.id === rowId) };
+}
+function gridApiUpdateRow(doc, rowId, cells) {
+  const existing = gridApiFindRow(doc, rowId);
+  const updates = gridApiNormalizeCells(doc, cells);
+  const next = gridApiApplyUpdates(doc, existing.id, updates, new Date().toISOString());
+  return { doc: next, row: next.rows.find((r) => r.id === rowId) };
+}
+function gridApiUpdateCell(doc, rowId, columnKey, value) {
+  const existing = gridApiFindRow(doc, rowId);
+  const col = gridApiFindColumn(doc, columnKey);
+  const normalized = gridApiNormalizeCell(col, value);
+  const next = S(doc, existing.id, col.id, normalized, new Date().toISOString());
+  return { doc: next, row: next.rows.find((r) => r.id === rowId), column: col };
+}
+function gridApiDeleteRow(doc, rowId) {
+  const existing = gridApiFindRow(doc, rowId);
+  return { doc: Lt(doc, existing.id), deleted: existing };
+}
+function gridApiResolveView(doc, spec) {
+  const views = je(doc);
+  if (spec === null || spec === void 0 || spec === "") return views[0];
+  const needle = String(spec).trim();
+  const view =
+    views.find((v) => v.id === spec) ||
+    views.find((v) => v.name === spec) ||
+    views.find((v) => v.name.trim().toLowerCase() === needle.toLowerCase());
+  if (!view) {
+    throw gridApiError("VIEW_NOT_FOUND", `找不到视图：${spec}`, {
+      views: views.map((v) => ({ id: v.id, name: v.name, type: v.type })),
+    });
+  }
+  return view;
+}
+function gridApiParseNonNegativeInt(value, label, fallback) {
+  if (value === null || value === void 0 || value === "") return fallback;
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(n) || n < 0) throw gridApiError("INVALID_PARAM", `${label} 必须是非负整数`);
+  return n;
+}
+function gridApiQueryRows(doc, view, options) {
+  const opts = options || {};
+  const query = typeof opts.query === "string" ? opts.query : "";
+  const state = {
+    query,
+    filterGroup: view.filterGroup ?? null,
+    sorts: Array.isArray(view.sorts) ? view.sorts : view.sort ? [view.sort] : [],
+  };
+  let rows = _(doc, state);
+  const total = rows.length;
+  const offset = gridApiParseNonNegativeInt(opts.offset, "offset", 0);
+  const limit = gridApiParseNonNegativeInt(opts.limit, "limit", total);
+  rows = rows.slice(offset, offset + limit);
+  return { rows, total, state };
+}
+function gridApiFormatMarkdownQuery(result) {
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/\\/g, "\\\\")
+      .replace(/\|/g, "\\|")
+      .replace(/\r?\n/g, "<br>");
+  const cols = result.columns || [];
+  const rows = result.rows || [];
+  const lines = [];
+  lines.push(`| _row | ${cols.map((c) => esc(c.name)).join(" | ")} |`);
+  lines.push(`| --- | ${cols.map(() => "---").join(" | ")} |`);
+  for (const row of rows) {
+    const vals = cols.map((c) => esc(row.display ? row.display[c.name] : ""));
+    lines.push(`| ${esc(row.id)} | ${vals.join(" | ")} |`);
+  }
+  return lines.join("\n");
+}
+function createGridApi(plugin) {
+  const api = {
+    version: GRID_API_VERSION,
+    describe() {
+      return {
+        ok: !0,
+        plugin: "grid-multitable",
+        apiVersion: GRID_API_VERSION,
+        dataSource: ".grid file (single source of truth)",
+        methods: [
+          "describe()",
+          "list({folder?})",
+          "schema(file)",
+          "query(file,{view?,query?,limit?,offset?})",
+          "addRow(file,cells,{index?,dryRun?})",
+          "updateRow(file,rowId,cells,{dryRun?})",
+          "updateCell(file,rowId,column,value,{dryRun?})",
+          "deleteRow(file,rowId,{dryRun?})",
+          "batch(file,ops,{dryRun?})",
+        ],
+        cli: [
+          "grid-multitable:list",
+          "grid-multitable:query",
+          "grid-multitable:schema",
+          "grid-multitable:add-row",
+          "grid-multitable:update-row",
+          "grid-multitable:update-cell",
+          "grid-multitable:delete-row",
+          "grid-multitable:batch",
+        ],
+        notes: [
+          "select/multiselect cells store option IDs; API accepts option names or IDs on write.",
+          "formula, autoNumber, createdTime, lastModifiedTime are read-only.",
+          "Use dry=1 with CLI or dryRun:true with API to preview writes without persisting.",
+        ],
+      };
+    },
+    async list(options) {
+      const opts = options || {};
+      const folder = String(opts.folder || "").trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+      const files = plugin.app.vault
+        .getFiles()
+        .filter((f) => f.extension.toLowerCase() === Pe && (!folder || f.path.toLowerCase().startsWith(folder + "/")))
+        .sort((a, b) => a.path.localeCompare(b.path));
+      const grids = [];
+      for (const file of files) {
+        try {
+          const openView = gridApiFindOpenView(plugin, file);
+          let doc;
+          if (openView && openView.loadedOnce && !openView.loadError) {
+            doc = openView.doc;
+          } else {
+            const text = await plugin.app.vault.read(file);
+            const parsed = De(text);
+            doc =
+              parsed.blank && !(plugin.settings && plugin.settings.applyTemplateToBlank)
+                ? { format: "obsidian-grid", version: 1, columns: [], rows: [] }
+                : parsed.doc;
+          }
+          const views = je(doc).map((v) => ({ id: v.id, name: v.name, type: v.type }));
+          grids.push({
+            path: file.path,
+            name: file.basename,
+            rows: doc.rows.length,
+            columns: doc.columns.length,
+            views,
+          });
+        } catch (e) {
+          grids.push({ path: file.path, name: file.basename, error: e instanceof Error ? e.message : String(e) });
+        }
+      }
+      return { ok: !0, count: grids.length, grids };
+    },
+    async schema(target) {
+      const file = gridApiResolveFile(plugin, target);
+      return gridApiEnqueue(plugin, file.path, async () => {
+        const { doc } = await gridApiReadDoc(plugin, file);
+        return {
+          ok: !0,
+          path: file.path,
+          name: file.basename,
+          rowCount: doc.rows.length,
+          columns: gridApiColumnsSchema(doc),
+          views: je(doc),
+        };
+      });
+    },
+    async query(target, options) {
+      const opts = options || {};
+      const file = gridApiResolveFile(plugin, target);
+      return gridApiEnqueue(plugin, file.path, async () => {
+        const { doc } = await gridApiReadDoc(plugin, file);
+        const view = gridApiResolveView(doc, opts.view);
+        const { rows, total } = gridApiQueryRows(doc, view, opts);
+        return {
+          ok: !0,
+          path: file.path,
+          view: { id: view.id, name: view.name, type: view.type },
+          columns: gridApiColumnsSchema(doc),
+          total,
+          count: rows.length,
+          rows: rows.map((r) => gridApiSerializeRow(doc, r)),
+        };
+      });
+    },
+    async addRow(target, cells, options) {
+      const opts = options || {};
+      const index =
+        opts.index === null || opts.index === void 0 || opts.index === ""
+          ? void 0
+          : gridApiParseNonNegativeInt(opts.index, "index", 0);
+      return gridApiMutate(
+        plugin,
+        target,
+        (doc, file) => {
+          const created = gridApiCreateRow(doc, cells, index);
+          return {
+            doc: created.doc,
+            payload: {
+              ok: !0,
+              path: file.path,
+              row: gridApiSerializeRow(created.doc, created.row),
+              dry: !!opts.dryRun,
+            },
+          };
+        },
+        { dryRun: !!opts.dryRun },
+      );
+    },
+    async updateRow(target, rowId, cells, options) {
+      const opts = options || {};
+      return gridApiMutate(
+        plugin,
+        target,
+        (doc, file) => {
+          const updated = gridApiUpdateRow(doc, rowId, cells);
+          return {
+            doc: updated.doc,
+            payload: {
+              ok: !0,
+              path: file.path,
+              row: gridApiSerializeRow(updated.doc, updated.row),
+              dry: !!opts.dryRun,
+            },
+          };
+        },
+        { dryRun: !!opts.dryRun },
+      );
+    },
+    async updateCell(target, rowId, column, value, options) {
+      const opts = options || {};
+      return gridApiMutate(
+        plugin,
+        target,
+        (doc, file) => {
+          const updated = gridApiUpdateCell(doc, rowId, column, value);
+          return {
+            doc: updated.doc,
+            payload: {
+              ok: !0,
+              path: file.path,
+              row: gridApiSerializeRow(updated.doc, updated.row),
+              column: { id: updated.column.id, name: updated.column.name, type: updated.column.type },
+              dry: !!opts.dryRun,
+            },
+          };
+        },
+        { dryRun: !!opts.dryRun },
+      );
+    },
+    async deleteRow(target, rowId, options) {
+      const opts = options || {};
+      return gridApiMutate(
+        plugin,
+        target,
+        (doc, file) => {
+          const deleted = gridApiDeleteRow(doc, rowId);
+          return {
+            doc: deleted.doc,
+            payload: { ok: !0, path: file.path, deletedRowId: deleted.deleted.id, dry: !!opts.dryRun },
+          };
+        },
+        { dryRun: !!opts.dryRun },
+      );
+    },
+    async batch(target, ops, options) {
+      const opts = options || {};
+      let parsedOps = ops;
+      if (typeof parsedOps === "string") {
+        try {
+          parsedOps = JSON.parse(parsedOps);
+        } catch (e) {
+          throw gridApiError("INVALID_JSON", `ops 不是有效 JSON：${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      if (!Array.isArray(parsedOps) || !parsedOps.length) {
+        throw gridApiError("INVALID_BATCH", "ops 必须是非空数组");
+      }
+      return gridApiMutate(
+        plugin,
+        target,
+        (doc, file) => {
+          let current = doc;
+          const results = [];
+          for (let i = 0; i < parsedOps.length; i++) {
+            const op = parsedOps[i];
+            if (!op || typeof op !== "object" || Array.isArray(op)) {
+              throw gridApiError("INVALID_OP", `ops[${i}] 必须是操作对象`);
+            }
+            if (op.op === "add-row") {
+              const created = gridApiCreateRow(current, op.cells, op.index);
+              current = created.doc;
+              results.push({ index: i, op: "add-row", row: gridApiSerializeRow(current, created.row) });
+            } else if (op.op === "update-row") {
+              const updated = gridApiUpdateRow(current, op.rowId, op.cells);
+              current = updated.doc;
+              results.push({ index: i, op: "update-row", row: gridApiSerializeRow(current, updated.row) });
+            } else if (op.op === "update-cell") {
+              const updated = gridApiUpdateCell(current, op.rowId, op.column, op.value);
+              current = updated.doc;
+              results.push({ index: i, op: "update-cell", row: gridApiSerializeRow(current, updated.row) });
+            } else if (op.op === "delete-row") {
+              const deleted = gridApiDeleteRow(current, op.rowId);
+              current = deleted.doc;
+              results.push({ index: i, op: "delete-row", deletedRowId: deleted.deleted.id });
+            } else {
+              throw gridApiError("INVALID_OP", `ops[${i}] 未知操作：${String(op.op)}`);
+            }
+          }
+          return {
+            doc: current,
+            payload: {
+              ok: !0,
+              path: file.path,
+              applied: results.length,
+              results,
+              dry: !!opts.dryRun,
+            },
+          };
+        },
+        { dryRun: !!opts.dryRun },
+      );
+    },
+  };
+  return api;
+}
+function gridCliParseJson(value, label) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw gridApiError("MISSING_PARAM", `缺少 ${label} 参数`);
+  }
+  try {
+    return JSON.parse(value);
+  } catch (e) {
+    throw gridApiError("INVALID_JSON", `${label} 不是有效 JSON：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+function gridCliFile(params) {
+  const target = params.file || params.path;
+  if (!target) throw gridApiError("MISSING_PARAM", "缺少 file= 参数（文件名或路径）");
+  return target;
+}
+function gridCliBool(value) {
+  return value === !0 || value === "true" || value === "1" || value === "yes";
+}
+function gridCliJson(result) {
+  return JSON.stringify(result, null, 2);
+}
+function gridCliWrap(fn) {
+  return async (params) => {
+    try {
+      return await fn(params || {});
+    } catch (e) {
+      return gridCliJson(gridApiErrorJson(e));
+    }
+  };
+}
+function registerGridCliHandlers(plugin) {
+  if (typeof plugin.registerCliHandler !== "function") return;
+  const api = plugin.api;
+  plugin.registerCliHandler(
+    "grid-multitable:list",
+    "List .grid files in the vault with row/column/view counts.",
+    {
+      folder: { value: "<folder>", description: "Only include grids under this vault folder" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      const result = await api.list({ folder: params.folder || "" });
+      const format = String(params.format || "json").toLowerCase();
+      if (format !== "json") throw gridApiError("INVALID_FORMAT", "list 仅支持 format=json");
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:query",
+    "Query rows from a .grid file using a saved view's filter/sort.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      view: { value: "<view>", description: "View name or ID (default: first view)" },
+      query: { value: "<text>", description: "Full-text search within the grid" },
+      limit: { value: "<n>", description: "Maximum rows to return" },
+      offset: { value: "<n>", description: "Rows to skip before returning" },
+      format: { value: "json", description: "Output format: json or md" },
+    },
+    gridCliWrap(async (params) => {
+      const result = await api.query(gridCliFile(params), {
+        view: params.view,
+        query: params.query,
+        limit: params.limit,
+        offset: params.offset,
+      });
+      const format = String(params.format || "json").toLowerCase();
+      if (format === "md" || format === "markdown") return gridApiFormatMarkdownQuery(result);
+      if (format !== "json") throw gridApiError("INVALID_FORMAT", "query 仅支持 format=json 或 format=md");
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:schema",
+    "Show columns and views for a .grid file.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      const result = await api.schema(gridCliFile(params));
+      const format = String(params.format || "json").toLowerCase();
+      if (format !== "json") throw gridApiError("INVALID_FORMAT", "schema 仅支持 format=json");
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:add-row",
+    "Append (or insert) a row in a .grid file. cells is a JSON object keyed by column name or ID.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      cells: { value: "<json>", description: "JSON object of cell values, e.g. '{\"名称\":\"新任务\"}'" },
+      index: { value: "<n>", description: "Optional zero-based insertion index" },
+      dry: { description: "Preview the new row without writing to disk" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      const cells = gridCliParseJson(params.cells, "cells");
+      const result = await api.addRow(gridCliFile(params), cells, {
+        index: params.index,
+        dryRun: gridCliBool(params.dry),
+      });
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:update-row",
+    "Update multiple cells in one row of a .grid file.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      row: { value: "<row-id>", description: "Row ID to update (required)" },
+      cells: { value: "<json>", description: "JSON object of cell values keyed by column name or ID" },
+      dry: { description: "Preview the update without writing to disk" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      const cells = gridCliParseJson(params.cells, "cells");
+      if (!params.row) throw gridApiError("MISSING_PARAM", "缺少 row= 参数");
+      const result = await api.updateRow(gridCliFile(params), params.row, cells, {
+        dryRun: gridCliBool(params.dry),
+      });
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:update-cell",
+    "Update a single cell in a .grid file.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      row: { value: "<row-id>", description: "Row ID to update (required)" },
+      column: { value: "<column>", description: "Column name or ID (required)" },
+      value: { value: "<value>", description: "New value (use value= to clear)" },
+      dry: { description: "Preview the update without writing to disk" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      if (!params.row) throw gridApiError("MISSING_PARAM", "缺少 row= 参数");
+      if (!params.column) throw gridApiError("MISSING_PARAM", "缺少 column= 参数");
+      if (!("value" in params)) throw gridApiError("MISSING_PARAM", "缺少 value= 参数（清空请写 value=）");
+      const result = await api.updateCell(gridCliFile(params), params.row, params.column, params.value, {
+        dryRun: gridCliBool(params.dry),
+      });
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:delete-row",
+    "Delete a row from a .grid file.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      row: { value: "<row-id>", description: "Row ID to delete (required)" },
+      dry: { description: "Preview the deletion without writing to disk" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      if (!params.row) throw gridApiError("MISSING_PARAM", "缺少 row= 参数");
+      const result = await api.deleteRow(gridCliFile(params), params.row, {
+        dryRun: gridCliBool(params.dry),
+      });
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
+    "grid-multitable:batch",
+    "Apply multiple row operations to a .grid file in one atomic write.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      ops: {
+        value: "<json>",
+        description:
+          'JSON array of operations: {"op":"add-row","cells":{...}}, {"op":"update-row","rowId":"...","cells":{...}}, {"op":"update-cell","rowId":"...","column":"...","value":...}, {"op":"delete-row","rowId":"..."}',
+      },
+      dry: { description: "Preview the batch without writing to disk" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      const ops = gridCliParseJson(params.ops, "ops");
+      const result = await api.batch(gridCliFile(params), ops, {
+        dryRun: gridCliBool(params.dry),
+      });
+      return gridCliJson(result);
+    }),
+  );
+}
+function registerGridBasesView(plugin) {
+  if (typeof plugin.registerBasesView !== "function" || typeof N.BasesView !== "function") return;
+  const GridBasesView = class extends N.BasesView {
+    constructor(controller, containerEl) {
+      super(controller);
+      this.containerEl = containerEl;
+      this.type = "grid-multitable";
+    }
+    onDataUpdated() {
+      this.renderGridBasesView();
+    }
+    renderGridBasesView() {
+      const el = this.containerEl;
+      if (!el) return;
+      if (typeof el.empty === "function") el.empty();
+      else el.textContent = "";
+      const root = document.createElement("div");
+      root.className = "og-bases-view";
+      const entries = Array.isArray(this.data && this.data.data) ? this.data.data : [];
+      const order =
+        this.config && typeof this.config.getOrder === "function" ? this.config.getOrder() : [];
+      const props = Array.isArray(order) && order.length ? order.slice() : (this.allProperties || []).slice();
+      if (!entries.length) {
+        const empty = document.createElement("div");
+        empty.className = "og-bases-empty";
+        empty.textContent = __t("没有符合当前 Bases 筛选条件的文件", "No files match the current Bases filters");
+        root.appendChild(empty);
+        el.appendChild(root);
+        return;
+      }
+      const table = document.createElement("table");
+      table.className = "og-bases-table";
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      for (const prop of props) {
+        const th = document.createElement("th");
+        try {
+          th.textContent =
+            this.config && typeof this.config.getDisplayName === "function"
+              ? this.config.getDisplayName(prop)
+              : String(prop);
+        } catch (e) {
+          th.textContent = String(prop);
+        }
+        headRow.appendChild(th);
+      }
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      const tbody = document.createElement("tbody");
+      for (const entry of entries) {
+        const tr = document.createElement("tr");
+        for (const prop of props) {
+          const td = document.createElement("td");
+          let text = "";
+          try {
+            const value = entry && typeof entry.getValue === "function" ? entry.getValue(prop) : null;
+            text = value === null || value === void 0 ? "" : String(value);
+          } catch (e) {
+            text = "";
+          }
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+        tr.addEventListener("click", () => {
+          if (entry && entry.file && plugin.app && plugin.app.workspace) {
+            plugin.app.workspace.getLeaf(false).openFile(entry.file);
+          }
+        });
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      root.appendChild(table);
+      el.appendChild(root);
+    }
+  };
+  plugin.registerBasesView("grid-multitable", {
+    name: __t("多维表格", "Grid Multitable"),
+    icon: "table",
+    factory: (controller, containerEl) => new GridBasesView(controller, containerEl),
+  });
+}
 const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language: "auto" },
   $e = class extends N.Plugin {
     constructor() {
@@ -11530,6 +12430,9 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
     }
     async onload() {
       (await this.loadSettings(),
+        (this.api = createGridApi(this)),
+        registerGridCliHandlers(this),
+        registerGridBasesView(this),
         this.registerView(Ee, (e) => new K(e, this)),
         this.registerExtensions([Pe], Ee),
         this.addRibbonIcon("table", __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"), () => {

@@ -48,6 +48,7 @@
 | 撤销 / 重做 / 更多菜单 / 搜索 / 公告 / 行内编辑 | ✅ | 工具栏三点「更多」菜单可直达设置中心；搜索支持空格分隔多关键词 AND（当前表与全局搜索一致）；全局搜索命中结果高亮并定位记录；单元格单击直接进入编辑（文本 / 数字 / 进度 / 链接，空白与已有内容均可），双击同样直接进入编辑，Enter/F2 也可编辑；单击不滚动视图；编辑提交后单元格仍可继续单击编辑；拖选、Shift 连选与方向键导航保留；多选单元格时拖选到表格上下左右边缘自动滚动并继续扩展选区，已有选区时滚轮 / 触控板可正常滚动且选区保留 |
 | 中英文界面 | ✅ | `auto / zh / en`；简体中文判断 `/^zh/i`；切换即时刷新设置页与已打开视图 |
 | 设置中心 | ✅ | 界面语言、新建默认文件夹（下拉）、空文件模板、问题反馈（GitHub Issues）、关于/GitHub 仓库 |
+| 开放数据接口 | ✅（未发布） | `plugin.api` 统一提供 `describe / list / schema / query / addRow / updateRow / updateCell / deleteRow / batch`；`.grid` 仍是唯一数据源，写入按文件串行并同步已打开视图与撤销栈；提供 `grid-multitable:*` CLI 命令（支持 `dry=1` 预览）与只读 Bases 自定义视图；均做版本能力检测 |
 
 ## 3. 数据与安全
 
@@ -65,11 +66,13 @@
 - **设置中心**：优先 `getSettingDefinitions()` 声明式分组（常规块无标题，支持块小标题）；保留经典 `display()` 作为旧版回退；页面只保留设置项，不放介绍段落；文件夹使用库内下拉，不手输；默认根目录项为「库根目录」。
 - **样式**：类名前缀 `.og-`；全部使用 Obsidian 主题变量（`--background-* / --text-* / --interactive-accent / --radius-*`），不硬编码主题色；不覆盖 Obsidian 全局类。
 - **发布**：`manifest.json` + `package.json` 版本一致，`versions.json` 逐版本映射；Release tag 为精确 `X.Y.Z`（同提交保留 `vX.Y.Z`），附件 `main.js / manifest.json / styles.css`。
-- **代码检查**：`node --check main.js`、JSON 校验与 `npm test`（`tests/xlsx-import.test.js`、`tests/tooltip.test.js`、`tests/row-interaction.test.js`，纯 Node、零依赖）；实机重载 + `dev:errors`。
+- **代码检查**：`node --check main.js`、JSON 校验与 `npm test`（`tests/xlsx-import.test.js`、`tests/tooltip.test.js`、`tests/row-interaction.test.js`、`tests/selection-scroll.test.js`、`tests/data-api.test.js`，纯 Node、零依赖）；实机重载 + `dev:errors`。
+- **开放数据接口**：`plugin.api` 复用现有 `.grid` 解析、行/单元格操作与查询函数；写操作先 `flushSave` 已打开视图，有打开视图时走 `commit` + `flushSave` 保留撤销，无视图时用 `vault.process` 原子写；同一文件的操作通过内存队列串行。只读字段（公式、自动编号、创建/修改时间）拒绝写入；CLI 通过 `registerCliHandler` 注册（1.12.2+），Bases 自定义视图通过 `registerBasesView` 注册（1.10.0+），均在 `typeof` 能力检测后才注册，不提高 `minAppVersion`。
 - **XLSX 导入**：不引入第三方运行时依赖；用 `DecompressionStream` 读 ZIP（仅 stored / deflate-raw），内置轻量 OOXML 扫描解析 workbook / rels / sharedStrings / styles / worksheet；日期序列号支持 1900（含 1900-02-29 边界）与 1904 纪元；解压总量上限 256 MB，避免异常压缩包耗尽内存。
 
 ## 5. 变更日志
 
+- **未发布（开发中）**（2026-12-25）— 新增开放数据接口：`plugin.api` 读写 `.grid`、`grid-multitable:*` Obsidian CLI 命令（含 `dry=1` 预览与 `format=md`）以及只读 Bases 自定义视图；复用现有数据函数与查询逻辑，保持 `.grid` 单一真源，模型字段只读保护，写入与已打开视图/撤销栈同步；补充 README 双语文档与 `tests/data-api.test.js`。
 - **1.5.0**（2026-12-23）— 记录详情抽屉优化：文本字段多行输入框改为按内容自适应高度（空/短内容约 1 行，长内容随内容增高，最高 min(360px, 45vh) 后框内滚动，抽屉宽度变化时自动重算），不再所有字段统一撑成 5 行高；抽屉宽度由 420px 加宽到 500px（窄容器仍按 `100% - 12px` 自适应）。行高语义统一为固定行高并移除「自动换行」开关：常规 / 中 / 高 / 超高分别固定 34 / 52 / 80 / 120px，对应显示 1 / 2 / 4 / 6 行，文本与链接始终按列宽自动换行、超出截断并显示省略号，所有字段类型不再撑高行；行内编辑框始终正常换行且不被固定行高裁切；单元格内容统一左上对齐（显示态与行内编辑共用同一顶部内边距与行高，不再上下居中，编辑时文字位置与显示一致不跳动；数字右对齐，数字与进度编辑框保持整格点击热区；触屏 / 平板布局同样顶部对齐）；旧文件里的 wrapText 字段会被忽略并移除；修复多选单元格时无法滚动的问题：拖选到表格上下左右边缘自动滚动并继续扩展选区（指针移出表格或窗口失焦时停止），已有选区时滚轮 / 触控板滚动正常且选区保留，单击编辑、拖选、Shift 连选与方向键导航不变；新增 `tests/selection-scroll.test.js` 回归测试。
 - **1.4.5**（2026-12-23）— 修复行高预设只有「常规」保持固定、中 / 高 / 超高会被多行文本或长链接 / 备注撑高的问题：常规随内容自适应（含自动换行）；中 / 高 / 超高固定为 52 / 80 / 120px，文本与链接按可见行数（2 / 3 / 5 行）截断并显示省略号，备注胶囊单行省略，其余字段类型同样不撑高行；悬停文本 / 链接显示完整内容，记录详情与行内编辑仍完整可编辑；表头、分组行、汇总行与添加行高度不受影响。
 - **1.4.4**（2026-12-23）— 修复可编辑单元格（文本 / 数字 / 进度 / 链接）必须双击才能进入编辑的问题：恢复单击直接进入编辑，空白单元格与已有内容单元格均可直接输入；保留 1.4.2 的编辑提交后单元格点击/再次编辑、双击直接进入编辑、单击不滚动视图、非换行行高裁剪与换行随内容增高，以及拖选、Shift 连选、方向键导航与详情抽屉文本框表现。
