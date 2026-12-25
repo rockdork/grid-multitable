@@ -2,8 +2,8 @@
 // 数据接口回归测试（静态契约）：
 // 1) plugin.api 暴露完整的读/写方法与版本；
 // 2) CLI 处理器只在能力存在时注册，写出命令支持 dryRun 预览；
-// 3) Bases 自定义视图只在 1.10+ 存在 registerBasesView 时注册；
-// 4) 写入复用现有数据函数，保留已打开视图的保存与撤销栈，且不绕过 vault 写盘。
+// 3) 写入复用现有数据函数，保留已打开视图的保存与撤销栈，且不绕过 vault 写盘；
+// 4) 可选 CLI 集成不提高插件最低 Obsidian 版本。
 // 运行：node tests/data-api.test.js
 const fs = require("fs");
 const path = require("path");
@@ -57,19 +57,9 @@ for (const command of [
 assert.match(main, /dryRun: gridCliBool\(params\.dry\)/, "CLI write commands should pass dry=1 to dryRun");
 assert.match(main, /function gridApiFormatMarkdownQuery\(result\)/, "query CLI should support markdown output");
 
-// 3) Bases 自定义视图：能力检测与注册
-assert.match(
-  main,
-  /function registerGridBasesView\(plugin\) \{\s*if \(typeof plugin\.registerBasesView !== "function" \|\| typeof N\.BasesView !== "function"\) return;/,
-  "Bases view must be skipped when Bases APIs are unavailable",
-);
-assert.match(
-  main,
-  /plugin\.registerBasesView\("grid-multitable",\s*\{\s*name: __t\("多维表格", "Grid Multitable"\),/,
-  "Bases custom view should register under grid-multitable",
-);
-assert.match(main, /renderGridBasesView\(\)[\s\S]*?og-bases-table/, "Bases view should render a table");
-assert.strictEqual(manifest.minAppVersion, "1.8.7", "optional CLI/Bases integration must not raise minAppVersion");
+// 3) 可选 CLI 集成不提高最低 Obsidian 版本
+assert.strictEqual(manifest.minAppVersion, "1.8.7", "optional CLI integration must not raise minAppVersion");
+assert.doesNotMatch(main, /registerBasesView|renderGridBasesView/, "Bases custom view should not be present");
 
 // 4) 数据写入：复用现有数据层、同步打开视图并保证串行/原子写
 assert.match(main, /function gridApiEnqueue\(plugin, key, task\)/, "writes should be queued per file");

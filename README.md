@@ -48,13 +48,12 @@ Or use BRAT and add the repository `rockdork/grid-multitable`.
 4. Hover the left edge of a table row and click expand, or click a record in Board / Gallery / Calendar, to edit it in the right-side drawer.
 5. Use **Export** to export XLSX, or right-click a folder in the file explorer to import CSV / TSV / XLSX as a new grid.
 
-### Automation: API / CLI / Bases
+### Automation: API / CLI
 
 Grid Multitable exposes the same `.grid` data layer to other tools without creating a second data source.
 
 - **Plugin API** — `app.plugins.plugins["grid-multitable"].api` provides `describe`, `list`, `schema`, `query`, `addRow`, `updateRow`, `updateCell`, `deleteRow`, and `batch`. Reads use a saved view's filters and sorts; writes are validated, serialized per file, and synced with any open grid view (including undo history).
 - **Obsidian CLI** — requires Obsidian 1.12.2+ with the CLI enabled. Commands are namespaced under `grid-multitable:`: `list`, `query` (`format=md` supported), `schema`, `add-row`, `update-row`, `update-cell`, `delete-row`, and `batch`. Add `dry=1` to preview writes without saving.
-- **Bases custom view** — Obsidian 1.10.0+ with Bases enabled can use `type: grid-multitable` to list items in a read-only table and open files on click.
 
 ```text
 obsidian vault="MyVault" grid-multitable:list
@@ -64,18 +63,11 @@ obsidian vault="MyVault" grid-multitable:update-cell file="Project plan" row="r_
 obsidian vault="MyVault" grid-multitable:update-cell file="Project plan" row="r_xxx" column="Status" value= dry=1
 ```
 
-```yaml
-# example .base
-views:
-  - type: grid-multitable
-    name: Grid
-```
-
 API responses are JSON (`{ ok: true, ... }` or `{ ok: false, error: { code, message } }`). `select` / `multiselect` cells accept option names or IDs on write; `formula`, `autoNumber`, `createdTime`, and `lastModifiedTime` are read-only.
 
 ### Platform and privacy
 
-- Desktop only, Obsidian 1.8.7 or later (CLI handlers require 1.12.2+; Bases view requires 1.10.0+; both are skipped safely on older versions).
+- Desktop only, Obsidian 1.8.7 or later (CLI handlers require 1.12.2+ and are skipped safely on older versions).
 - Table data stays in the `.grid` file inside your vault; no accounts, telemetry, or remote sync. A browser opens only when you click feedback or repository links.
 - Chosen images are copied into the vault's default attachment folder; removing an image clears the cell reference without deleting the vault file. XLSX export writes only to the location you choose.
 
@@ -138,13 +130,12 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 4. 在表格行首悬浮点击展开按钮，或点击看板 / 画册 / 日历中的记录，从右侧抽屉编辑整条记录。
 5. 用工具栏「导出」导出 XLSX；也可以从文件列表右键文件夹导入 CSV / TSV / XLSX 为新表格。
 
-### 自动化：API / CLI / Bases
+### 自动化：API / CLI
 
 Grid Multitable 把同一套 `.grid` 数据层开放给其他工具，不产生第二份数据源。
 
 - **插件 API** — `app.plugins.plugins["grid-multitable"].api` 提供 `describe`、`list`、`schema`、`query`、`addRow`、`updateRow`、`updateCell`、`deleteRow`、`batch`。查询复用已保存视图的筛选与排序；写入会做类型校验、按文件串行，并同步到已打开的视图（含撤销记录）。
 - **Obsidian CLI** — 需要 Obsidian 1.12.2+ 并启用 CLI。命令统一以 `grid-multitable:` 开头：`list`、`query`（支持 `format=md`）、`schema`、`add-row`、`update-row`、`update-cell`、`delete-row`、`batch`。写命令加 `dry=1` 可预览结果而不落盘。
-- **Bases 自定义视图** — Obsidian 1.10.0+ 启用 Bases 后，可在 `.base` 中使用 `type: grid-multitable`，以只读表格查看条目并点击打开文件。
 
 ```text
 obsidian vault="我的库" grid-multitable:list
@@ -154,18 +145,11 @@ obsidian vault="我的库" grid-multitable:update-cell file="项目计划" row="
 obsidian vault="我的库" grid-multitable:update-cell file="项目计划" row="r_xxx" column="状态" value= dry=1
 ```
 
-```yaml
-# .base 示例
-views:
-  - type: grid-multitable
-    name: 多维表格
-```
-
 API 统一返回 JSON（成功为 `{ ok: true, ... }`，失败为 `{ ok: false, error: { code, message } }`）。单选 / 多选写入时接受选项名称或 ID；公式、自动编号、创建时间、最后修改时间为只读字段。
 
 ### 平台与隐私
 
-- 仅桌面端，Obsidian 1.8.7 及以上（CLI 处理器需 1.12.2+，Bases 视图需 1.10.0+；旧版本会自动跳过对应能力）。
+- 仅桌面端，Obsidian 1.8.7 及以上（CLI 处理器需 1.12.2+；旧版本会自动跳过对应能力）。
 - 表格数据只保存在当前库内的 `.grid` 文件；无账号、无遥测、无远程同步。只有点击反馈或仓库链接时才会打开浏览器。
 - 选择的图片会复制到库的默认附件文件夹；移除图片只清除单元格引用，不删除库内文件。导出 XLSX 只写入你选择的保存位置。
 

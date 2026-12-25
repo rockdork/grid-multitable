@@ -12340,87 +12340,6 @@ function registerGridCliHandlers(plugin) {
     }),
   );
 }
-function registerGridBasesView(plugin) {
-  if (typeof plugin.registerBasesView !== "function" || typeof N.BasesView !== "function") return;
-  const GridBasesView = class extends N.BasesView {
-    constructor(controller, containerEl) {
-      super(controller);
-      this.containerEl = containerEl;
-      this.type = "grid-multitable";
-    }
-    onDataUpdated() {
-      this.renderGridBasesView();
-    }
-    renderGridBasesView() {
-      const el = this.containerEl;
-      if (!el) return;
-      if (typeof el.empty === "function") el.empty();
-      else el.textContent = "";
-      const root = document.createElement("div");
-      root.className = "og-bases-view";
-      const entries = Array.isArray(this.data && this.data.data) ? this.data.data : [];
-      const order =
-        this.config && typeof this.config.getOrder === "function" ? this.config.getOrder() : [];
-      const props = Array.isArray(order) && order.length ? order.slice() : (this.allProperties || []).slice();
-      if (!entries.length) {
-        const empty = document.createElement("div");
-        empty.className = "og-bases-empty";
-        empty.textContent = __t("没有符合当前 Bases 筛选条件的文件", "No files match the current Bases filters");
-        root.appendChild(empty);
-        el.appendChild(root);
-        return;
-      }
-      const table = document.createElement("table");
-      table.className = "og-bases-table";
-      const thead = document.createElement("thead");
-      const headRow = document.createElement("tr");
-      for (const prop of props) {
-        const th = document.createElement("th");
-        try {
-          th.textContent =
-            this.config && typeof this.config.getDisplayName === "function"
-              ? this.config.getDisplayName(prop)
-              : String(prop);
-        } catch (e) {
-          th.textContent = String(prop);
-        }
-        headRow.appendChild(th);
-      }
-      thead.appendChild(headRow);
-      table.appendChild(thead);
-      const tbody = document.createElement("tbody");
-      for (const entry of entries) {
-        const tr = document.createElement("tr");
-        for (const prop of props) {
-          const td = document.createElement("td");
-          let text = "";
-          try {
-            const value = entry && typeof entry.getValue === "function" ? entry.getValue(prop) : null;
-            text = value === null || value === void 0 ? "" : String(value);
-          } catch (e) {
-            text = "";
-          }
-          td.textContent = text;
-          tr.appendChild(td);
-        }
-        tr.addEventListener("click", () => {
-          if (entry && entry.file && plugin.app && plugin.app.workspace) {
-            plugin.app.workspace.getLeaf(false).openFile(entry.file);
-          }
-        });
-        tbody.appendChild(tr);
-      }
-      table.appendChild(tbody);
-      root.appendChild(table);
-      el.appendChild(root);
-    }
-  };
-  plugin.registerBasesView("grid-multitable", {
-    name: __t("多维表格", "Grid Multitable"),
-    icon: "table",
-    factory: (controller, containerEl) => new GridBasesView(controller, containerEl),
-  });
-}
 const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, language: "auto" },
   $e = class extends N.Plugin {
     constructor() {
@@ -12432,7 +12351,6 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
       (await this.loadSettings(),
         (this.api = createGridApi(this)),
         registerGridCliHandlers(this),
-        registerGridBasesView(this),
         this.registerView(Ee, (e) => new K(e, this)),
         this.registerExtensions([Pe], Ee),
         this.addRibbonIcon("table", __t("\u65B0\u5EFA\u591A\u7EF4\u8868\u683C"), () => {
