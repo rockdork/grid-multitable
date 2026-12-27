@@ -6031,7 +6031,7 @@ tr.og-row.is-search-hit > td.og-td {
    ========================================================================== */
 
 .og-row.is-child > td.og-td-index + td.og-cell:not(.is-editing) {
-  padding-left: calc(10px + var(--og-indent, 0px)) !important;
+  padding-left: calc(16px + var(--og-indent, 0px)) !important;
 }
 
 /* 子记录整行浅底色：选中 / 聚焦 / 编辑 / 单元格选区和条件格式优先，不覆盖其底色 */
@@ -6045,28 +6045,15 @@ tr.og-row.is-search-hit > td.og-td {
   background-color: color-mix(in srgb, var(--og-accent) 5.5%, var(--og-bg));
 }
 
-/* 子记录树形引导线：按层级画低对比度竖线 + 指向当前行内容的分支拐角 */
+/* 子记录树形引导线：按层级画一条低对比度竖向虚线，与内容留出间距 */
 table.og-table tbody tr.og-row.is-child > td.og-td-index + td.og-cell:not(.is-editing)::before {
   content: "";
   position: absolute;
-  left: 0;
   top: 0;
   bottom: 0;
-  width: calc(var(--og-indent, 0px) + 10px);
+  left: calc(var(--og-indent, 0px) - 4px);
+  border-left: 1px dashed color-mix(in srgb, var(--og-muted) 38%, transparent);
   pointer-events: none;
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--og-muted) 34%, transparent),
-      color-mix(in srgb, var(--og-muted) 34%, transparent)
-    ),
-    repeating-linear-gradient(
-      to right,
-      transparent 0 11px,
-      color-mix(in srgb, var(--og-muted) 30%, transparent) 11px 12px
-    );
-  background-size: 11px 1px, 100% 100%;
-  background-position: calc(var(--og-indent, 0px) - 3px) 50%, 0 0;
-  background-repeat: no-repeat, repeat;
 }
 
 /* 子记录行号弱化，父记录行号略加强 */

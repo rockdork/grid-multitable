@@ -348,7 +348,7 @@ assert.strictEqual(delMulti.rows.map((r) => r.id).join(","), "r4");
   assert.match(mainSource, /childCount: kids\.length/);
   assert.match(mainSource, /has-sub-badge/);
   assert.match(mainSource, /dataset\.childBadge/);
-  assert.match(cssSource, /repeating-linear-gradient/);
+  assert.match(cssSource, /border-left: 1px dashed/);
   assert.match(cssSource, /\.og-cell\.has-sub-badge/);
   assert.match(cssSource, /\.og-row\.is-child \.og-row-num/);
 
