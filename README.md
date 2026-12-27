@@ -17,7 +17,7 @@ Grid Multitable turns Obsidian into a small local database: one `.grid` file is 
 ### Highlights
 
 - **Multiple sheets per file**: one `.grid` file acts as a workbook with one or more independent sheets. Each sheet keeps its own fields, rows, views, filters, sorting, grouping, row height, and announcement. Switch sheets from the bottom tab bar, add a sheet with `+`, double-click a tab to rename it, right-click or drag a tab to duplicate, reorder, or delete it (at least one sheet remains). Existing single-table `.grid` files open automatically as one-sheet workbooks.
-- **Sub-records (same-sheet parent/child rows)**: any record in a sheet can have child records using that sheet's own fields. Table rows show hierarchy numbering (`1`, `1.1`, `1.1.1`) and indentation; collapse/expand children from the row action column; add a sub-record from the hover `+`, the right-click menu, or the record drawer's "Sub-records" section. The drawer shows a parent link and direct children list. Dragging and move up/down stay within siblings and move the whole subtree; "Remove from parent / Outdent" promotes a child; duplicating keeps the parent; deleting a parent (or bulk deleting) cascades to all descendants and is undoable. Board, Gallery, and Calendar still show records as a flat list.
+- **Sub-records (same-sheet parent/child rows)**: any record in a sheet can have child records using that sheet's own fields. Table rows show hierarchy numbering (`1`, `1.1`, `1.1.1`), indentation, and dashed indent guides; parent rows show `+` to add a sub-record and a clickable sub-count icon to collapse or expand children in the first field, while records without children show `+` in the row action column on hover. Add a sub-record from the row `+`, the right-click menu, or the record drawer's "Sub-records" section. The drawer shows a parent link and direct children list. Dragging and move up/down stay within siblings and move the whole subtree; "Remove from parent / Outdent" promotes a child; duplicating keeps the parent; deleting a parent (or bulk deleting) cascades to all descendants and is undoable. Board, Gallery, and Calendar still show records as a flat list.
 - **Four views**: Table, Board, Gallery, Calendar. Each view keeps its own filters, sort, grouping, hidden fields, row height, summaries, conditional formatting, and pinned first column.
 - **Field types**: Text, Number, Progress, Link, Image, Note reference, Checkbox, Date, Single select, Multi select, Auto number, Created time, Last modified time, Formula.
 - **Filter, group, sort**: nested filter conditions (match all / any, negate a single condition or a group), grouping with group sort, and multi-column sorting.
@@ -48,7 +48,7 @@ Or use BRAT and add the repository `rockdork/grid-multitable`.
 2. Use the sheet tabs at the bottom to switch sheets; click `+` to add one, double-click to rename, or right-click / drag to duplicate, reorder, or delete. Each sheet has independent fields and views.
 3. Add fields from **Fields** in the toolbar; use **Filter / Group / Sort / Row height** to configure the current view.
 4. Open the view menu to switch to or create a Table / Board / Gallery / Calendar view.
-5. Hover a table row and click `+` in the right action column to add a sub-record; right-click a row for **Add sub-record / Remove from parent / Outdent one level**. Collapse or expand children from the action column's chevron.
+5. On a parent row, click `+` next to the first field to add a sub-record and click the sub-count icon to collapse or expand children; for a record without children, hover the row and click `+` in the right action column. Right-click a row for **Add sub-record / Remove from parent / Outdent one level**.
 6. Hover the left edge of a table row and click expand, or click a record in Board / Gallery / Calendar, to edit it in the right-side drawer; the drawer shows the parent record link and a direct sub-records list.
 7. Use **Export** to export the current sheet as XLSX, or right-click a folder in the file explorer to import CSV / TSV / XLSX as a new single-sheet grid.
 
@@ -109,7 +109,7 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 ### 核心能力
 
 - **单文件多工作表**：一个 `.grid` 文件就是一个工作簿，可包含一个或多个完全独立的工作表（Sheet）。每个工作表独立保存字段、记录、视图、筛选、排序、分组、行高与公告。在底部的工作表标签栏切换工作表，点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除（至少保留一个工作表）。旧版单表 `.grid` 文件打开后自动作为单工作表工作簿使用。
-- **子记录（同表父子记录）**：同一工作表内，任意一条记录都可以挂多级子记录，并沿用当前工作表的字段结构。表格行显示层级编号（`1`、`1.1`、`1.1.1`）与首列缩进；可从行末操作列折叠 / 展开子记录，悬停 `+`、右键菜单或详情抽屉「子记录」区添加子记录。详情抽屉显示父记录入口和直接子记录列表。拖拽和上移 / 下移只在同级兄弟间移动整棵子树；「移出子记录 / 提升一级」可把子记录提为同级或顶层；复制记录保留父级并插到原子树之后；删除父记录（含批量删除）会级联删除全部后代且可撤销。看板、画册、日历仍按平铺记录展示。
+- **子记录（同表父子记录）**：同一工作表内，任意一条记录都可以挂多级子记录，并沿用当前工作表的字段结构。表格行显示层级编号（`1`、`1.1`、`1.1.1`）、首列缩进与虚线引导；父行主字段内显示 `+` 添加子记录和可点击的子项计数图标（点击折叠 / 展开子记录），无子项的行悬停时在行末操作列显示 `+` 添加第一条子记录；右键菜单与详情抽屉「子记录」区同样可添加。详情抽屉显示父记录入口和直接子记录列表。拖拽和上移 / 下移只在同级兄弟间移动整棵子树；「移出子记录 / 提升一级」可把子记录提为同级或顶层；复制记录保留父级并插到原子树之后；删除父记录（含批量删除）会级联删除全部后代且可撤销。看板、画册、日历仍按平铺记录展示。
 - **四种视图**：表格、看板、画册、日历；每个视图独立保存筛选、排序、分组、隐藏字段、行高、汇总、条件格式与固定首列。
 - **字段类型**：文本、数字、进度、链接、图片、笔记引用、复选框、日期、单选、多选、编号、创建时间、最后修改时间、公式。
 - **筛选、分组与排序**：嵌套筛选条件（满足所有 / 任一条件，可整组或单条件取反）、分组与分组排序、多列排序。
@@ -140,7 +140,7 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 2. 用底部的工作表标签切换工作表；点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除。每个工作表拥有独立的字段与视图。
 3. 用工具栏「字段管理」添加字段，用「筛选 / 分组 / 排序 / 行高」配置当前视图。
 4. 展开视图菜单可切换或新建表格 / 看板 / 画册 / 日历视图。
-5. 在表格行末操作列点击 `+` 添加子记录；右键行可「添加子记录 / 移出子记录 / 提升一级」；点击操作列的折叠箭头收起或展开子记录。
+5. 在父行主字段右侧点击 `+` 添加子记录，点击子项计数图标收起或展开子记录；无子项的行悬停后在行末操作列点击 `+` 添加第一条子记录；右键行可「添加子记录 / 移出子记录 / 提升一级」。
 6. 在表格行首悬浮点击展开按钮，或点击看板 / 画册 / 日历中的记录，从右侧抽屉编辑整条记录；抽屉内显示父记录入口与直接子记录列表。
 7. 用工具栏「导出」将当前工作表导出为 XLSX；也可以从文件列表右键文件夹导入 CSV / TSV / XLSX 为新的单工作表表格。
 
