@@ -8933,26 +8933,29 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         if (gi === 0 && subBadge) {
           cell.classList.add("has-sub-badge");
           cell.dataset.childBadge = subBadge;
+          if (hasChildren) {
+            const tg = activeDocument.createElement("button");
+            ((tg.type = "button"),
+              (tg.className = "og-icon-btn og-row-child-toggle"),
+              tg.setAttribute("aria-expanded", childCollapsed ? "false" : "true"),
+              tg.setAttribute(
+                "aria-label",
+                childCollapsed
+                  ? __t("展开子记录", "Expand sub-records")
+                  : __t("收起子记录", "Collapse sub-records"),
+              ),
+              tg.appendChild(v(childCollapsed ? "chevronRight" : "chevronDown")),
+              tg.addEventListener("mousedown", (g) => g.stopPropagation()),
+              tg.addEventListener("click", (g) => {
+                (g.stopPropagation(), this.toggleRowCollapsed(e.id));
+              }),
+              cell.appendChild(tg));
+          }
         }
         s.appendChild(cell);
       }
       let p = activeDocument.createElement("td");
       p.className = "og-td og-td-actions";
-      if (hasChildren) {
-        const tg = activeDocument.createElement("button");
-        ((tg.type = "button"),
-          (tg.className = "og-icon-btn og-row-child-toggle"),
-          tg.setAttribute("aria-expanded", childCollapsed ? "false" : "true"),
-          tg.setAttribute(
-            "aria-label",
-            childCollapsed ? __t("展开子记录", "Expand sub-records") : __t("收起子记录", "Collapse sub-records"),
-          ),
-          tg.appendChild(v(childCollapsed ? "chevronRight" : "chevronDown")),
-          tg.addEventListener("click", (g) => {
-            (g.stopPropagation(), this.toggleRowCollapsed(e.id));
-          }),
-          p.appendChild(tg));
-      }
       const addChild = activeDocument.createElement("button");
       ((addChild.type = "button"),
         (addChild.className = "og-icon-btn og-row-add-child"),
@@ -9503,7 +9506,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       );
     }
     fillCellDisplay(e, t, n) {
-      for (; e.firstChild;) e.removeChild(e.firstChild);
+      for (const child of Array.from(e.childNodes))
+        if (!(child.classList?.contains("og-row-child-toggle"))) e.removeChild(child);
       if (
         (e.classList.remove("is-editing", "is-editing-multiline"),
         e.classList.toggle("is-number", t.type === "number" || (t.type === "formula" && typeof n == "number")),

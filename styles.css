@@ -6069,13 +6069,13 @@ table.og-table tbody tr.og-row.is-child > td.og-td-index + td.og-cell:not(.is-ed
 
 /* 父行首列右侧的小徽标：显示直接子记录数量；只做装饰，不参与点击 */
 .og-row.has-children > td.og-td-index + td.og-cell.has-sub-badge:not(.is-editing) {
-  padding-right: 56px !important;
+  padding-right: 80px !important;
 }
 
 .og-row.has-children > td.og-td-index + td.og-cell.has-sub-badge:not(.is-editing)::after {
   content: attr(data-child-badge);
   position: absolute;
-  right: 8px;
+  right: 30px;
   top: 50%;
   transform: translateY(-50%);
   padding: 1px 5px;
@@ -6110,7 +6110,12 @@ button.og-row-add-child {
 }
 
 button.og-row-child-toggle {
-  left: 2px;
+  left: auto;
+  right: 4px;
+}
+
+.og-cell.is-editing > button.og-row-child-toggle {
+  display: none;
 }
 
 button.og-row-add-child {
