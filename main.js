@@ -726,28 +726,87 @@ function an(o) {
         (e[t] = n);
   return { id: i, cells: e };
 }
-function De(o) {
-  if (!o || !o.trim()) return { doc: on(), blank: !0 };
-  let i;
-  try {
-    i = JSON.parse(o);
-  } catch (l) {
-    throw new Z(
-      CURRENT_LANG === "en"
-        ? `Invalid JSON: ${l instanceof Error ? l.message : String(l)}`
-        : `\u4E0D\u662F\u6709\u6548\u7684 JSON\uFF1A${l instanceof Error ? l.message : String(l)}`,
-    );
-  }
-  if (!ne(i) || i.format !== "obsidian-grid")
-    throw new Z(
-      __t(
-        '\u4E0D\u662F\u591A\u7EF4\u8868\u683C\u6587\u4EF6\uFF08\u7F3A\u5C11 format: "obsidian-grid"\uFF09',
-      ),
-    );
+function sheetBaseName() {
+  return __t("\u5DE5\u4F5C\u8868", "Sheet");
+}
+function nextDefaultSheetName(sheets) {
+  const base = sheetBaseName();
+  const names = new Set((sheets || []).map((s) => s && s.name));
+  let n = 1;
+  while (names.has(`${base} ${n}`)) n += 1;
+  return `${base} ${n}`;
+}
+function uniqueSheetName(sheets, desired) {
+  const base = String(desired || "").trim() || sheetBaseName();
+  const names = new Set((sheets || []).map((s) => s && s.name));
+  if (!names.has(base)) return base;
+  let n = 2;
+  while (names.has(`${base} ${n}`)) n += 1;
+  return `${base} ${n}`;
+}
+function sheetRecordFromDoc(o) {
+  const out = {
+    id: typeof o.id === "string" && o.id ? o.id : D("s"),
+    name: typeof o.name === "string" && o.name.trim() ? o.name.trim() : nextDefaultSheetName([]),
+    columns: Array.isArray(o.columns) ? o.columns : [],
+    rows: Array.isArray(o.rows) ? o.rows : [],
+  };
+  if (Array.isArray(o.views) && o.views.length) out.views = o.views;
+  if (typeof o.announcement === "string" && o.announcement.trim()) out.announcement = o.announcement;
+  return out;
+}
+function serializeWorkbook(wb) {
+  const sheets = (Array.isArray(wb && wb.sheets) ? wb.sheets : []).map(sheetRecordFromDoc);
+  let activeId = wb && wb.activeSheetId;
+  if (!activeId || !sheets.some((s) => s.id === activeId)) activeId = sheets[0] ? sheets[0].id : "";
+  const out = { format: "obsidian-grid", version: 2 };
+  if (activeId) out.activeSheetId = activeId;
+  out.sheets = sheets;
+  return out;
+}
+function makeEmptySheetDoc(name) {
+  return {
+    format: "obsidian-grid",
+    version: 1,
+    id: D("s"),
+    name: typeof name === "string" && name.trim() ? name.trim() : nextDefaultSheetName([]),
+    columns: [],
+    rows: [],
+  };
+}
+function makeTemplateSheetDoc(name) {
+  const doc = on();
+  doc.id = D("s");
+  doc.name = typeof name === "string" && name.trim() ? name.trim() : nextDefaultSheetName([]);
+  return doc;
+}
+function createWorkbookFromSheetDoc(doc, name) {
+  const record = sheetRecordFromDoc(doc);
+  if (typeof name === "string" && name.trim()) record.name = name.trim();
+  const sheet = { format: "obsidian-grid", version: 1, ...record };
+  const workbook = {
+    format: "obsidian-grid",
+    version: 2,
+    activeSheetId: sheet.id,
+    sheets: [sheet],
+  };
+  return { workbook, sheet };
+}
+function emptyWorkbookDoc() {
+  const sheet = makeEmptySheetDoc();
+  return {
+    workbook: { format: "obsidian-grid", version: 2, activeSheetId: sheet.id, sheets: [sheet] },
+    sheet,
+  };
+}
+function normalizeSheetObject(i, meta) {
+  if (!ne(i))
+    throw new Z(__t("\u5DE5\u4F5C\u8868\u7ED3\u6784\u65E0\u6548", "Invalid sheet structure"));
   if (!Array.isArray(i.columns) || !Array.isArray(i.rows))
     throw new Z(
       __t(
         "\u6587\u4EF6\u7ED3\u6784\u4E0D\u5B8C\u6574\uFF1Acolumns \u548C rows \u5FC5\u987B\u662F\u6570\u7EC4",
+        "Invalid file structure: columns and rows must be arrays",
       ),
     );
   let e = [],
@@ -899,7 +958,72 @@ function De(o) {
     let l = vt(i.announcement);
     l && (r.announcement = l);
   }
-  return { doc: r, blank: !1 };
+  r.id = meta && meta.id ? meta.id : D("s");
+  r.name = meta && meta.name ? meta.name : nextDefaultSheetName([]);
+  return r;
+}
+function De(o) {
+  if (!o || !o.trim()) {
+    const sheet = makeTemplateSheetDoc();
+    const workbook = {
+      format: "obsidian-grid",
+      version: 2,
+      activeSheetId: sheet.id,
+      sheets: [sheet],
+    };
+    return { workbook, doc: sheet, blank: !0, legacy: !1 };
+  }
+  let i;
+  try {
+    i = JSON.parse(o);
+  } catch (l) {
+    throw new Z(
+      CURRENT_LANG === "en"
+        ? `Invalid JSON: ${l instanceof Error ? l.message : String(l)}`
+        : `\u4E0D\u662F\u6709\u6548\u7684 JSON\uFF1A${l instanceof Error ? l.message : String(l)}`,
+    );
+  }
+  if (!ne(i) || i.format !== "obsidian-grid")
+    throw new Z(
+      __t(
+        '\u4E0D\u662F\u591A\u7EF4\u8868\u683C\u6587\u4EF6\uFF08\u7F3A\u5C11 format: "obsidian-grid"\uFF09',
+        'Not a Grid Multitable file (missing format: "obsidian-grid").',
+      ),
+    );
+  if (Array.isArray(i.sheets)) {
+    const sheets = [];
+    const ids = new Set();
+    for (const raw of i.sheets) {
+      if (!ne(raw)) continue;
+      let id = typeof raw.id === "string" && raw.id && !ids.has(raw.id) ? raw.id : D("s");
+      ids.add(id);
+      let name =
+        typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : nextDefaultSheetName(sheets);
+      if (sheets.some((s) => s.name.toLowerCase() === name.toLowerCase()))
+        name = uniqueSheetName(sheets, name);
+      sheets.push(normalizeSheetObject(raw, { id, name }));
+    }
+    if (!sheets.length) {
+      const sheet = makeEmptySheetDoc();
+      sheets.push(sheet);
+    }
+    const active = sheets.find((s) => s.id === i.activeSheetId) || sheets[0];
+    const workbook = { format: "obsidian-grid", version: 2, activeSheetId: active.id, sheets };
+    return { workbook, doc: active, blank: !1, legacy: !1 };
+  }
+  if (Array.isArray(i.columns) && Array.isArray(i.rows)) {
+    const id = D("s");
+    const name = nextDefaultSheetName([]);
+    const sheet = normalizeSheetObject(i, { id, name });
+    const workbook = { format: "obsidian-grid", version: 2, activeSheetId: id, sheets: [sheet] };
+    return { workbook, doc: sheet, blank: !1, legacy: !0 };
+  }
+  throw new Z(
+    __t(
+      "\u6587\u4EF6\u7ED3\u6784\u4E0D\u5B8C\u6574\uFF1A\u9700\u8981 sheets \u6570\u7EC4\uFF0C\u6216\u65E7\u7248\u7684 columns \u548C rows \u6570\u7EC4",
+      "Invalid file structure: expected sheets, or legacy columns and rows arrays",
+    ),
+  );
 }
 function vt(o) {
   return o
@@ -2673,6 +2797,36 @@ const Q = class extends O.Modal {
       window.setTimeout(() => {
         (t.focus(), t.select());
       }, 0));
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+const GridConfirmModal = class extends O.Modal {
+  constructor(e, t) {
+    super(e);
+    this.opts = t;
+  }
+  onOpen() {
+    this.contentEl.empty();
+    this.contentEl.addClass("og-modal");
+    this.modalEl.addClass("og-modal-shell");
+    this.titleEl.setText(this.opts.title);
+    this.contentEl.createDiv({ cls: "og-modal-hint", text: this.opts.message });
+    const buttons = this.contentEl.createDiv({ cls: "og-modal-buttons" });
+    buttons
+      .createEl("button", { cls: "og-btn", text: __t("\u53D6\u6D88", "Cancel") })
+      .addEventListener("click", () => this.close());
+    buttons
+      .createEl("button", {
+        cls: "og-btn mod-warning",
+        text: this.opts.confirmLabel ?? __t("\u5220\u9664", "Delete"),
+      })
+      .addEventListener("click", () => {
+        this.close();
+        this.opts.onConfirm?.();
+      });
+    this.scope.register([], "Escape", (e) => (e.preventDefault(), this.close(), !1));
   }
   onClose() {
     this.contentEl.empty();
@@ -4847,6 +5001,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     constructor(e, t) {
       super(e);
       this.doc = { format: "obsidian-grid", version: 1, columns: [], rows: [] };
+      this.workbook = null;
+      this.activeSheetId = null;
+      this.sheetBarEl = null;
       this.undoStack = [];
       this.redoStack = [];
       this.lastCommitToken = "";
@@ -4929,19 +5086,32 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         this.endCellSelectionDrag(),
         this.finishAnnouncementEdit(),
         this.noticeTimer && window.clearTimeout(this.noticeTimer),
-        await this.flushSave());
+        await this.flushSave(),
+        (this.workbook = null),
+        (this.activeSheetId = null),
+        (this.sheetBarEl = null));
     }
     async onRename(e) {
       let t = this._lastPath,
         n = e?.path;
       if (t && n && t !== n) {
         let r = this.plugin.settings.lastViews || {};
-        if (t in r) {
-          let l = { ...r };
-          ((l[n] = l[t]),
-            delete l[t],
-            (this.plugin.settings.lastViews = l),
-            this.plugin.saveSettings());
+        const nextViews = { ...r };
+        let changed = !1;
+        for (const key of Object.keys(r)) {
+          if (key === t) {
+            nextViews[n] = r[key];
+            delete nextViews[t];
+            changed = !0;
+          } else if (key.startsWith(`${t}::`)) {
+            nextViews[`${n}${key.slice(t.length)}`] = r[key];
+            delete nextViews[key];
+            changed = !0;
+          }
+        }
+        if (changed) {
+          this.plugin.settings.lastViews = nextViews;
+          this.plugin.saveSettings();
         }
         this._lastPath = n;
       }
@@ -4972,7 +5142,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.suppressCellClickUntil = 0),
         (this.announcementEditing = !1),
         (this.announcementTextarea = null),
-        (this.announcementExpanded = !1));
+        (this.announcementExpanded = !1),
+        (this.workbook = null),
+        (this.activeSheetId = null),
+        (this.sheetBarEl = null));
     }
     async onLoadFile(e) {
       (closeImagePopover(), this.closeFilterPanel(),
@@ -5022,7 +5195,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.rowDropTarget = null),
         (this.displayedRowIds = []),
         (this.checkAllEl = null),
-        (this.cornerEl = null));
+        (this.cornerEl = null),
+        (this.workbook = null),
+        (this.activeSheetId = null),
+        (this.sheetBarEl = null));
       let t = "";
       try {
         if (!this.file) throw new Error(__t("\u6CA1\u6709\u5173\u8054\u6587\u4EF6"));
@@ -5051,11 +5227,23 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           this.renderAll());
         return;
       }
-      (n.blank
-        ? this.plugin.settings.applyTemplateToBlank
-          ? ((this.doc = n.doc), (this.dirty = !0), this.scheduleSave())
-          : (this.doc = { format: "obsidian-grid", version: 1, columns: [], rows: [] })
-        : (this.doc = n.doc),
+      let workbook = n.workbook;
+      let activeSheet = n.doc;
+      let dirtyOnLoad = !1;
+      if (n.blank) {
+        if (this.plugin.settings.applyTemplateToBlank) {
+          dirtyOnLoad = !0;
+        } else {
+          const empty = emptyWorkbookDoc();
+          workbook = empty.workbook;
+          activeSheet = empty.sheet;
+        }
+      }
+      ((this.workbook = workbook),
+        (this.activeSheetId = activeSheet.id),
+        (this.workbook.activeSheetId = activeSheet.id),
+        (this.doc = activeSheet),
+        dirtyOnLoad && ((this.dirty = !0), this.scheduleSave()),
         (this.loadedOnce = !0),
         this.restoreActiveView(),
         this.applyViewState(this.currentView()),
@@ -5090,9 +5278,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     async flushSaveNow() {
       if (!this.dirty || !this.file || !this.loadedOnce) return;
       (this.saveTimer && (window.clearTimeout(this.saveTimer), (this.saveTimer = null)),
-        this.syncViewStateToDoc());
+        this.syncViewStateToDoc(),
+        this.syncActiveSheetToWorkbook());
+      if (this.workbook) this.workbook.activeSheetId = this.activeSheetId;
       let e = this.file,
-        t = Ye(this.doc);
+        t = Ye(this.workbook ? serializeWorkbook(this.workbook) : this.doc);
       ((this.dirty = !1), (this.lastSavedText = t), (this.writing = !0));
       try {
         await this.app.vault.modify(e, t);
@@ -5156,7 +5346,12 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           (this.lastSavedText = e));
         try {
           let t = De(e);
-          ((this.doc = t.doc),
+          let wb = t.workbook;
+          if (t.blank && !this.plugin.settings.applyTemplateToBlank) wb = emptyWorkbookDoc().workbook;
+          let active = wb.sheets.find((sh) => sh.id === wb.activeSheetId) || wb.sheets[0];
+          ((this.workbook = wb),
+            (this.activeSheetId = active.id),
+            (this.doc = active),
             (this.loadError = null),
             (this.undoStack = []),
             (this.redoStack = []),
@@ -5247,8 +5442,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
                   : __t("\u8BF7\u8F93\u5165\u300C\u8986\u76D6\u300D\u786E\u8BA4"),
               onSubmit: async () => {
                 if (!this.file) return;
-                let r = De("").doc;
-                ((this.dirty = !1), (this.lastSavedText = Ye(r)), (this.writing = !0));
+                let wb = this.plugin.settings.applyTemplateToBlank
+                  ? De("").workbook
+                  : emptyWorkbookDoc().workbook;
+                let r = wb.sheets.find((sh) => sh.id === wb.activeSheetId) || wb.sheets[0];
+                ((this.dirty = !1), (this.lastSavedText = Ye(serializeWorkbook(wb))), (this.writing = !0));
                 try {
                   if (!this.file) return;
                   await this.app.vault.modify(this.file, this.lastSavedText);
@@ -5256,10 +5454,14 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
                   this.writing = !1;
                 }
                 ((this.loadError = null),
+                  (this.workbook = wb),
+                  (this.activeSheetId = r.id),
                   (this.doc = r),
                   (this.loadedOnce = !0),
                   (this.undoStack = []),
                   (this.redoStack = []),
+                  this.restoreActiveView(),
+                  this.applyViewState(this.currentView()),
                   this.renderAll());
               },
             }).open();
@@ -5353,11 +5555,376 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         )),
         this.moreBtn.setAttribute("aria-haspopup", "menu"),
         this.moreBtn.setAttribute("title", __t("\u66F4\u591A", "More")));
-      ((this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
+      ((this.sheetBarEl = this.contentEl.createDiv({ cls: "og-sheets" })),
+        (this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
         (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
         this.gridWrapEl.addEventListener("paste", (ev) => this.onGridPaste(ev)),
         (this.footerEl = this.contentEl.createDiv({ cls: "og-footer" })),
-        (this.statusEl = this.footerEl.createSpan({ cls: "og-status" })));
+        (this.statusEl = this.footerEl.createSpan({ cls: "og-status" })),
+        this.renderSheetTabs());
+    }
+    blurPendingEditor() {
+      this.finishAnnouncementEdit();
+      const ae = winOf(this.contentEl)?.document?.activeElement;
+      if (ae && this.contentEl?.contains(ae) && typeof ae.blur === "function") ae.blur();
+    }
+    syncActiveSheetToWorkbook() {
+      if (!this.workbook || !this.doc) return;
+      if (!this.activeSheetId) this.activeSheetId = this.doc.id || this.workbook.activeSheetId;
+      if (!this.activeSheetId) return;
+      const existing = this.workbook.sheets.find((s) => s.id === this.activeSheetId);
+      const sheet = {
+        ...this.doc,
+        format: "obsidian-grid",
+        version: 1,
+        id: this.activeSheetId,
+        name: existing?.name || this.doc.name || nextDefaultSheetName(this.workbook.sheets),
+      };
+      const sheets = this.workbook.sheets.map((s) => (s.id === this.activeSheetId ? sheet : s));
+      if (!sheets.some((s) => s.id === this.activeSheetId)) sheets.push(sheet);
+      this.workbook.sheets = sheets;
+      this.workbook.activeSheetId = this.activeSheetId;
+    }
+    resetSheetViewState() {
+      (x(),
+        k(),
+        U(),
+        q(),
+        z(),
+        closeImagePopover(),
+        this.closeFilterPanel(),
+        this.closeGroupPanel(),
+        this.closeSortPanel(),
+        this.closeRowDrawer(!0),
+        this.endCellSelectionDrag(),
+        this.endColumnDrag?.(),
+        this.endRowDrag?.(),
+        this.selectedCells.clear(),
+        (this.cellAnchor = null),
+        this.selectedRows.clear(),
+        (this.expandedRowId = null),
+        (this.lastCheckedRowId = null),
+        (this.editing = null),
+        (this.focused = null),
+        (this.suppressCellClickUntil = 0),
+        (this.announcementEditing = !1),
+        (this.announcementTextarea = null),
+        (this.announcementExpanded = !1),
+        (this.fieldManagerOpen = !1),
+        (this.rowHeightMenuOpen = !1),
+        (this.undoStack = []),
+        (this.redoStack = []),
+        (this.lastCommitToken = ""),
+        (this.filterGroup = null),
+        this.hiddenColumns.clear(),
+        (this.activeViewId = null),
+        (this.calendarCursor = null),
+        (this.sorts = []),
+        (this.summaries = {}),
+        (this.pinFirstColumn = !1),
+        (this.conditionalFormats = []),
+        (this.query = ""),
+        (this.groupBy = null),
+        (this.groupSort = "asc"),
+        this.collapsedGroups.clear(),
+        (this.dragColId = null),
+        (this.dropTarget = null),
+        (this.dragRowId = null),
+        (this.rowDropTarget = null),
+        (this.displayedRowIds = []),
+        (this.checkAllEl = null),
+        (this.cornerEl = null));
+    }
+    switchSheet(id) {
+      if (!this.workbook || !this.loadedOnce || !id || id === this.activeSheetId) return;
+      if (!this.workbook.sheets.some((s) => s.id === id)) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const next = this.workbook.sheets.find((s) => s.id === id);
+      if (!next) return;
+      ((this.activeSheetId = id),
+        (this.workbook.activeSheetId = id),
+        (this.doc = next),
+        this.resetSheetViewState(),
+        this.restoreActiveView(),
+        this.applyViewState(this.currentView()),
+        (this.dirty = !0),
+        this.scheduleSave(),
+        this.renderAll());
+    }
+    addSheet() {
+      if (!this.workbook) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const name = nextDefaultSheetName(this.workbook.sheets);
+      const sheet = this.plugin.settings.applyTemplateToBlank
+        ? makeTemplateSheetDoc(name)
+        : makeEmptySheetDoc(name);
+      this.workbook = {
+        ...this.workbook,
+        sheets: [...this.workbook.sheets, sheet],
+        activeSheetId: sheet.id,
+      };
+      ((this.activeSheetId = sheet.id),
+        (this.doc = sheet),
+        this.resetSheetViewState(),
+        this.restoreActiveView(),
+        this.applyViewState(this.currentView()),
+        (this.dirty = !0),
+        this.scheduleSave(),
+        this.renderAll());
+    }
+    openRenameSheetModal(id) {
+      if (!this.workbook) return;
+      const sheet = this.workbook.sheets.find((s) => s.id === id);
+      if (!sheet) return;
+      new Q(this.app, {
+        title: __t("\u91CD\u547D\u540D\u5DE5\u4F5C\u8868", "Rename sheet"),
+        label: __t("\u5DE5\u4F5C\u8868\u540D\u79F0", "Sheet name"),
+        placeholder: __t("\u5DE5\u4F5C\u8868\u540D\u79F0", "Sheet name"),
+        value: sheet.name,
+        confirmLabel: __t("\u91CD\u547D\u540D", "Rename"),
+        validate: (name) => {
+          if (!name) return __t("\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A", "Name cannot be empty");
+          if (
+            this.workbook?.sheets.some(
+              (s) => s.id !== id && s.name.toLowerCase() === name.toLowerCase(),
+            )
+          )
+            return __t("\u5DE5\u4F5C\u8868\u540D\u79F0\u5DF2\u5B58\u5728", "That sheet name is already in use");
+          return null;
+        },
+        onSubmit: (name) => this.renameSheet(id, name),
+      }).open();
+    }
+    renameSheet(id, name) {
+      if (!this.workbook) return;
+      const sheet = this.workbook.sheets.find((s) => s.id === id);
+      const nextName = String(name || "").trim();
+      if (!sheet || !nextName) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const sheets = this.workbook.sheets.map((s) =>
+        s.id === id ? { ...s, name: nextName } : s,
+      );
+      this.workbook = { ...this.workbook, sheets };
+      if (this.activeSheetId === id) {
+        const active = sheets.find((s) => s.id === id);
+        if (active) this.doc = active;
+      }
+      ((this.dirty = !0), this.scheduleSave(), this.renderSheetTabs());
+    }
+    duplicateSheet(id) {
+      if (!this.workbook) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const idx = this.workbook.sheets.findIndex((s) => s.id === id);
+      if (idx < 0) return;
+      const src = this.workbook.sheets[idx];
+      const record = JSON.parse(JSON.stringify(sheetRecordFromDoc(src)));
+      record.id = D("s");
+      record.name = uniqueSheetName(
+        this.workbook.sheets,
+        `${src.name} ${__t("\u526F\u672C", "Copy")}`,
+      );
+      const copy = normalizeSheetObject(record, { id: record.id, name: record.name });
+      const sheets = [...this.workbook.sheets];
+      sheets.splice(idx + 1, 0, copy);
+      this.workbook = { ...this.workbook, sheets };
+      this.switchSheet(copy.id);
+    }
+    moveSheet(id, delta) {
+      if (!this.workbook) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const sheets = this.workbook.sheets.slice();
+      const idx = sheets.findIndex((s) => s.id === id);
+      const next = idx + delta;
+      if (idx < 0 || next < 0 || next >= sheets.length) return;
+      const [item] = sheets.splice(idx, 1);
+      sheets.splice(next, 0, item);
+      this.workbook = { ...this.workbook, sheets };
+      ((this.dirty = !0), this.scheduleSave(), this.renderSheetTabs());
+    }
+    reorderSheet(dragId, targetId, after) {
+      if (!this.workbook || !dragId || !targetId || dragId === targetId) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const sheets = this.workbook.sheets.slice();
+      const from = sheets.findIndex((s) => s.id === dragId);
+      if (from < 0) return;
+      const [item] = sheets.splice(from, 1);
+      let to = sheets.findIndex((s) => s.id === targetId);
+      if (to < 0) return;
+      if (after) to += 1;
+      sheets.splice(to, 0, item);
+      this.workbook = { ...this.workbook, sheets };
+      ((this.dirty = !0), this.scheduleSave(), this.renderSheetTabs());
+    }
+    confirmDeleteSheet(id) {
+      if (!this.workbook || this.workbook.sheets.length <= 1) return;
+      const sheet = this.workbook.sheets.find((s) => s.id === id);
+      if (!sheet) return;
+      new GridConfirmModal(this.app, {
+        title: __t("\u5220\u9664\u5DE5\u4F5C\u8868", "Delete sheet"),
+        message:
+          CURRENT_LANG === "en"
+            ? `Delete sheet "${sheet.name}" and all its rows?`
+            : `\u786E\u5B9A\u5220\u9664\u5DE5\u4F5C\u8868\u300C${sheet.name}\u300D\u53CA\u5176\u5168\u90E8\u8BB0\u5F55\u5417\uFF1F`,
+        confirmLabel: __t("\u5220\u9664", "Delete"),
+        onConfirm: () => this.deleteSheet(id),
+      }).open();
+    }
+    deleteSheet(id) {
+      if (!this.workbook || this.workbook.sheets.length <= 1) return;
+      this.blurPendingEditor();
+      this.syncViewStateToDoc();
+      this.syncActiveSheetToWorkbook();
+      const idx = this.workbook.sheets.findIndex((s) => s.id === id);
+      if (idx < 0) return;
+      const wasActive = this.activeSheetId === id;
+      const remaining = this.workbook.sheets.filter((s) => s.id !== id);
+      if (!remaining.length) return;
+      if (wasActive) {
+        const next = remaining[Math.min(idx, remaining.length - 1)] || remaining[0];
+        this.workbook = { ...this.workbook, sheets: remaining, activeSheetId: next.id };
+        ((this.activeSheetId = next.id),
+          (this.doc = next),
+          this.resetSheetViewState(),
+          this.restoreActiveView(),
+          this.applyViewState(this.currentView()),
+          (this.dirty = !0),
+          this.scheduleSave(),
+          this.renderAll());
+      } else {
+        this.workbook = { ...this.workbook, sheets: remaining };
+        ((this.dirty = !0), this.scheduleSave(), this.renderSheetTabs());
+      }
+    }
+    openSheetMenu(e, id) {
+      if (!this.workbook) return;
+      const sheets = this.workbook.sheets;
+      const idx = sheets.findIndex((s) => s.id === id);
+      if (idx < 0) return;
+      const menu = new E.Menu();
+      menu.addItem((item) =>
+        item
+          .setTitle(__t("\u91CD\u547D\u540D", "Rename"))
+          .setIcon("pencil")
+          .onClick(() => this.openRenameSheetModal(id)),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle(__t("\u590D\u5236\u5DE5\u4F5C\u8868", "Duplicate sheet"))
+          .setIcon("copy")
+          .onClick(() => this.duplicateSheet(id)),
+      );
+      menu.addSeparator();
+      menu.addItem((item) =>
+        item
+          .setTitle(__t("\u5411\u5DE6\u79FB\u52A8", "Move left"))
+          .setIcon("arrow-left")
+          .setDisabled(idx <= 0)
+          .onClick(() => this.moveSheet(id, -1)),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle(__t("\u5411\u53F3\u79FB\u52A8", "Move right"))
+          .setIcon("arrow-right")
+          .setDisabled(idx >= sheets.length - 1)
+          .onClick(() => this.moveSheet(id, 1)),
+      );
+      menu.addSeparator();
+      menu.addItem((item) =>
+        item
+          .setTitle(__t("\u5220\u9664\u5DE5\u4F5C\u8868", "Delete sheet"))
+          .setIcon("trash-2")
+          .setDisabled(sheets.length <= 1)
+          .onClick(() => this.confirmDeleteSheet(id)),
+      );
+      if (e && typeof e.clientX === "number") menu.showAtMouseEvent(e);
+      else if (e?.currentTarget?.getBoundingClientRect) {
+        const r = e.currentTarget.getBoundingClientRect();
+        menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+      }
+    }
+    renderSheetTabs() {
+      if (!this.sheetBarEl || !this.workbook) return;
+      const bar = this.sheetBarEl;
+      bar.empty();
+      bar.setAttribute("role", "tablist");
+      bar.setAttribute("aria-label", __t("\u5DE5\u4F5C\u8868", "Sheets"));
+      for (const sheet of this.workbook.sheets) {
+        const active = sheet.id === this.activeSheetId;
+        const tab = bar.createEl("button", {
+          cls: `og-sheet-tab${active ? " is-active" : ""}`,
+          attr: {
+            type: "button",
+            role: "tab",
+            "aria-selected": active ? "true" : "false",
+            title: sheet.name,
+            draggable: "true",
+          },
+        });
+        tab.createSpan({ cls: "og-sheet-name", text: sheet.name });
+        tab.addEventListener("click", () => this.switchSheet(sheet.id));
+        tab.addEventListener("dblclick", (ev) => {
+          ev.preventDefault();
+          this.openRenameSheetModal(sheet.id);
+        });
+        tab.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          this.openSheetMenu(ev, sheet.id);
+        });
+        tab.addEventListener("dragstart", (ev) => {
+          this.sheetDragId = sheet.id;
+          tab.addClass("is-dragging");
+          ev.dataTransfer?.setData("text/plain", sheet.id);
+          if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
+        });
+        tab.addEventListener("dragend", () => {
+          this.sheetDragId = null;
+          tab.removeClass("is-dragging");
+          bar.querySelectorAll(".is-drop-before,.is-drop-after").forEach((el) => {
+            el.classList.remove("is-drop-before", "is-drop-after");
+          });
+        });
+        tab.addEventListener("dragover", (ev) => {
+          if (!this.sheetDragId || this.sheetDragId === sheet.id) return;
+          ev.preventDefault();
+          const rect = tab.getBoundingClientRect();
+          const after = ev.clientX > rect.left + rect.width / 2;
+          tab.classList.toggle("is-drop-after", after);
+          tab.classList.toggle("is-drop-before", !after);
+        });
+        tab.addEventListener("dragleave", () => {
+          tab.classList.remove("is-drop-before", "is-drop-after");
+        });
+        tab.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          const dragId = this.sheetDragId || ev.dataTransfer?.getData("text/plain");
+          const rect = tab.getBoundingClientRect();
+          const after = ev.clientX > rect.left + rect.width / 2;
+          tab.classList.remove("is-drop-before", "is-drop-after");
+          this.reorderSheet(dragId, sheet.id, after);
+        });
+      }
+      const addBtn = bar.createEl("button", {
+        cls: "og-sheet-add",
+        attr: {
+          type: "button",
+          "aria-label": __t("\u65B0\u5EFA\u5DE5\u4F5C\u8868", "New sheet"),
+          title: __t("\u65B0\u5EFA\u5DE5\u4F5C\u8868", "New sheet"),
+        },
+      });
+      addBtn.appendChild(v("plus", "og-sheet-add-icon"));
+      addBtn.addEventListener("click", () => this.addSheet());
     }
     makeButton(e, t, n, s, r = !0, l = !1) {
       let a = e.createEl("button", {
@@ -5445,16 +6012,27 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let n = e[0];
       return ((this.activeViewId = n.id), n);
     }
+    sheetViewKey() {
+      const path = this.file?.path || "";
+      if (!path) return "";
+      return this.activeSheetId ? `${path}::${this.activeSheetId}` : path;
+    }
     restoreActiveView() {
-      let e = this.plugin.settings.lastViews || {},
-        t = this.file?.path ? e[this.file.path] : null;
+      if (!this.file?.path) {
+        this.activeViewId = null;
+        return;
+      }
+      const e = this.plugin.settings.lastViews || {};
+      const sheetKey = this.sheetViewKey();
+      const t = e[sheetKey] ?? (this.activeSheetId ? e[this.file.path] : null);
       this.activeViewId = t && je(this.doc).some((n) => n.id === t) ? t : null;
     }
     rememberView(e) {
       if (!this.file?.path) return;
-      let t = this.plugin.settings;
-      if ((t.lastViews || {})[this.file.path] === e) return;
-      ((t.lastViews = { ...(t.lastViews || {}), [this.file.path]: e }), this.plugin.saveSettings());
+      const key = this.sheetViewKey();
+      const t = this.plugin.settings;
+      if ((t.lastViews || {})[key] === e) return;
+      ((t.lastViews = { ...(t.lastViews || {}), [key]: e }), this.plugin.saveSettings());
     }
     viewStatePatch() {
       let flatFilters = filterFlat(this.filterGroup),
@@ -10958,7 +11536,7 @@ const GlobalSearchModal = class extends O.Modal {
   openResult(i) {
     const hit = this.results[i];
     if (!hit) return;
-    (this.close(), this.onPick(hit.path, hit.rowId, this.query.trim()));
+    (this.close(), this.onPick(hit.path, hit.rowId, this.query.trim(), hit.sheetId));
   }
   async runSearch() {
     const rawQuery = this.query.trim();
@@ -11012,10 +11590,10 @@ const GlobalSearchModal = class extends O.Modal {
     for (let fi = 0; fi < files.length; fi++) {
       if (token !== this.token) return;
       const file = files[fi];
-      let doc = null;
+      let workbook = null;
       try {
         const parsed = De(await this.app.vault.cachedRead(file));
-        doc = parsed && parsed.doc ? parsed.doc : null;
+        workbook = parsed && parsed.workbook ? parsed.workbook : null;
       } catch {
         skipped += 1;
         continue;
@@ -11031,38 +11609,45 @@ const GlobalSearchModal = class extends O.Modal {
         await new Promise((r) => window.setTimeout(r, 0));
         if (token !== this.token) return;
       }
-      if (!doc || !doc.columns.length) continue;
-      for (const row of doc.rows) {
+      if (!workbook || !Array.isArray(workbook.sheets)) continue;
+      for (const sheet of workbook.sheets) {
         if (token !== this.token) return;
-        const cells = [];
-        for (const col of doc.columns) {
-          const val = W(col, cellValueOf(doc.columns, row, col));
-          if (val.trim()) cells.push({ col, val, lv: val.toLowerCase() });
-        }
-        if (!cells.length) continue;
-        let ok = !0,
-          matched = [];
-        for (const term of terms) {
-          const hitCells = cells.filter((c) => c.lv.includes(term));
-          if (!hitCells.length) {
-            ok = !1;
+        if (!sheet || !sheet.columns.length) continue;
+        for (const row of sheet.rows) {
+          if (token !== this.token) return;
+          const cells = [];
+          for (const col of sheet.columns) {
+            const val = W(col, cellValueOf(sheet.columns, row, col));
+            if (val.trim()) cells.push({ col, val, lv: val.toLowerCase() });
+          }
+          if (!cells.length) continue;
+          let ok = !0,
+            matched = [];
+          for (const term of terms) {
+            const hitCells = cells.filter((c) => c.lv.includes(term));
+            if (!hitCells.length) {
+              ok = !1;
+              break;
+            }
+            for (const hc of hitCells) matched.includes(hc) || matched.push(hc);
+          }
+          if (!ok) continue;
+          results.push({
+            path: file.path,
+            basename: file.basename,
+            folder: file.parent && file.parent.path && file.parent.path !== "/" ? file.parent.path : "",
+            sheetId: sheet.id,
+            sheetName: sheet.name,
+            rowId: row.id,
+            title: this.rowTitle(sheet, row),
+            matched,
+          });
+          if (results.length >= 200) {
+            truncated = !0;
             break;
           }
-          for (const hc of hitCells) matched.includes(hc) || matched.push(hc);
         }
-        if (!ok) continue;
-        results.push({
-          path: file.path,
-          basename: file.basename,
-          folder: file.parent && file.parent.path && file.parent.path !== "/" ? file.parent.path : "",
-          rowId: row.id,
-          title: this.rowTitle(doc, row),
-          matched,
-        });
-        if (results.length >= 200) {
-          truncated = !0;
-          break;
-        }
+        if (truncated) break;
       }
       if (truncated) break;
     }
@@ -11094,6 +11679,8 @@ const GlobalSearchModal = class extends O.Modal {
       idx === this.activeIndex && item.classList.add("is-active");
       const loc = item.createDiv({ cls: "og-gs-file" });
       loc.createSpan({ cls: "og-gs-file-name", text: hit.basename });
+      if (hit.sheetName)
+        loc.createSpan({ cls: "og-gs-sheet", text: hit.sheetName });
       loc.createSpan({
         cls: "og-gs-file-dir",
         text: hit.folder ? hit.folder : __t("库根目录", "Vault root"),
@@ -11618,31 +12205,95 @@ function gridApiEnqueue(plugin, key, task) {
 function gridApiIsBlankDoc(doc) {
   return !doc.columns.length && !doc.rows.length;
 }
-async function gridApiReadDoc(plugin, file) {
+function gridApiSheetInfo(sheet) {
+  return { id: sheet.id, name: sheet.name };
+}
+function gridApiResolveSheet(workbook, sheetSpec) {
+  const sheets = Array.isArray(workbook?.sheets) ? workbook.sheets : [];
+  if (!sheets.length) {
+    const empty = makeEmptySheetDoc();
+    workbook.sheets = [empty];
+    workbook.activeSheetId = empty.id;
+    return empty;
+  }
+  if (sheetSpec === null || sheetSpec === void 0 || sheetSpec === "") {
+    return sheets.find((s) => s.id === workbook.activeSheetId) || sheets[0];
+  }
+  const needle = String(sheetSpec).trim();
+  const sheet =
+    sheets.find((s) => s.id === sheetSpec) ||
+    sheets.find((s) => s.name === sheetSpec) ||
+    sheets.find((s) => s.name.trim().toLowerCase() === needle.toLowerCase());
+  if (!sheet) {
+    throw gridApiError("SHEET_NOT_FOUND", `找不到工作表：${sheetSpec}`, {
+      sheets: sheets.map((s) => ({ id: s.id, name: s.name })),
+    });
+  }
+  return sheet;
+}
+async function gridApiReadWorkbook(plugin, file) {
   const openView = gridApiFindOpenView(plugin, file);
   if (openView && openView.loadedOnce && !openView.loadError) {
     await openView.flushSave();
-    let doc = openView.doc;
-    if (!doc.views || !doc.views.length) doc = Ze(doc);
-    return { doc, view: openView };
+    if (typeof openView.syncActiveSheetToWorkbook === "function") openView.syncActiveSheetToWorkbook();
+    if (openView.workbook) return { workbook: openView.workbook, view: openView };
+    const record = sheetRecordFromDoc(openView.doc || {});
+    const sheet = { format: "obsidian-grid", version: 1, ...record };
+    const workbook = { format: "obsidian-grid", version: 2, activeSheetId: sheet.id, sheets: [sheet] };
+    return { workbook, view: openView };
   }
   const text = await plugin.app.vault.read(file);
   const parsed = De(text);
-  let doc =
-    parsed.blank && !(plugin.settings && plugin.settings.applyTemplateToBlank)
-      ? { format: "obsidian-grid", version: 1, columns: [], rows: [] }
-      : parsed.doc;
-  doc = Ze(doc);
-  return { doc, view: null };
+  let workbook = parsed.workbook;
+  if (parsed.blank && !(plugin.settings && plugin.settings.applyTemplateToBlank))
+    workbook = emptyWorkbookDoc().workbook;
+  if (!workbook || !Array.isArray(workbook.sheets) || !workbook.sheets.length)
+    workbook = emptyWorkbookDoc().workbook;
+  return { workbook, view: null };
 }
-async function gridApiPersistDoc(plugin, file, nextDoc, openView) {
+async function gridApiReadDoc(plugin, file, options) {
+  const opts = options || {};
+  const { workbook, view } = await gridApiReadWorkbook(plugin, file);
+  const sheet = gridApiResolveSheet(workbook, opts.sheet);
+  const doc = Ze(sheet);
+  return { doc, sheet, workbook, view };
+}
+async function gridApiPersistDoc(plugin, file, workbook, sheet, nextDoc, openView) {
+  const nextSheet = {
+    ...nextDoc,
+    format: "obsidian-grid",
+    version: 1,
+    id: sheet.id,
+    name: sheet.name || nextDoc.name,
+  };
   if (openView && openView.file && openView.file.path === file.path) {
-    openView.commit(nextDoc);
-    await openView.flushSave();
-    if (openView.dirty) throw gridApiError("WRITE_FAILED", "写入 .grid 文件失败");
-    return;
+    if (openView.activeSheetId === sheet.id) {
+      openView.commit(nextDoc);
+      await openView.flushSave();
+      if (openView.dirty) throw gridApiError("WRITE_FAILED", "写入 .grid 文件失败");
+      return;
+    }
+    if (openView.workbook) {
+      if (typeof openView.syncViewStateToDoc === "function") openView.syncViewStateToDoc();
+      if (typeof openView.syncActiveSheetToWorkbook === "function") openView.syncActiveSheetToWorkbook();
+      openView.workbook.sheets = (openView.workbook.sheets || []).map((s) =>
+        s.id === sheet.id ? nextSheet : s,
+      );
+      openView.workbook.activeSheetId = openView.activeSheetId || openView.workbook.activeSheetId;
+      openView.dirty = !0;
+      await openView.flushSave();
+      if (openView.dirty) throw gridApiError("WRITE_FAILED", "写入 .grid 文件失败");
+      return;
+    }
   }
-  const text = Ye(nextDoc);
+  const activeId = workbook.activeSheetId;
+  const sheets = (workbook.sheets || []).map((s) => (s.id === sheet.id ? nextSheet : s));
+  const nextWorkbook = {
+    ...workbook,
+    sheets,
+    activeSheetId: sheets.some((s) => s.id === activeId) ? activeId : sheets[0]?.id || sheet.id,
+  };
+  const text = Ye(serializeWorkbook(nextWorkbook));
   if (typeof plugin.app.vault.process === "function") {
     await plugin.app.vault.process(file, () => text);
   } else {
@@ -11653,14 +12304,15 @@ async function gridApiMutate(plugin, target, mutator, options) {
   const opts = options || {};
   const file = gridApiResolveFile(plugin, target);
   return gridApiEnqueue(plugin, file.path, async () => {
-    const { doc, view } = await gridApiReadDoc(plugin, file);
-    const result = mutator(doc, file);
+    const { doc, sheet, workbook, view } = await gridApiReadDoc(plugin, file, { sheet: opts.sheet });
+    const result = mutator(doc, file, sheet);
     if (!result || !result.doc) throw gridApiError("INTERNAL", "写入操作没有返回文档");
     if (!opts.dryRun && result.doc !== doc) {
-      await gridApiPersistDoc(plugin, file, result.doc, view);
+      await gridApiPersistDoc(plugin, file, workbook, sheet, result.doc, view);
     }
     const payload = result.payload || { ok: !0, path: file.path };
     if (opts.dryRun) payload.dry = !0;
+    payload.sheet = gridApiSheetInfo(sheet);
     return payload;
   });
 }
@@ -11923,13 +12575,13 @@ function createGridApi(plugin) {
         methods: [
           "describe()",
           "list({folder?})",
-          "schema(file)",
-          "query(file,{view?,query?,limit?,offset?})",
-          "addRow(file,cells,{index?,dryRun?})",
-          "updateRow(file,rowId,cells,{dryRun?})",
-          "updateCell(file,rowId,column,value,{dryRun?})",
-          "deleteRow(file,rowId,{dryRun?})",
-          "batch(file,ops,{dryRun?})",
+          "schema(file,{sheet?})",
+          "query(file,{sheet?,view?,query?,limit?,offset?})",
+          "addRow(file,cells,{sheet?,index?,dryRun?})",
+          "updateRow(file,rowId,cells,{sheet?,dryRun?})",
+          "updateCell(file,rowId,column,value,{sheet?,dryRun?})",
+          "deleteRow(file,rowId,{sheet?,dryRun?})",
+          "batch(file,ops,{sheet?,dryRun?})",
         ],
         cli: [
           "grid-multitable:list",
@@ -11942,6 +12594,7 @@ function createGridApi(plugin) {
           "grid-multitable:batch",
         ],
         notes: [
+          "A .grid file is a workbook containing one or more independent sheets; pass sheet (name or ID) or omit it to use the active/first sheet.",
           "select/multiselect cells store option IDs; API accepts option names or IDs on write.",
           "formula, autoNumber, createdTime, lastModifiedTime are read-only.",
           "Use dry=1 with CLI or dryRun:true with API to preview writes without persisting.",
@@ -11958,25 +12611,29 @@ function createGridApi(plugin) {
       const grids = [];
       for (const file of files) {
         try {
-          const openView = gridApiFindOpenView(plugin, file);
-          let doc;
-          if (openView && openView.loadedOnce && !openView.loadError) {
-            doc = openView.doc;
-          } else {
-            const text = await plugin.app.vault.read(file);
-            const parsed = De(text);
-            doc =
-              parsed.blank && !(plugin.settings && plugin.settings.applyTemplateToBlank)
-                ? { format: "obsidian-grid", version: 1, columns: [], rows: [] }
-                : parsed.doc;
-          }
-          const views = je(doc).map((v) => ({ id: v.id, name: v.name, type: v.type }));
+          const { workbook } = await gridApiReadWorkbook(plugin, file);
+          const active = gridApiResolveSheet(workbook, null);
+          const activeDoc = Ze(active);
+          const activeViews = je(activeDoc).map((v) => ({ id: v.id, name: v.name, type: v.type }));
+          const sheets = workbook.sheets.map((sh) => {
+            const viewDoc = Ze(sh);
+            return {
+              id: sh.id,
+              name: sh.name,
+              rows: sh.rows.length,
+              columns: sh.columns.length,
+              views: je(viewDoc).map((v) => ({ id: v.id, name: v.name, type: v.type })),
+            };
+          });
           grids.push({
             path: file.path,
             name: file.basename,
-            rows: doc.rows.length,
-            columns: doc.columns.length,
-            views,
+            sheetCount: sheets.length,
+            sheets,
+            activeSheetId: active.id,
+            rows: activeDoc.rows.length,
+            columns: activeDoc.columns.length,
+            views: activeViews,
           });
         } catch (e) {
           grids.push({ path: file.path, name: file.basename, error: e instanceof Error ? e.message : String(e) });
@@ -11984,14 +12641,22 @@ function createGridApi(plugin) {
       }
       return { ok: !0, count: grids.length, grids };
     },
-    async schema(target) {
+    async schema(target, options) {
+      const opts = options || {};
       const file = gridApiResolveFile(plugin, target);
       return gridApiEnqueue(plugin, file.path, async () => {
-        const { doc } = await gridApiReadDoc(plugin, file);
+        const { doc, sheet, workbook } = await gridApiReadDoc(plugin, file, { sheet: opts.sheet });
         return {
           ok: !0,
           path: file.path,
           name: file.basename,
+          sheet: gridApiSheetInfo(sheet),
+          sheets: workbook.sheets.map((sh) => ({
+            id: sh.id,
+            name: sh.name,
+            rows: sh.rows.length,
+            columns: sh.columns.length,
+          })),
           rowCount: doc.rows.length,
           columns: gridApiColumnsSchema(doc),
           views: je(doc),
@@ -12002,12 +12667,13 @@ function createGridApi(plugin) {
       const opts = options || {};
       const file = gridApiResolveFile(plugin, target);
       return gridApiEnqueue(plugin, file.path, async () => {
-        const { doc } = await gridApiReadDoc(plugin, file);
+        const { doc, sheet } = await gridApiReadDoc(plugin, file, { sheet: opts.sheet });
         const view = gridApiResolveView(doc, opts.view);
         const { rows, total } = gridApiQueryRows(doc, view, opts);
         return {
           ok: !0,
           path: file.path,
+          sheet: gridApiSheetInfo(sheet),
           view: { id: view.id, name: view.name, type: view.type },
           columns: gridApiColumnsSchema(doc),
           total,
@@ -12037,7 +12703,7 @@ function createGridApi(plugin) {
             },
           };
         },
-        { dryRun: !!opts.dryRun },
+        { dryRun: !!opts.dryRun, sheet: opts.sheet },
       );
     },
     async updateRow(target, rowId, cells, options) {
@@ -12057,7 +12723,7 @@ function createGridApi(plugin) {
             },
           };
         },
-        { dryRun: !!opts.dryRun },
+        { dryRun: !!opts.dryRun, sheet: opts.sheet },
       );
     },
     async updateCell(target, rowId, column, value, options) {
@@ -12078,7 +12744,7 @@ function createGridApi(plugin) {
             },
           };
         },
-        { dryRun: !!opts.dryRun },
+        { dryRun: !!opts.dryRun, sheet: opts.sheet },
       );
     },
     async deleteRow(target, rowId, options) {
@@ -12093,7 +12759,7 @@ function createGridApi(plugin) {
             payload: { ok: !0, path: file.path, deletedRowId: deleted.deleted.id, dry: !!opts.dryRun },
           };
         },
-        { dryRun: !!opts.dryRun },
+        { dryRun: !!opts.dryRun, sheet: opts.sheet },
       );
     },
     async batch(target, ops, options) {
@@ -12151,7 +12817,7 @@ function createGridApi(plugin) {
             },
           };
         },
-        { dryRun: !!opts.dryRun },
+        { dryRun: !!opts.dryRun, sheet: opts.sheet },
       );
     },
   };
@@ -12209,6 +12875,7 @@ function registerGridCliHandlers(plugin) {
     "Query rows from a .grid file using a saved view's filter/sort.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       view: { value: "<view>", description: "View name or ID (default: first view)" },
       query: { value: "<text>", description: "Full-text search within the grid" },
       limit: { value: "<n>", description: "Maximum rows to return" },
@@ -12217,6 +12884,7 @@ function registerGridCliHandlers(plugin) {
     },
     gridCliWrap(async (params) => {
       const result = await api.query(gridCliFile(params), {
+        sheet: params.sheet,
         view: params.view,
         query: params.query,
         limit: params.limit,
@@ -12230,13 +12898,14 @@ function registerGridCliHandlers(plugin) {
   );
   plugin.registerCliHandler(
     "grid-multitable:schema",
-    "Show columns and views for a .grid file.",
+    "Show sheets, columns and views for a .grid file.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       format: { value: "json", description: "Output format: json" },
     },
     gridCliWrap(async (params) => {
-      const result = await api.schema(gridCliFile(params));
+      const result = await api.schema(gridCliFile(params), { sheet: params.sheet });
       const format = String(params.format || "json").toLowerCase();
       if (format !== "json") throw gridApiError("INVALID_FORMAT", "schema 仅支持 format=json");
       return gridCliJson(result);
@@ -12247,6 +12916,7 @@ function registerGridCliHandlers(plugin) {
     "Append (or insert) a row in a .grid file. cells is a JSON object keyed by column name or ID.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       cells: { value: "<json>", description: "JSON object of cell values, e.g. '{\"名称\":\"新任务\"}'" },
       index: { value: "<n>", description: "Optional zero-based insertion index" },
       dry: { description: "Preview the new row without writing to disk" },
@@ -12255,6 +12925,7 @@ function registerGridCliHandlers(plugin) {
     gridCliWrap(async (params) => {
       const cells = gridCliParseJson(params.cells, "cells");
       const result = await api.addRow(gridCliFile(params), cells, {
+        sheet: params.sheet,
         index: params.index,
         dryRun: gridCliBool(params.dry),
       });
@@ -12266,6 +12937,7 @@ function registerGridCliHandlers(plugin) {
     "Update multiple cells in one row of a .grid file.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       row: { value: "<row-id>", description: "Row ID to update (required)" },
       cells: { value: "<json>", description: "JSON object of cell values keyed by column name or ID" },
       dry: { description: "Preview the update without writing to disk" },
@@ -12275,6 +12947,7 @@ function registerGridCliHandlers(plugin) {
       const cells = gridCliParseJson(params.cells, "cells");
       if (!params.row) throw gridApiError("MISSING_PARAM", "缺少 row= 参数");
       const result = await api.updateRow(gridCliFile(params), params.row, cells, {
+        sheet: params.sheet,
         dryRun: gridCliBool(params.dry),
       });
       return gridCliJson(result);
@@ -12285,6 +12958,7 @@ function registerGridCliHandlers(plugin) {
     "Update a single cell in a .grid file.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       row: { value: "<row-id>", description: "Row ID to update (required)" },
       column: { value: "<column>", description: "Column name or ID (required)" },
       value: { value: "<value>", description: "New value (use value= to clear)" },
@@ -12296,6 +12970,7 @@ function registerGridCliHandlers(plugin) {
       if (!params.column) throw gridApiError("MISSING_PARAM", "缺少 column= 参数");
       if (!("value" in params)) throw gridApiError("MISSING_PARAM", "缺少 value= 参数（清空请写 value=）");
       const result = await api.updateCell(gridCliFile(params), params.row, params.column, params.value, {
+        sheet: params.sheet,
         dryRun: gridCliBool(params.dry),
       });
       return gridCliJson(result);
@@ -12306,6 +12981,7 @@ function registerGridCliHandlers(plugin) {
     "Delete a row from a .grid file.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       row: { value: "<row-id>", description: "Row ID to delete (required)" },
       dry: { description: "Preview the deletion without writing to disk" },
       format: { value: "json", description: "Output format: json" },
@@ -12313,6 +12989,7 @@ function registerGridCliHandlers(plugin) {
     gridCliWrap(async (params) => {
       if (!params.row) throw gridApiError("MISSING_PARAM", "缺少 row= 参数");
       const result = await api.deleteRow(gridCliFile(params), params.row, {
+        sheet: params.sheet,
         dryRun: gridCliBool(params.dry),
       });
       return gridCliJson(result);
@@ -12323,6 +13000,7 @@ function registerGridCliHandlers(plugin) {
     "Apply multiple row operations to a .grid file in one atomic write.",
     {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       ops: {
         value: "<json>",
         description:
@@ -12334,6 +13012,7 @@ function registerGridCliHandlers(plugin) {
     gridCliWrap(async (params) => {
       const ops = gridCliParseJson(params.ops, "ops");
       const result = await api.batch(gridCliFile(params), ops, {
+        sheet: params.sheet,
         dryRun: gridCliBool(params.dry),
       });
       return gridCliJson(result);
@@ -12473,7 +13152,7 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
       ).open();
     }
     openGlobalSearch() {
-      new GlobalSearchModal(this.app, async (path, rowId, query) => {
+      new GlobalSearchModal(this.app, async (path, rowId, query, sheetId) => {
         const file = this.app.vault.getAbstractFileByPath(path);
         if (!file || !(file instanceof N.TFile)) {
           new N.Notice(__t("找不到对应的多维表格文件", "Grid file not found"));
@@ -12490,8 +13169,28 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
         if (!view || typeof view.revealSearchRow !== "function") return;
         let attempts = 0;
         const reveal = () => {
-          if (!view.doc || view.loadError) return;
-          if (view.doc.rows?.some((r) => r.id === rowId)) {
+          if (!view.workbook || view.loadError) {
+            if (attempts < 40) {
+              attempts += 1;
+              window.setTimeout(reveal, 60);
+            }
+            return;
+          }
+          if (
+            sheetId &&
+            view.activeSheetId !== sheetId &&
+            view.workbook.sheets?.some((sh) => sh.id === sheetId)
+          ) {
+            view.switchSheet(sheetId);
+          }
+          if (view.activeSheetId && sheetId && view.activeSheetId !== sheetId) {
+            if (attempts < 40) {
+              attempts += 1;
+              window.setTimeout(reveal, 60);
+            }
+            return;
+          }
+          if (view.doc?.rows?.some((r) => r.id === rowId)) {
             view.revealSearchRow(rowId, query);
             return;
           }
@@ -12514,7 +13213,8 @@ const zt = { newFileFolder: "", applyTemplateToBlank: !0, lastViews: {}, languag
           path = nt(folder, `${baseName} ${n}`);
           n += 1;
         }
-        const file = await this.app.vault.create(path, Ye(doc));
+        const wrapped = createWorkbookFromSheetDoc(doc, baseName);
+        const file = await this.app.vault.create(path, Ye(serializeWorkbook(wrapped.workbook)));
         await this.openGridFile(file, !0);
       }).open();
     }

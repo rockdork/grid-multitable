@@ -4,7 +4,7 @@
 
 Grid Multitable turns Obsidian into a small local database: one `.grid` file is one table with **Table, Board, Gallery, and Calendar** views. Fields, filters, grouping, sorting, formulas, images, and note references all live inside your vault — no account, no external service. Use it for content pipelines, project tasks, reading lists, asset libraries, or a lightweight CRM.
 
-**Keywords:** Obsidian database · multitable · spreadsheet · table view · board view · gallery view · calendar view · XLSX import/export · Notion Database / Airtable alternative
+**Keywords:** Obsidian database · multitable · spreadsheet · multi-sheet workbook · worksheet · table view · board view · gallery view · calendar view · XLSX import/export · Notion Database / Airtable alternative
 
 ![Grid Multitable table view with grouping, view switching, and multiple field types](assets/table-views.png)
 
@@ -16,6 +16,7 @@ Grid Multitable turns Obsidian into a small local database: one `.grid` file is 
 
 ### Highlights
 
+- **Multiple sheets per file**: one `.grid` file acts as a workbook with one or more independent sheets. Each sheet keeps its own fields, rows, views, filters, sorting, grouping, row height, and announcement. Switch sheets from the tab bar under the toolbar, add a sheet with `+`, double-click a tab to rename it, right-click or drag a tab to duplicate, reorder, or delete it (at least one sheet remains). Existing single-table `.grid` files open automatically as one-sheet workbooks.
 - **Four views**: Table, Board, Gallery, Calendar. Each view keeps its own filters, sort, grouping, hidden fields, row height, summaries, conditional formatting, and pinned first column.
 - **Field types**: Text, Number, Progress, Link, Image, Note reference, Checkbox, Date, Single select, Multi select, Auto number, Created time, Last modified time, Formula.
 - **Filter, group, sort**: nested filter conditions (match all / any, negate a single condition or a group), grouping with group sort, and multi-column sorting.
@@ -24,7 +25,7 @@ Grid Multitable turns Obsidian into a small local database: one `.grid` file is 
 - **Record detail drawer**: click an image / calendar chip, board card, gallery card, or the expand button on a table row to edit all fields in a right-side drawer; navigate previous / next, duplicate, or delete records.
 - **Images and note references**: image cells open a small upload popover to upload / replace / remove the reference and preview images in tables, cards, and the drawer; note-reference cells search and open Markdown notes in the vault.
 - **Import and export**: create a new `.grid` from CSV / TSV / XLSX (auto-detected delimiters and encoding, switchable XLSX sheets; import never overwrites an existing grid), and export the current table to XLSX.
-- **Search and editing**: undo / redo, current-grid search, global search across every `.grid` file in the vault (space-separated keywords), and inline editing.
+- **Search and editing**: undo / redo, current-sheet search, global search across every `.grid` file and every sheet in the vault (space-separated keywords; results show the sheet name and open the matching sheet), and inline editing.
 - **Bilingual UI**: follows Obsidian by default (Simplified Chinese / English elsewhere), or force 简体中文 / English in settings.
 
 ### Installation
@@ -43,23 +44,25 @@ Or use BRAT and add the repository `rockdork/grid-multitable`.
 ### Usage
 
 1. Create a `.grid` file in any folder, or click the table icon in the ribbon and choose **New blank grid** or **Import** in the New grid dialog.
-2. Add fields from **Fields** in the toolbar; use **Filter / Group / Sort / Row height** to configure the current view.
-3. Open the view menu to switch to or create a Table / Board / Gallery / Calendar view.
-4. Hover the left edge of a table row and click expand, or click a record in Board / Gallery / Calendar, to edit it in the right-side drawer.
-5. Use **Export** to export XLSX, or right-click a folder in the file explorer to import CSV / TSV / XLSX as a new grid.
+2. Use the sheet tabs under the toolbar to switch sheets; click `+` to add one, double-click to rename, or right-click / drag to duplicate, reorder, or delete. Each sheet has independent fields and views.
+3. Add fields from **Fields** in the toolbar; use **Filter / Group / Sort / Row height** to configure the current view.
+4. Open the view menu to switch to or create a Table / Board / Gallery / Calendar view.
+5. Hover the left edge of a table row and click expand, or click a record in Board / Gallery / Calendar, to edit it in the right-side drawer.
+6. Use **Export** to export the current sheet as XLSX, or right-click a folder in the file explorer to import CSV / TSV / XLSX as a new single-sheet grid.
 
 ### Automation: API / CLI
 
 Grid Multitable exposes the same `.grid` data layer to other tools without creating a second data source.
 
-- **Plugin API** — `app.plugins.plugins["grid-multitable"].api` provides `describe`, `list`, `schema`, `query`, `addRow`, `updateRow`, `updateCell`, `deleteRow`, and `batch`. Reads use a saved view's filters and sorts; writes are validated, serialized per file, and synced with any open grid view (including undo history).
-- **Obsidian CLI** — requires Obsidian 1.12.2+ with the CLI enabled. Commands are namespaced under `grid-multitable:`: `list`, `query` (`format=md` supported), `schema`, `add-row`, `update-row`, `update-cell`, `delete-row`, and `batch`. Add `dry=1` to preview writes without saving.
+- **Plugin API** — `app.plugins.plugins["grid-multitable"].api` provides `describe`, `list`, `schema`, `query`, `addRow`, `updateRow`, `updateCell`, `deleteRow`, and `batch`. A `.grid` file is a workbook of independent sheets: pass `{ sheet: "Sheet name or ID" }` to target one, or omit it to use the active/first sheet. `list` and `schema` return sheet summaries; reads use a saved view's filters and sorts; writes are validated, serialized per file, and synced with any open grid view (including undo history).
+- **Obsidian CLI** — requires Obsidian 1.12.2+ with the CLI enabled. Commands are namespaced under `grid-multitable:`: `list`, `query` (`format=md` supported), `schema`, `add-row`, `update-row`, `update-cell`, `delete-row`, and `batch`. All commands except `list` accept `sheet="Sheet name or ID"`. Add `dry=1` to preview writes without saving.
 
 ```text
 obsidian vault="MyVault" grid-multitable:list
-obsidian vault="MyVault" grid-multitable:query file="Project plan" view="Done" format=md
-obsidian vault="MyVault" grid-multitable:add-row file="Project plan" cells='{"Name":"New task"}'
-obsidian vault="MyVault" grid-multitable:update-cell file="Project plan" row="r_xxx" column="Status" value="Done"
+obsidian vault="MyVault" grid-multitable:query file="Project plan" sheet="Tasks" view="Done" format=md
+obsidian vault="MyVault" grid-multitable:schema file="Project plan" sheet="Clients"
+obsidian vault="MyVault" grid-multitable:add-row file="Project plan" sheet="Tasks" cells='{"Name":"New task"}'
+obsidian vault="MyVault" grid-multitable:update-cell file="Project plan" sheet="Tasks" row="r_xxx" column="Status" value="Done"
 obsidian vault="MyVault" grid-multitable:update-cell file="Project plan" row="r_xxx" column="Status" value= dry=1
 ```
 
@@ -74,8 +77,9 @@ API responses are JSON (`{ ok: true, ... }` or `{ ok: false, error: { code, mess
 ### Known limitations
 
 - Desktop only; no mobile layout, accounts, collaboration, or cloud sync.
-- Formulas only reference fields in the same table; no cross-table lookups or rollups.
-- CSV / TSV / XLSX import infers text, number, date, and checkbox fields only (not single / multi select); limits are 20 MB, 50,000 rows, and 200 columns.
+- Formulas only reference fields in the same sheet; no cross-sheet formulas, references, lookups, or rollups.
+- CSV / TSV / XLSX import infers text, number, date, and checkbox fields only (not single / multi select), creates a single-sheet workbook, and limits are 20 MB, 50,000 rows, and 200 columns.
+- XLSX export exports the current sheet only.
 - Images are references to vault files; deleting an image file marks the cell as missing.
 
 Feedback: <https://github.com/rockdork/grid-multitable/issues> · Product spec: [docs/PRD.md](docs/PRD.md) · [MIT License](LICENSE)
@@ -98,6 +102,7 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 
 ### 核心能力
 
+- **单文件多工作表**：一个 `.grid` 文件就是一个工作簿，可包含一个或多个完全独立的工作表（Sheet）。每个工作表独立保存字段、记录、视图、筛选、排序、分组、行高与公告。在工具栏下方的标签栏切换工作表，点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除（至少保留一个工作表）。旧版单表 `.grid` 文件打开后自动作为单工作表工作簿使用。
 - **四种视图**：表格、看板、画册、日历；每个视图独立保存筛选、排序、分组、隐藏字段、行高、汇总、条件格式与固定首列。
 - **字段类型**：文本、数字、进度、链接、图片、笔记引用、复选框、日期、单选、多选、编号、创建时间、最后修改时间、公式。
 - **筛选、分组与排序**：嵌套筛选条件（满足所有 / 任一条件，可整组或单条件取反）、分组与分组排序、多列排序。
@@ -106,7 +111,7 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 - **记录详情抽屉**：点击图片 / 日历条目、看板卡片、画册卡片，或表格行首的展开按钮，在右侧抽屉编辑全部字段；支持上一条 / 下一条、复制记录和删除记录。
 - **图片与笔记引用**：图片字段可上传 / 替换 / 移除引用，并在表格、卡片和抽屉中预览；笔记引用字段可搜索并打开库内 Markdown 笔记。
 - **导入与导出**：从 CSV / TSV / XLSX 创建新 `.grid` 文件（自动识别分隔符与编码，XLSX 可切换工作表；导入永远只新建文件，不覆盖当前表格）；当前表格可导出为 XLSX。
-- **搜索与编辑**：撤销 / 重做、当前表格搜索、跨所有 `.grid` 的全局搜索（空格分隔多关键词）、行内编辑。
+- **搜索与编辑**：撤销 / 重做、当前工作表搜索、跨所有 `.grid` 文件与所有工作表的全局搜索（空格分隔多关键词；结果展示所属工作表并打开命中工作表）、行内编辑。
 - **界面语言**：默认跟随 Obsidian（简体中文 / 其他语言显示英文），也可在设置中固定为中文或 English。
 
 ### 安装
@@ -125,23 +130,25 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 ### 使用
 
 1. 在任意文件夹新建 `.grid` 文件，或点击左侧栏表格图标，在「新建多维表格」弹窗中选择「新建空白表格」或「导入」。
-2. 用工具栏「字段管理」添加字段，用「筛选 / 分组 / 排序 / 行高」配置当前视图。
-3. 展开视图菜单可切换或新建表格 / 看板 / 画册 / 日历视图。
-4. 在表格行首悬浮点击展开按钮，或点击看板 / 画册 / 日历中的记录，从右侧抽屉编辑整条记录。
-5. 用工具栏「导出」导出 XLSX；也可以从文件列表右键文件夹导入 CSV / TSV / XLSX 为新表格。
+2. 用工具栏下方的工作表标签切换工作表；点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除。每个工作表拥有独立的字段与视图。
+3. 用工具栏「字段管理」添加字段，用「筛选 / 分组 / 排序 / 行高」配置当前视图。
+4. 展开视图菜单可切换或新建表格 / 看板 / 画册 / 日历视图。
+5. 在表格行首悬浮点击展开按钮，或点击看板 / 画册 / 日历中的记录，从右侧抽屉编辑整条记录。
+6. 用工具栏「导出」将当前工作表导出为 XLSX；也可以从文件列表右键文件夹导入 CSV / TSV / XLSX 为新的单工作表表格。
 
 ### 自动化：API / CLI
 
 Grid Multitable 把同一套 `.grid` 数据层开放给其他工具，不产生第二份数据源。
 
-- **插件 API** — `app.plugins.plugins["grid-multitable"].api` 提供 `describe`、`list`、`schema`、`query`、`addRow`、`updateRow`、`updateCell`、`deleteRow`、`batch`。查询复用已保存视图的筛选与排序；写入会做类型校验、按文件串行，并同步到已打开的视图（含撤销记录）。
-- **Obsidian CLI** — 需要 Obsidian 1.12.2+ 并启用 CLI。命令统一以 `grid-multitable:` 开头：`list`、`query`（支持 `format=md`）、`schema`、`add-row`、`update-row`、`update-cell`、`delete-row`、`batch`。写命令加 `dry=1` 可预览结果而不落盘。
+- **插件 API** — `app.plugins.plugins["grid-multitable"].api` 提供 `describe`、`list`、`schema`、`query`、`addRow`、`updateRow`、`updateCell`、`deleteRow`、`batch`。一个 `.grid` 文件是由多个独立工作表组成的工作簿：传入 `{ sheet: "工作表名称或 ID" }` 可指定工作表，缺省使用当前活动工作表或首个工作表。`list` 与 `schema` 会返回工作表摘要；查询复用已保存视图的筛选与排序；写入会做类型校验、按文件串行，并同步到已打开的视图（含撤销记录）。
+- **Obsidian CLI** — 需要 Obsidian 1.12.2+ 并启用 CLI。命令统一以 `grid-multitable:` 开头：`list`、`query`（支持 `format=md`）、`schema`、`add-row`、`update-row`、`update-cell`、`delete-row`、`batch`。除 `list` 外均支持 `sheet="工作表名称或 ID"` 参数。写命令加 `dry=1` 可预览结果而不落盘。
 
 ```text
 obsidian vault="我的库" grid-multitable:list
-obsidian vault="我的库" grid-multitable:query file="项目计划" view="已完成" format=md
-obsidian vault="我的库" grid-multitable:add-row file="项目计划" cells='{"名称":"新任务"}'
-obsidian vault="我的库" grid-multitable:update-cell file="项目计划" row="r_xxx" column="状态" value="完成"
+obsidian vault="我的库" grid-multitable:query file="项目计划" sheet="任务" view="已完成" format=md
+obsidian vault="我的库" grid-multitable:schema file="项目计划" sheet="客户"
+obsidian vault="我的库" grid-multitable:add-row file="项目计划" sheet="任务" cells='{"名称":"新任务"}'
+obsidian vault="我的库" grid-multitable:update-cell file="项目计划" sheet="任务" row="r_xxx" column="状态" value="完成"
 obsidian vault="我的库" grid-multitable:update-cell file="项目计划" row="r_xxx" column="状态" value= dry=1
 ```
 
@@ -156,8 +163,9 @@ API 统一返回 JSON（成功为 `{ ok: true, ... }`，失败为 `{ ok: false, 
 ### 已知限制
 
 - 仅桌面端，无移动端布局；不支持账号、协作与云同步。
-- 公式只引用同一张表的字段，不支持跨表 lookup / rollup。
-- CSV / TSV / XLSX 导入只推断文本、数字、日期和勾选字段，不推断单选 / 多选；文件上限 20 MB、50,000 行、200 列。
+- 公式只引用同一工作表的字段，不支持跨工作表公式、引用、lookup 或 rollup。
+- CSV / TSV / XLSX 导入只推断文本、数字、日期和勾选字段，不推断单选 / 多选；导入生成单工作表工作簿；文件上限 20 MB、50,000 行、200 列。
+- XLSX 导出只导出当前工作表。
 - 图片以库内文件引用保存，删除库内图片后单元格会标记为丢失。
 
 反馈与问题：<https://github.com/rockdork/grid-multitable/issues> · 产品规格见 [docs/PRD.md](docs/PRD.md) · [MIT License](LICENSE)
