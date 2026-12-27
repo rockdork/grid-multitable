@@ -44,7 +44,7 @@ Or use BRAT and add the repository `rockdork/grid-multitable`.
 ### Usage
 
 1. Create a `.grid` file in any folder, or click the table icon in the ribbon and choose **New blank grid** or **Import** in the New grid dialog.
-2. Use the sheet tabs under the toolbar to switch sheets; click `+` to add one, double-click to rename, or right-click / drag to duplicate, reorder, or delete. Each sheet has independent fields and views.
+2. Use the sheet tabs at the bottom to switch sheets; click `+` to add one, double-click to rename, or right-click / drag to duplicate, reorder, or delete. Each sheet has independent fields and views.
 3. Add fields from **Fields** in the toolbar; use **Filter / Group / Sort / Row height** to configure the current view.
 4. Open the view menu to switch to or create a Table / Board / Gallery / Calendar view.
 5. Hover the left edge of a table row and click expand, or click a record in Board / Gallery / Calendar, to edit it in the right-side drawer.
@@ -102,7 +102,7 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 
 ### 核心能力
 
-- **单文件多工作表**：一个 `.grid` 文件就是一个工作簿，可包含一个或多个完全独立的工作表（Sheet）。每个工作表独立保存字段、记录、视图、筛选、排序、分组、行高与公告。在工具栏下方的标签栏切换工作表，点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除（至少保留一个工作表）。旧版单表 `.grid` 文件打开后自动作为单工作表工作簿使用。
+- **单文件多工作表**：一个 `.grid` 文件就是一个工作簿，可包含一个或多个完全独立的工作表（Sheet）。每个工作表独立保存字段、记录、视图、筛选、排序、分组、行高与公告。在底部的工作表标签栏切换工作表，点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除（至少保留一个工作表）。旧版单表 `.grid` 文件打开后自动作为单工作表工作簿使用。
 - **四种视图**：表格、看板、画册、日历；每个视图独立保存筛选、排序、分组、隐藏字段、行高、汇总、条件格式与固定首列。
 - **字段类型**：文本、数字、进度、链接、图片、笔记引用、复选框、日期、单选、多选、编号、创建时间、最后修改时间、公式。
 - **筛选、分组与排序**：嵌套筛选条件（满足所有 / 任一条件，可整组或单条件取反）、分组与分组排序、多列排序。
@@ -130,7 +130,7 @@ Grid Multitable 把 Obsidian 变成一个小型本地数据库：一个 `.grid` 
 ### 使用
 
 1. 在任意文件夹新建 `.grid` 文件，或点击左侧栏表格图标，在「新建多维表格」弹窗中选择「新建空白表格」或「导入」。
-2. 用工具栏下方的工作表标签切换工作表；点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除。每个工作表拥有独立的字段与视图。
+2. 用底部的工作表标签切换工作表；点 `+` 新建，双击标签重命名，右键或拖拽标签可复制、排序或删除。每个工作表拥有独立的字段与视图。
 3. 用工具栏「字段管理」添加字段，用「筛选 / 分组 / 排序 / 行高」配置当前视图。
 4. 展开视图菜单可切换或新建表格 / 看板 / 画册 / 日历视图。
 5. 在表格行首悬浮点击展开按钮，或点击看板 / 画册 / 日历中的记录，从右侧抽屉编辑整条记录。

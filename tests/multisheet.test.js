@@ -330,6 +330,13 @@ assert.strictEqual(wrappedSaved.sheets[0].rows[0].cells.c1, "旧数据");
   assert.match(mainSource, /name: "og-sheet-tab|og-sheet-tab/, "sheet tab class should exist");
   assert.match(mainSource, /renderSheetTabs\(\)/, "view should render sheet tabs");
   assert.match(mainSource, /SHEET_NOT_FOUND/, "API should report unknown sheet errors");
+  const posGridShell = mainSource.indexOf('this.gridWrapEl = this.contentEl.createDiv');
+  const posSheetBar = mainSource.indexOf('this.sheetBarEl = this.contentEl.createDiv');
+  const posFooter = mainSource.indexOf('this.footerEl = this.contentEl.createDiv');
+  assert.ok(
+    posGridShell > 0 && posGridShell < posSheetBar && posSheetBar < posFooter,
+    "sheet tabs should be created at the bottom, after the grid and before the footer",
+  );
   assert.doesNotMatch(
     mainSource,
     /blurPendingEditor\(\) \{\s*this\.blurPendingEditor\(\)/,

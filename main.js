@@ -5555,10 +5555,10 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         )),
         this.moreBtn.setAttribute("aria-haspopup", "menu"),
         this.moreBtn.setAttribute("title", __t("\u66F4\u591A", "More")));
-      ((this.sheetBarEl = this.contentEl.createDiv({ cls: "og-sheets" })),
-        (this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
+      ((this.announcementEl = this.contentEl.createDiv({ cls: "og-announce" })),
         (this.gridWrapEl = this.contentEl.createDiv({ cls: "og-grid-wrap" })),
         this.gridWrapEl.addEventListener("paste", (ev) => this.onGridPaste(ev)),
+        (this.sheetBarEl = this.contentEl.createDiv({ cls: "og-sheets" })),
         (this.footerEl = this.contentEl.createDiv({ cls: "og-footer" })),
         (this.statusEl = this.footerEl.createSpan({ cls: "og-status" })),
         this.renderSheetTabs());
