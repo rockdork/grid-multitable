@@ -346,10 +346,12 @@ assert.strictEqual(delMulti.rows.map((r) => r.id).join(","), "r4");
   assert.match(cssSource, /--og-indent/);
   assert.match(cssSource, /\.og-rd-children/);
   assert.match(mainSource, /childCount: kids\.length/);
-  assert.match(mainSource, /has-sub-badge/);
-  assert.match(mainSource, /dataset\.childBadge/);
+  assert.match(mainSource, /og-row-sub-controls/);
+  assert.match(mainSource, /listTree/);
+  assert.match(mainSource, /og-row-child-count/);
   assert.match(cssSource, /border-left: 1px dashed/);
-  assert.match(cssSource, /\.og-cell\.has-sub-badge/);
+  assert.match(cssSource, /\.og-row\.has-children/);
+  assert.match(cssSource, /button\.og-row-child-toggle/);
   assert.match(cssSource, /\.og-row\.is-child \.og-row-num/);
 
   console.log("subrecords tests passed");

@@ -6067,38 +6067,32 @@ table.og-table tbody tr.og-row.is-child > td.og-td-index + td.og-cell:not(.is-ed
   font-weight: 600;
 }
 
-/* 父行首列右侧的小徽标：显示直接子记录数量；只做装饰，不参与点击 */
-.og-row.has-children > td.og-td-index + td.og-cell.has-sub-badge:not(.is-editing) {
+/* 父行首列右侧的加号与子项计数按钮 */
+.og-row.has-children > td.og-td-index + td.og-cell:not(.is-editing) {
   padding-right: 80px !important;
 }
 
-.og-row.has-children > td.og-td-index + td.og-cell.has-sub-badge:not(.is-editing)::after {
-  content: attr(data-child-badge);
+.og-row-sub-controls {
   position: absolute;
-  right: 30px;
   top: 50%;
+  right: 4px;
   transform: translateY(-50%);
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--og-accent-soft);
-  color: color-mix(in srgb, var(--og-accent) 78%, var(--og-text));
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 2;
   pointer-events: none;
+}
+
+.og-row-sub-controls > button {
+  pointer-events: auto;
 }
 
 button.og-row-child-toggle,
 button.og-row-add-child {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
   height: 24px;
   padding: 0;
   border: none;
@@ -6110,16 +6104,29 @@ button.og-row-add-child {
 }
 
 button.og-row-child-toggle {
-  left: auto;
-  right: 4px;
+  gap: 3px;
+  width: auto;
+  height: 20px;
+  padding: 0 5px;
+  background: var(--og-accent-soft);
+  color: color-mix(in srgb, var(--og-accent) 78%, var(--og-text));
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.og-cell.is-editing > button.og-row-child-toggle {
+button.og-row-child-toggle .og-ic {
+  width: 12px;
+  height: 12px;
+}
+
+.og-cell.is-editing > .og-row-sub-controls {
   display: none;
 }
 
 button.og-row-add-child {
-  right: 2px;
+  width: 20px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 100ms ease, background-color 120ms ease, color 120ms ease;
@@ -6131,6 +6138,7 @@ button.og-row-child-toggle:hover {
   background: var(--og-hover);
 }
 
+.og-row.has-children button.og-row-add-child,
 .og-row:hover button.og-row-add-child,
 .og-row:focus-within button.og-row-add-child,
 .og-row.is-expanded button.og-row-add-child {

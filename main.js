@@ -2867,6 +2867,8 @@ const vn = "http://www.w3.org/2000/svg",
       '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>',
     listChecks:
       '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 18h8"/>',
+    listTree:
+      '<path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
@@ -8921,51 +8923,58 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         }),
         r.appendChild(h),
         s.appendChild(r));
-      let subBadge = "";
-      if (childCount > 0)
-        subBadge =
-          CURRENT_LANG === "en"
-            ? `${childCount} ${childCount === 1 ? "sub" : "subs"}`
-            : `${childCount} 子项`;
+      const makeAddChild = () => {
+        const addChild = activeDocument.createElement("button");
+        addChild.type = "button";
+        addChild.className = "og-icon-btn og-row-add-child";
+        addChild.setAttribute("aria-label", __t("添加子记录", "Add sub-record"));
+        addChild.appendChild(v("plus"));
+        addChild.addEventListener("mousedown", (g) => g.stopPropagation());
+        addChild.addEventListener("click", (g) => {
+          (g.stopPropagation(), this.addChildRow(e.id));
+        });
+        return addChild;
+      };
+      let rowControls = null;
+      if (hasChildren) {
+        rowControls = activeDocument.createElement("div");
+        rowControls.className = "og-row-sub-controls";
+        rowControls.appendChild(makeAddChild());
+        const tg = activeDocument.createElement("button");
+        tg.type = "button";
+        tg.className = "og-icon-btn og-row-child-toggle";
+        const toggleLabel = childCollapsed
+          ? __t(`展开子记录（${childCount}）`, `Expand ${childCount} sub-records`)
+          : __t(`收起子记录（${childCount}）`, `Collapse ${childCount} sub-records`);
+        tg.setAttribute("aria-expanded", childCollapsed ? "false" : "true");
+        tg.setAttribute("aria-label", toggleLabel);
+        tg.appendChild(v("listTree"));
+        const count = activeDocument.createElement("span");
+        count.className = "og-row-child-count";
+        count.textContent = String(childCount);
+        tg.appendChild(count);
+        tg.addEventListener("mousedown", (g) => g.stopPropagation());
+        tg.addEventListener("click", (g) => {
+          (g.stopPropagation(), this.toggleRowCollapsed(e.id));
+        });
+        rowControls.appendChild(tg);
+      }
+      let controlsPlaced = false;
       for (let gi = 0; gi < n.length; gi += 1) {
         const g = n[gi];
         const cell = this.buildCell(e.id, cellValueOf(this.doc.columns, e, g), g);
-        if (gi === 0 && subBadge) {
-          cell.classList.add("has-sub-badge");
-          cell.dataset.childBadge = subBadge;
-          if (hasChildren) {
-            const tg = activeDocument.createElement("button");
-            ((tg.type = "button"),
-              (tg.className = "og-icon-btn og-row-child-toggle"),
-              tg.setAttribute("aria-expanded", childCollapsed ? "false" : "true"),
-              tg.setAttribute(
-                "aria-label",
-                childCollapsed
-                  ? __t("展开子记录", "Expand sub-records")
-                  : __t("收起子记录", "Collapse sub-records"),
-              ),
-              tg.appendChild(v(childCollapsed ? "chevronRight" : "chevronDown")),
-              tg.addEventListener("mousedown", (g) => g.stopPropagation()),
-              tg.addEventListener("click", (g) => {
-                (g.stopPropagation(), this.toggleRowCollapsed(e.id));
-              }),
-              cell.appendChild(tg));
-          }
+        if (gi === 0 && rowControls) {
+          cell.appendChild(rowControls);
+          controlsPlaced = true;
         }
         s.appendChild(cell);
       }
       let p = activeDocument.createElement("td");
       p.className = "og-td og-td-actions";
-      const addChild = activeDocument.createElement("button");
-      ((addChild.type = "button"),
-        (addChild.className = "og-icon-btn og-row-add-child"),
-        addChild.setAttribute("aria-label", __t("添加子记录", "Add sub-record")),
-        addChild.appendChild(v("plus")),
-        addChild.addEventListener("click", (g) => {
-          (g.stopPropagation(), this.addChildRow(e.id));
-        }),
-        p.appendChild(addChild),
-        s.appendChild(p));
+      if (rowControls) {
+        if (!controlsPlaced) p.appendChild(rowControls);
+      } else p.appendChild(makeAddChild());
+      s.appendChild(p);
       return (
         s.addEventListener("contextmenu", (g) => {
           (g.preventDefault(), x(), k(), this.openRowMenu(g, e.id));
@@ -9507,7 +9516,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     fillCellDisplay(e, t, n) {
       for (const child of Array.from(e.childNodes))
-        if (!(child.classList?.contains("og-row-child-toggle"))) e.removeChild(child);
+        if (!(child.classList?.contains("og-row-sub-controls"))) e.removeChild(child);
       if (
         (e.classList.remove("is-editing", "is-editing-multiline"),
         e.classList.toggle("is-number", t.type === "number" || (t.type === "formula" && typeof n == "number")),
