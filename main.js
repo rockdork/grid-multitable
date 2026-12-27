@@ -724,7 +724,206 @@ function an(o) {
         n === null ||
         (Array.isArray(n) && n.every((s) => typeof s == "string"))) &&
         (e[t] = n);
-  return { id: i, cells: e };
+  const row = { id: i, cells: e };
+  if (typeof o.parentId == "string" && o.parentId && o.parentId !== i)
+    row.parentId = o.parentId;
+  return row;
+}
+function rowChildrenMap(rows) {
+  const ids = new Set(rows.map((r) => r.id));
+  const children = new Map();
+  for (const r of rows) {
+    const p = r && r.parentId;
+    if (!p || p === r.id || !ids.has(p)) continue;
+    if (!children.has(p)) children.set(p, []);
+    children.get(p).push(r);
+  }
+  return children;
+}
+function rowSubtreeIdSet(rows, roots) {
+  const ids = new Set(rows.map((r) => r.id));
+  const children = rowChildrenMap(rows);
+  const out = new Set();
+  const stack = [];
+  for (const id of roots instanceof Set ? roots : roots || []) if (ids.has(id)) stack.push(id);
+  while (stack.length) {
+    const id = stack.pop();
+    if (out.has(id)) continue;
+    out.add(id);
+    const kids = children.get(id);
+    if (kids) for (const k of kids) stack.push(k.id);
+  }
+  return out;
+}
+function cleanRowParents(rows) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return rows.map((r) => {
+    if (typeof r.parentId != "string" || !r.parentId) {
+      if ("parentId" in r) {
+        const { parentId, ...rest } = r;
+        return rest;
+      }
+      return r;
+    }
+    const seen = new Set([r.id]);
+    let cur = r.parentId;
+    let ok = true;
+    while (cur) {
+      if (seen.has(cur)) {
+        ok = false;
+        break;
+      }
+      seen.add(cur);
+      const parent = byId.get(cur);
+      if (!parent) {
+        ok = false;
+        break;
+      }
+      cur = parent.parentId || "";
+    }
+    if (ok) return r;
+    const { parentId, ...rest } = r;
+    return rest;
+  });
+}
+function rowDepthOf(rows, row) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const seen = new Set();
+  let cur = row;
+  let depth = 0;
+  while (cur && cur.parentId && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    cur = byId.get(cur.parentId);
+    if (!cur) break;
+    depth += 1;
+  }
+  return depth;
+}
+function collectRowEntries(rows, collapsedRows, startRoot = 0) {
+  const visible = new Set(rows.map((r) => r.id));
+  const children = rowChildrenMap(rows);
+  const entries = [];
+  const seen = new Set();
+  const hidden = new Set();
+  let rootCount = startRoot;
+  const hideDescendants = (row) => {
+    for (const kid of children.get(row.id) || []) {
+      if (hidden.has(kid.id)) continue;
+      hidden.add(kid.id);
+      hideDescendants(kid);
+    }
+  };
+  const walk = (row, depth, label) => {
+    if (seen.has(row.id)) return;
+    seen.add(row.id);
+    const kids = (children.get(row.id) || []).filter((k) => visible.has(k.id));
+    const hasChildren = kids.length > 0;
+    const collapsed = hasChildren && collapsedRows && collapsedRows.has(row.id);
+    entries.push({ row, depth, label, hasChildren, collapsed });
+    if (!collapsed)
+      for (let k = 0; k < kids.length; k += 1)
+        walk(kids[k], depth + 1, `${label}.${k + 1}`);
+    else hideDescendants(row);
+  };
+  const hasVisibleParent = (r) =>
+    !!r.parentId && r.parentId !== r.id && visible.has(r.parentId);
+  for (const r of rows) {
+    if (hasVisibleParent(r)) continue;
+    rootCount += 1;
+    walk(r, 0, String(rootCount));
+  }
+  for (const r of rows) {
+    if (seen.has(r.id) || hidden.has(r.id)) continue;
+    rootCount += 1;
+    walk(r, 0, String(rootCount));
+  }
+  return { entries, nextRoot: rootCount };
+}
+function insertChildRow(doc, parentId, now = new Date().toISOString()) {
+  const parent = doc.rows.find((r) => r.id === parentId);
+  if (!parent) return null;
+  const row = { id: D("r"), cells: {}, parentId: parent.id };
+  dn(doc, row, now);
+  const subtree = rowSubtreeIdSet(doc.rows, [parent.id]);
+  let at = 0;
+  doc.rows.forEach((r, idx) => {
+    if (subtree.has(r.id)) at = idx + 1;
+  });
+  const rows = doc.rows.slice();
+  rows.splice(at, 0, row);
+  return { doc: { ...doc, rows }, row };
+}
+function insertSiblingRow(doc, rowId, before, now = new Date().toISOString()) {
+  const target = doc.rows.find((r) => r.id === rowId);
+  if (!target) return null;
+  const row = { id: D("r"), cells: {} };
+  if (target.parentId) row.parentId = target.parentId;
+  dn(doc, row, now);
+  let at;
+  if (before) {
+    at = doc.rows.findIndex((r) => r.id === rowId);
+    if (at < 0) return null;
+  } else {
+    const subtree = rowSubtreeIdSet(doc.rows, [rowId]);
+    at = 0;
+    doc.rows.forEach((r, idx) => {
+      if (subtree.has(r.id)) at = idx + 1;
+    });
+  }
+  const rows = doc.rows.slice();
+  rows.splice(at, 0, row);
+  return { doc: { ...doc, rows }, row };
+}
+function moveRowToParent(doc, rowId, parentId, anchorParentId = null) {
+  const row = doc.rows.find((r) => r.id === rowId);
+  if (!row) return null;
+  if (parentId) {
+    if (parentId === rowId) return null;
+    const parent = doc.rows.find((r) => r.id === parentId);
+    if (!parent) return null;
+    if (rowSubtreeIdSet(doc.rows, [rowId]).has(parentId)) return null;
+  }
+  const nextRows = doc.rows.map((r) => {
+    if (r.id !== rowId) return r;
+    if (parentId) return { ...r, parentId };
+    if (!r.parentId) return r;
+    const { parentId: oldParent, ...rest } = r;
+    return rest;
+  });
+  const blockIds = rowSubtreeIdSet(nextRows, [rowId]);
+  const block = nextRows.filter((r) => blockIds.has(r.id));
+  const rest = nextRows.filter((r) => !blockIds.has(r.id));
+  let at = rest.length;
+  const anchor = parentId || anchorParentId;
+  if (anchor) {
+    const anchorSub = rowSubtreeIdSet(rest, [anchor]);
+    if (anchorSub.size) {
+      let last = -1;
+      rest.forEach((r, idx) => {
+        if (anchorSub.has(r.id)) last = idx;
+      });
+      if (last >= 0) at = last + 1;
+    }
+  }
+  const rows = rest.slice();
+  rows.splice(at, 0, ...block);
+  return { ...doc, rows };
+}
+function outdentRow(doc, rowId) {
+  const row = doc.rows.find((r) => r.id === rowId);
+  if (!row || !row.parentId) return doc;
+  const parent = doc.rows.find((r) => r.id === row.parentId);
+  if (!parent) {
+    return {
+      ...doc,
+      rows: doc.rows.map((r) => {
+        if (r.id !== rowId) return r;
+        const { parentId, ...rest } = r;
+        return rest;
+      }),
+    };
+  }
+  return moveRowToParent(doc, rowId, parent.parentId || null, parent.id) || doc;
 }
 function sheetBaseName() {
   return __t("\u5DE5\u4F5C\u8868", "Sheet");
@@ -821,6 +1020,8 @@ function normalizeSheetObject(i, meta) {
     let a = an(l);
     a && (s.has(a.id) && (a.id = D("r")), s.add(a.id), n.push(a));
   }
+  n = cleanRowParents(n);
+  const rowIds = new Set(n.map((r) => r.id));
   for (let l of e) {
     if (l.type !== "autoNumber") continue;
     let a = 0;
@@ -938,6 +1139,12 @@ function normalizeSheetObject(i, meta) {
         for (let x of c.collapsedGroups)
           typeof x == "string" && x && x.includes("|") && !cg.includes(x) && cg.length < 400 && cg.push(x);
         cg.length && (p.collapsedGroups = cg);
+      }
+      if (Array.isArray(c.collapsedRows)) {
+        let cr = [];
+        for (let x of c.collapsedRows)
+          typeof x == "string" && x && rowIds.has(x) && !cr.includes(x) && cr.length < 500 && cr.push(x);
+        cr.length && (p.collapsedRows = cr);
       }
       if (typeof c.rowHeight == "number" && Number.isFinite(c.rowHeight)) {
         let rh = Le(c.rowHeight);
@@ -1165,20 +1372,26 @@ function Tt(o, i, e = new Date().toISOString()) {
   if (t < 0) return null;
   let n = o.rows[t],
     s = { id: D("r"), cells: { ...n.cells } };
+  if (n.parentId) s.parentId = n.parentId;
   for (let l of o.columns)
     l.type === "createdTime" || l.type === "lastModifiedTime"
       ? (s.cells[l.id] = e)
       : l.type === "autoNumber" && (s.cells[l.id] = kt(o, l.id));
+  const subtree = rowSubtreeIdSet(o.rows, [i]);
+  let at = t + 1;
+  for (let k = t; k < o.rows.length; k += 1) if (subtree.has(o.rows[k].id)) at = k + 1;
   let r = o.rows.slice();
-  return (r.splice(t + 1, 0, s), { doc: { ...o, rows: r }, row: s });
+  return (r.splice(at, 0, s), { doc: { ...o, rows: r }, row: s });
 }
 function Lt(o, i) {
-  return o.rows.some((e) => e.id === i) ? { ...o, rows: o.rows.filter((e) => e.id !== i) } : o;
+  return Dt(o, [i]);
 }
 function Dt(o, i) {
   let e = i instanceof Set ? i : new Set(i);
   if (e.size === 0) return o;
-  let t = o.rows.filter((n) => !e.has(n.id));
+  const remove = rowSubtreeIdSet(o.rows, e);
+  if (remove.size === 0) return o;
+  let t = o.rows.filter((n) => !remove.has(n.id));
   return t.length === o.rows.length ? o : { ...o, rows: t };
 }
 function un(o, i) {
@@ -2301,22 +2514,37 @@ function et(o, i, e) {
   return (s.splice(l, 0, r), { ...o, columns: s });
 }
 function tt(o, i, e) {
-  let t = o.rows.findIndex((l) => l.id === i),
-    n = t + e;
-  if (t < 0 || n < 0 || n >= o.rows.length) return o;
-  let s = o.rows.slice(),
-    [r] = s.splice(t, 1);
-  return (s.splice(n, 0, r), { ...o, rows: s });
+  const row = o.rows.find((r) => r.id === i);
+  if (!row) return o;
+  const siblings = o.rows.filter((r) => (r.parentId || null) === (row.parentId || null));
+  const idx = siblings.findIndex((r) => r.id === i);
+  const target = siblings[idx + e];
+  if (!target) return o;
+  return Bt(o, i, target.id, e < 0);
 }
-function Bt(o, i, e) {
-  let t = o.rows.findIndex((a) => a.id === i);
-  if (t < 0) return o;
-  let n = Math.max(0, Math.min(o.rows.length, e));
-  if (n === t || n === t + 1) return o;
-  let s = o.rows.slice(),
-    [r] = s.splice(t, 1),
-    l = t < n ? n - 1 : n;
-  return (s.splice(l, 0, r), { ...o, rows: s });
+function Bt(o, i, e, before) {
+  const drag = o.rows.find((r) => r.id === i);
+  const target = o.rows.find((r) => r.id === e);
+  if (!drag || !target || i === e) return o;
+  if ((drag.parentId || null) !== (target.parentId || null)) return o;
+  const blockIds = rowSubtreeIdSet(o.rows, [i]);
+  const block = o.rows.filter((r) => blockIds.has(r.id));
+  const rest = o.rows.filter((r) => !blockIds.has(r.id));
+  const targetIdx = rest.findIndex((r) => r.id === e);
+  if (targetIdx < 0) return o;
+  let at;
+  if (before) at = targetIdx;
+  else {
+    const targetSub = rowSubtreeIdSet(rest, [e]);
+    let last = targetIdx;
+    rest.forEach((r, idx) => {
+      if (idx >= targetIdx && targetSub.has(r.id)) last = idx;
+    });
+    at = last + 1;
+  }
+  const rows = rest.slice();
+  rows.splice(at, 0, ...block);
+  return { ...o, rows };
 }
 function Se(o) {
   let i = [
@@ -5019,6 +5247,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       this.groupBy = null;
       this.groupSort = "asc";
       this.collapsedGroups = new Set();
+      this.collapsedRows = new Set();
       this.selectedRows = new Set();
       this.expandedRowId = null;
       this.rowDrawerEl = null;
@@ -5627,6 +5856,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (this.groupBy = null),
         (this.groupSort = "asc"),
         this.collapsedGroups.clear(),
+        this.collapsedRows.clear(),
         (this.dragColId = null),
         (this.dropTarget = null),
         (this.dragRowId = null),
@@ -6066,6 +6296,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         (t.collapsedGroups = this.groupBy
           ? Array.from(this.collapsedGroups).filter((n) => n.startsWith(`${this.groupBy}|`) && n.length > this.groupBy.length + 1)
           : []),
+        (t.collapsedRows = Array.from(this.collapsedRows)),
         t
       );
     }
@@ -6120,6 +6351,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             ? e.collapsedGroups.filter(
                 (s) => typeof s == "string" && s.startsWith(`${this.groupBy}|`) && s.length > this.groupBy.length + 1,
               )
+            : [],
+        )),
+        (this.collapsedRows = new Set(
+          Array.isArray(e?.collapsedRows)
+            ? e.collapsedRows.filter((s) => typeof s == "string" && s)
             : [],
         )));
       if (t.length > 0 && this.hiddenColumns.size >= t.length)
@@ -7499,12 +7735,57 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       return { col: e, groups: s };
     }
     displayedOrder() {
-      let e = this.computeGroups();
-      if (!e) return _(this.doc, this.currentQueryState());
-      let t = [];
-      for (let n of e.groups)
-        this.collapsedGroups.has(this.collapseKey(e.col.id, n.key)) || t.push(...n.rows);
+      let e = this.computeGroups(),
+        t = [];
+      if (!e) t = _(this.doc, this.currentQueryState());
+      else
+        for (let n of e.groups)
+          this.collapsedGroups.has(this.collapseKey(e.col.id, n.key)) || t.push(...n.rows);
+      if (this.currentView().type === "table")
+        return collectRowEntries(t, this.collapsedRows, 0).entries.map((x) => x.row);
       return t;
+    }
+    toggleRowCollapsed(id) {
+      const row = this.doc.rows.find((r) => r.id === id);
+      if (!row) return;
+      const hasChildren = this.doc.rows.some((r) => r.parentId === id);
+      if (!hasChildren) return;
+      if (this.collapsedRows.has(id)) this.collapsedRows.delete(id);
+      else this.collapsedRows.add(id);
+      (this.persistViewState(), this.renderTable(), this.renderFooter());
+    }
+    expandRowAncestors(id) {
+      let changed = !1;
+      let row = this.doc.rows.find((r) => r.id === id);
+      const seen = new Set();
+      while (row && row.parentId && !seen.has(row.id)) {
+        seen.add(row.id);
+        if (this.collapsedRows.delete(row.parentId)) changed = !0;
+        row = this.doc.rows.find((r) => r.id === row.parentId);
+      }
+      if (changed) this.persistViewState();
+    }
+    focusRowFirstCell(rowId) {
+      window.setTimeout(() => {
+        const t = this.firstVisibleColumn();
+        if (!t) return;
+        const n = this.gridWrapEl?.querySelector(
+          `.og-cell[data-row-id="${F(rowId)}"][data-col-id="${F(t.id)}"]`,
+        );
+        n && (n.scrollIntoView({ block: "nearest" }), this.focusCell(rowId, t.id));
+      }, 0);
+    }
+    addChildRow(parentId, options = {}) {
+      if (!this.doc.rows.some((r) => r.id === parentId)) return null;
+      this.blurPendingEditor();
+      const res = insertChildRow(this.doc, parentId);
+      if (!res) return null;
+      this.collapsedRows.delete(parentId);
+      this.expandGroupForRow(res.doc, res.row.id);
+      this.commit(res.doc, `child:${parentId}`);
+      if (options.openDrawer) this.openRowDrawer(res.row.id);
+      else this.focusRowFirstCell(res.row.id);
+      return res.row;
     }
     toggleGroupCollapsed(e, t) {
       let n = this.collapseKey(e, t);
@@ -7695,11 +7976,24 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let r = this.visibleColumns(),
         l = this.computeGroups(),
         a = l ? l.groups.flatMap((y) => y.rows) : _(this.doc, this.currentQueryState()),
-        c = l
-          ? l.groups
-              .filter((y) => !this.collapsedGroups.has(this.collapseKey(l.col.id, y.key)))
-              .flatMap((y) => y.rows)
-          : a,
+        plans = [];
+      let rootCounter = 0;
+      if (l) {
+        for (const grp of l.groups) {
+          const collapsed = this.collapsedGroups.has(this.collapseKey(l.col.id, grp.key));
+          let entries = [];
+          if (!collapsed) {
+            const res = collectRowEntries(grp.rows, this.collapsedRows, rootCounter);
+            rootCounter = res.nextRoot;
+            entries = res.entries;
+          }
+          plans.push({ grp, collapsed, entries });
+        }
+      } else {
+        const res = collectRowEntries(a, this.collapsedRows, 0);
+        plans.push({ entries: res.entries });
+      }
+      let c = plans.flatMap((plan) => plan.entries.map((entry) => entry.row)),
         d = new Set(c.map((y) => y.id));
       (this.selectedRows.forEach((y) => {
         d.has(y) || this.selectedRows.delete(y);
@@ -7785,19 +8079,18 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           y.appendChild(L),
           G.appendChild(y));
       }
-      let X = 0;
       if (l) {
-        for (const grp of l.groups) {
-          if (
-            (G.appendChild(this.buildGroupHeaderRow(l.col, grp, r)),
-            !this.collapsedGroups.has(this.collapseKey(l.col.id, grp.key)))
-          ) {
-            for (const rowItem of grp.rows)
-              ((X += 1), G.appendChild(this.buildDataRow(rowItem, X, r)));
-            G.appendChild(this.buildGroupAddRow(l.col, grp, r));
+        for (const plan of plans) {
+          G.appendChild(this.buildGroupHeaderRow(l.col, plan.grp, r));
+          if (!plan.collapsed) {
+            for (const entry of plan.entries)
+              G.appendChild(this.buildDataRow(entry.row, entry.label, r, entry));
+            G.appendChild(this.buildGroupAddRow(l.col, plan.grp, r));
           }
         }
-      } else for (let y of a) ((X += 1), G.appendChild(this.buildDataRow(y, X, r)));
+      } else
+        for (const entry of plans[0].entries)
+          G.appendChild(this.buildDataRow(entry.row, entry.label, r, entry));
       let Y = activeDocument.createElement("tr");
       Y.className = "og-add-row";
       let Ce = activeDocument.createElement("td");
@@ -8562,9 +8855,17 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           }));
       }
     }
-    buildDataRow(e, t, n) {
+    buildDataRow(e, t, n, entry) {
+      const depth = entry?.depth ?? 0,
+        hasChildren = !!entry?.hasChildren,
+        childCollapsed = !!entry?.collapsed;
       let s = activeDocument.createElement("tr");
-      ((s.className = "og-row"), (s.dataset.rowId = e.id));
+      ((s.className = "og-row"),
+        (s.dataset.rowId = e.id),
+        (s.dataset.depth = String(depth)),
+        depth > 0 && s.classList.add("is-child"),
+        hasChildren && s.classList.add("has-children"),
+        s.style.setProperty("--og-indent", `${Math.min(depth, 4) * 14}px`));
       this.editing &&
         this.editing.rowId === e.id &&
         this.editingRowHeight > 0 &&
@@ -8622,8 +8923,32 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       for (let g of n) s.appendChild(this.buildCell(e.id, cellValueOf(this.doc.columns, e, g), g));
       let p = activeDocument.createElement("td");
       p.className = "og-td og-td-actions";
+      if (hasChildren) {
+        const tg = activeDocument.createElement("button");
+        ((tg.type = "button"),
+          (tg.className = "og-icon-btn og-row-child-toggle"),
+          tg.setAttribute("aria-expanded", childCollapsed ? "false" : "true"),
+          tg.setAttribute(
+            "aria-label",
+            childCollapsed ? __t("展开子记录", "Expand sub-records") : __t("收起子记录", "Collapse sub-records"),
+          ),
+          tg.appendChild(v(childCollapsed ? "chevronRight" : "chevronDown")),
+          tg.addEventListener("click", (g) => {
+            (g.stopPropagation(), this.toggleRowCollapsed(e.id));
+          }),
+          p.appendChild(tg));
+      }
+      const addChild = activeDocument.createElement("button");
+      ((addChild.type = "button"),
+        (addChild.className = "og-icon-btn og-row-add-child"),
+        addChild.setAttribute("aria-label", __t("添加子记录", "Add sub-record")),
+        addChild.appendChild(v("plus")),
+        addChild.addEventListener("click", (g) => {
+          (g.stopPropagation(), this.addChildRow(e.id));
+        }),
+        p.appendChild(addChild),
+        s.appendChild(p));
       return (
-        s.appendChild(p),
         s.addEventListener("contextmenu", (g) => {
           (g.preventDefault(), x(), k(), this.openRowMenu(g, e.id));
         }),
@@ -8841,10 +9166,15 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     }
     onRowDragOver(e, t) {
       if (!this.dragRowId) return;
+      const dragRow = this.doc.rows.find((r) => r.id === this.dragRowId),
+        targetRow = this.doc.rows.find((r) => r.id === t);
       if (
         (e.preventDefault(),
         e.dataTransfer && (e.dataTransfer.dropEffect = "move"),
-        t === this.dragRowId)
+        t === this.dragRowId ||
+          !dragRow ||
+          !targetRow ||
+          (dragRow.parentId || null) !== (targetRow.parentId || null))
       ) {
         this.setRowDropIndicator(null);
         return;
@@ -8868,10 +9198,11 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       let n = this.dragRowId,
         s = this.rowDropTarget;
       if ((this.endRowDrag(), n === t || !s)) return;
-      let r = this.doc.rows.findIndex((c) => c.id === t);
-      if (r < 0) return;
-      let l = s.before ? r : r + 1,
-        a = Bt(this.doc, n, l);
+      const dragRow = this.doc.rows.find((r) => r.id === n),
+        targetRow = this.doc.rows.find((r) => r.id === t);
+      if (!dragRow || !targetRow) return;
+      if ((dragRow.parentId || null) !== (targetRow.parentId || null)) return;
+      let a = Bt(this.doc, n, t, s.before);
       a !== this.doc && this.commit(a);
     }
     setRowDropIndicator(e) {
@@ -10100,7 +10431,9 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     openRowMenu(e, t) {
       let n = this.doc.rows.findIndex((r) => r.id === t);
       if (n < 0) return;
+      const row = this.doc.rows[n];
       let targets = this.rowMenuDeleteTargets(t);
+      const deleteIds = rowSubtreeIdSet(this.doc.rows, targets);
       let s = new E.Menu();
       {
         const exp = this.expandedRowId === t;
@@ -10111,14 +10444,32 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             .onClick(() => this.toggleRowDrawer(t)),
         );
       }
-      (s.addSeparator(),
+      (s.addItem((r) =>
+        r
+          .setTitle(__t("\u6DFB\u52A0\u5B50\u8BB0\u5F55", "Add sub-record"))
+          .setIcon("plus")
+          .onClick(() => this.addChildRow(t)),
+      ),
+        row.parentId &&
+          s.addItem((r) => {
+            const parent = this.doc.rows.find((x) => x.id === row.parentId);
+            const label = parent && parent.parentId ? __t("\u63D0\u5347\u4E00\u7EA7", "Outdent one level") : __t("\u79FB\u51FA\u5B50\u8BB0\u5F55", "Remove from parent");
+            return r
+              .setTitle(label)
+              .setIcon("arrowLeft")
+              .onClick(() => {
+                const next = outdentRow(this.doc, t);
+                next !== this.doc && this.commit(next);
+              });
+          }),
+        s.addSeparator(),
         s.addItem((r) =>
           r
             .setTitle(__t("\u5728\u4E0A\u65B9\u63D2\u5165\u884C"))
             .setIcon("arrow-up")
             .onClick(() => {
-              let l = me(this.doc, n);
-              this.commit(l.doc);
+              let l = insertSiblingRow(this.doc, t, !0);
+              l && this.commit(l.doc);
             }),
         ),
         s.addItem((r) =>
@@ -10126,8 +10477,8 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
             .setTitle(__t("\u5728\u4E0B\u65B9\u63D2\u5165\u884C"))
             .setIcon("arrow-down")
             .onClick(() => {
-              let l = me(this.doc, n + 1);
-              this.commit(l.doc);
+              let l = insertSiblingRow(this.doc, t, !1);
+              l && this.commit(l.doc);
             }),
         ),
         s.addItem((r) =>
@@ -10144,24 +10495,24 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           r
             .setTitle(__t("\u4E0A\u79FB"))
             .setIcon("arrow-up")
-            .setDisabled(n === 0)
+            .setDisabled(!this.doc.rows.some((x) => x.id !== t && (x.parentId || null) === (row.parentId || null) && this.doc.rows.indexOf(x) < n))
             .onClick(() => this.commit(tt(this.doc, t, -1))),
         ),
         s.addItem((r) =>
           r
             .setTitle(__t("\u4E0B\u79FB"))
             .setIcon("arrow-down")
-            .setDisabled(n === this.doc.rows.length - 1)
+            .setDisabled(!this.doc.rows.some((x) => x.id !== t && (x.parentId || null) === (row.parentId || null) && this.doc.rows.indexOf(x) > n))
             .onClick(() => this.commit(tt(this.doc, t, 1))),
         ),
         s.addSeparator(),
         s.addItem((r) =>
           r
             .setTitle(
-              targets.size > 1
+              deleteIds.size > 1
                 ? CURRENT_LANG === "en"
-                  ? `Delete ${targets.size} rows`
-                  : `\u5220\u9664\u6240\u9009 ${targets.size} \u884C`
+                  ? `Delete ${deleteIds.size} rows (including sub-records)`
+                  : `\u5220\u9664 ${deleteIds.size} \u884C\uFF08\u542B\u5B50\u8BB0\u5F55\uFF09`
                 : __t("\u5220\u9664\u8FD9\u4E00\u884C"),
             )
             .setIcon("trash-2")
@@ -10199,6 +10550,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       if (!this.loadedOnce || this.loadError) return;
       const row = this.doc.rows.find((r) => r.id === e);
       if (!row) return;
+      this.expandRowAncestors(e);
       this.closeRowDrawer(!0);
       this.expandedRowId = e;
       const el = activeDocument.createElement("aside");
@@ -10318,7 +10670,17 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       });
       (close.appendChild(v("x")), close.addEventListener("click", () => this.closeRowDrawer()));
       const body = el.createDiv({ cls: "og-rd-body" }),
-        card = body.createDiv({ cls: "og-rd-card" });
+        parentRow = row.parentId ? this.doc.rows.find((r) => r.id === row.parentId) : null;
+      if (parentRow) {
+        const pbar = body.createDiv({ cls: "og-rd-parent" });
+        const pbtn = pbar.createEl("button", { cls: "og-rd-parent-btn", type: "button" });
+        pbtn.appendChild(v("arrowLeft", "og-rd-parent-ic"));
+        pbtn.createSpan({
+          text: `${__t("父记录", "Parent")}：${this.recordDisplayTitle(parentRow)}`,
+        });
+        pbtn.addEventListener("click", () => this.openRowDrawer(parentRow.id));
+      }
+      const card = body.createDiv({ cls: "og-rd-card" });
       for (const col of this.doc.columns) {
         const field = card.createDiv({ cls: "og-rd-field" });
         const label = field.createEl("span", { cls: "og-rd-label" });
@@ -10332,6 +10694,38 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
           null,
           this,
         );
+      }
+      const directChildren = this.doc.rows.filter((r) => r.parentId === rowId);
+      const childSection = body.createDiv({ cls: "og-rd-children" });
+      const childHead = childSection.createDiv({ cls: "og-rd-children-head" });
+      childHead.createSpan({
+        cls: "og-rd-children-title",
+        text: `${__t("子记录", "Sub-records")} · ${directChildren.length}`,
+      });
+      const childAdd = childHead.createEl("button", { cls: "og-rd-child-add", type: "button" });
+      childAdd.appendChild(v("plus", "og-rd-child-add-ic"));
+      childAdd.createSpan({ text: __t("添加子记录", "Add sub-record") });
+      childAdd.addEventListener("click", () => this.addChildRow(rowId, { openDrawer: true }));
+      const childList = childSection.createDiv({ cls: "og-rd-child-list" });
+      if (!directChildren.length) {
+        childList.createDiv({
+          cls: "og-rd-child-empty",
+          text: __t("暂无子记录", "No sub-records"),
+        });
+      } else {
+        for (const child of directChildren) {
+          const cbtn = childList.createEl("button", { cls: "og-rd-child", type: "button" });
+          cbtn.createSpan({ cls: "og-rd-child-name", text: this.recordDisplayTitle(child) });
+          const grandCount = this.doc.rows.filter((r) => r.parentId === child.id).length;
+          if (grandCount) {
+            cbtn.createSpan({
+              cls: "og-rd-child-meta",
+              text: `${grandCount} ${__t("子记录", "sub")}`,
+            });
+          }
+          cbtn.appendChild(v("chevronRight", "og-rd-child-go"));
+          cbtn.addEventListener("click", () => this.openRowDrawer(child.id));
+        }
       }
       const fitTextareas = () =>
         el.querySelectorAll("textarea.og-rd-textarea").forEach(autosizeRecordTextarea);
@@ -10532,42 +10926,54 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
       }).open();
     }
     deleteRowsWithUndo(e) {
-      let ids = Array.from(e instanceof Set ? e : e || []).filter((id) =>
+      const roots = Array.from(e instanceof Set ? e : e || []).filter((id) =>
         this.doc.rows.some((r) => r.id === id),
       );
-      if (ids.length === 0) return;
-      if (ids.length === 1) {
-        this.deleteRowWithUndo(ids[0]);
+      if (roots.length === 0) return;
+      const ids = rowSubtreeIdSet(this.doc.rows, roots);
+      if (ids.size === 1) {
+        this.deleteRowWithUndo(roots[0]);
         return;
       }
       (x(), (this.editing = null));
-      for (const id of ids) this.selectedRows.delete(id);
+      ids.forEach((id) => this.selectedRows.delete(id));
       this.clearCellSelection();
       this.commit(Dt(this.doc, ids));
       new E.Notice(
         CURRENT_LANG === "en"
-          ? `Deleted ${ids.length} rows (undoable)`
-          : `\u5DF2\u5220\u9664 ${ids.length} \u884C\uFF08\u53EF\u64A4\u9500\uFF09`,
+          ? `Deleted ${ids.size} rows (including sub-records, undoable)`
+          : `\u5DF2\u5220\u9664 ${ids.size} \u884C\uFF08\u542B\u5B50\u8BB0\u5F55\uFF0C\u53EF\u64A4\u9500\uFF09`,
         2e3,
       );
     }
     deleteRowWithUndo(e) {
       (this.selectedRows.delete(e), this.clearCellSelection());
+      const ids = rowSubtreeIdSet(this.doc.rows, [e]);
+      if (ids.size === 0) return;
       let t = this.doc.columns[0];
       if (this.doc.columns.length > 0) {
-        let n = this.doc.rows.find((r) => r.id === e);
-        n &&
-          this.doc.columns.some((r) => {
-            let l = n.cells[r.id];
-            return l != null && l !== "" && !(Array.isArray(l) && l.length === 0);
-          }) &&
+        const hasContent = Array.from(ids).some((id) => {
+          const n = this.doc.rows.find((r) => r.id === id);
+          return (
+            n &&
+            this.doc.columns.some((r) => {
+              let l = n.cells[r.id];
+              return l != null && l !== "" && !(Array.isArray(l) && l.length === 0);
+            })
+          );
+        });
+        hasContent &&
           t &&
           new E.Notice(
-            __t("\u5DF2\u5220\u9664\u4E00\u884C\uFF08\u53EF\u7528\u64A4\u9500\u6062\u590D\uFF09"),
+            ids.size > 1
+              ? CURRENT_LANG === "en"
+                ? `Deleted ${ids.size} rows including sub-records (undoable)`
+                : `\u5DF2\u5220\u9664 ${ids.size} \u884C\uFF08\u542B\u5B50\u8BB0\u5F55\uFF0C\u53EF\u64A4\u9500\uFF09`
+              : __t("\u5DF2\u5220\u9664\u4E00\u884C\uFF08\u53EF\u7528\u64A4\u9500\u6062\u590D\uFF09"),
             2e3,
           );
       }
-      this.commit(Lt(this.doc, e));
+      this.commit(Dt(this.doc, ids));
     }
     toggleSort(e, t) {
       let n = this.sorts.findIndex((s) => s.columnId === e);
@@ -12152,7 +12558,13 @@ function gridApiSerializeRow(doc, row) {
     cells[col.id] = value;
     display[col.name] = W(col, value);
   }
-  return { id: row.id, cells, display };
+  return {
+    id: row.id,
+    parentId: row.parentId || null,
+    depth: rowDepthOf(doc.rows, row),
+    cells,
+    display,
+  };
 }
 function gridApiResolveFile(plugin, target) {
   if (typeof target !== "string" || !target.trim()) {
@@ -12493,6 +12905,38 @@ function gridApiCreateRow(doc, cells, index) {
   }
   return { doc: next, row: next.rows.find((r) => r.id === rowId) };
 }
+function gridApiCreateChildRow(doc, cells, parentKey) {
+  const parentId = typeof parentKey === "string" ? parentKey.trim() : "";
+  if (!parentId) throw gridApiError("INVALID_PARENT", "parent 必须是父记录的行 ID");
+  const parent = doc.rows.find((r) => r.id === parentId);
+  if (!parent) throw gridApiError("PARENT_NOT_FOUND", `找不到父记录：${parentKey}`);
+  const now = new Date().toISOString();
+  const updates = gridApiNormalizeCells(doc, cells);
+  const added = insertChildRow(doc, parent.id, now);
+  if (!added) throw gridApiError("PARENT_NOT_FOUND", `找不到父记录：${parentKey}`);
+  let next = added.doc;
+  const rowId = added.row.id;
+  for (const { col, value } of updates) {
+    next = S(next, rowId, col.id, value, now);
+  }
+  return { doc: next, row: next.rows.find((r) => r.id === rowId) };
+}
+function gridApiSetParent(doc, rowId, parentKey) {
+  const existing = gridApiFindRow(doc, rowId);
+  let parentId = null;
+  if (parentKey !== null && parentKey !== void 0 && String(parentKey).trim() !== "") {
+    const parent = doc.rows.find((r) => r.id === String(parentKey).trim());
+    if (!parent) throw gridApiError("PARENT_NOT_FOUND", `找不到父记录：${parentKey}`);
+    if (parent.id === existing.id)
+      throw gridApiError("INVALID_PARENT", "记录不能作为自己的父记录");
+    if (rowSubtreeIdSet(doc.rows, [existing.id]).has(parent.id))
+      throw gridApiError("INVALID_PARENT", "不能移动到自己的子记录下");
+    parentId = parent.id;
+  }
+  const next = moveRowToParent(doc, existing.id, parentId, existing.parentId || null);
+  if (!next) throw gridApiError("INVALID_PARENT", "无法移动父记录");
+  return { doc: next, row: next.rows.find((r) => r.id === existing.id) };
+}
 function gridApiUpdateRow(doc, rowId, cells) {
   const existing = gridApiFindRow(doc, rowId);
   const updates = gridApiNormalizeCells(doc, cells);
@@ -12508,7 +12952,8 @@ function gridApiUpdateCell(doc, rowId, columnKey, value) {
 }
 function gridApiDeleteRow(doc, rowId) {
   const existing = gridApiFindRow(doc, rowId);
-  return { doc: Lt(doc, existing.id), deleted: existing };
+  const deletedIds = Array.from(rowSubtreeIdSet(doc.rows, [existing.id]));
+  return { doc: Lt(doc, existing.id), deleted: existing, deletedIds };
 }
 function gridApiResolveView(doc, spec) {
   const views = je(doc);
@@ -12577,10 +13022,11 @@ function createGridApi(plugin) {
           "list({folder?})",
           "schema(file,{sheet?})",
           "query(file,{sheet?,view?,query?,limit?,offset?})",
-          "addRow(file,cells,{sheet?,index?,dryRun?})",
+          "addRow(file,cells,{sheet?,index?,parent?,dryRun?})",
           "updateRow(file,rowId,cells,{sheet?,dryRun?})",
           "updateCell(file,rowId,column,value,{sheet?,dryRun?})",
           "deleteRow(file,rowId,{sheet?,dryRun?})",
+          "setParent(file,rowId,parent,{sheet?,dryRun?})",
           "batch(file,ops,{sheet?,dryRun?})",
         ],
         cli: [
@@ -12591,12 +13037,14 @@ function createGridApi(plugin) {
           "grid-multitable:update-row",
           "grid-multitable:update-cell",
           "grid-multitable:delete-row",
+          "grid-multitable:set-parent",
           "grid-multitable:batch",
         ],
         notes: [
           "A .grid file is a workbook containing one or more independent sheets; pass sheet (name or ID) or omit it to use the active/first sheet.",
           "select/multiselect cells store option IDs; API accepts option names or IDs on write.",
           "formula, autoNumber, createdTime, lastModifiedTime are read-only.",
+          "Rows support optional parentId for same-sheet parent/child records; pass parent (row ID) to addRow or use setParent, and deleteRow cascades to descendants.",
           "Use dry=1 with CLI or dryRun:true with API to preview writes without persisting.",
         ],
       };
@@ -12688,11 +13136,14 @@ function createGridApi(plugin) {
         opts.index === null || opts.index === void 0 || opts.index === ""
           ? void 0
           : gridApiParseNonNegativeInt(opts.index, "index", 0);
+      const parent = typeof opts.parent === "string" ? opts.parent.trim() : "";
       return gridApiMutate(
         plugin,
         target,
         (doc, file) => {
-          const created = gridApiCreateRow(doc, cells, index);
+          const created = parent
+            ? gridApiCreateChildRow(doc, cells, parent)
+            : gridApiCreateRow(doc, cells, index);
           return {
             doc: created.doc,
             payload: {
@@ -12756,7 +13207,33 @@ function createGridApi(plugin) {
           const deleted = gridApiDeleteRow(doc, rowId);
           return {
             doc: deleted.doc,
-            payload: { ok: !0, path: file.path, deletedRowId: deleted.deleted.id, dry: !!opts.dryRun },
+            payload: {
+              ok: !0,
+              path: file.path,
+              deletedRowId: deleted.deleted.id,
+              deletedRowIds: deleted.deletedIds || [deleted.deleted.id],
+              dry: !!opts.dryRun,
+            },
+          };
+        },
+        { dryRun: !!opts.dryRun, sheet: opts.sheet },
+      );
+    },
+    async setParent(target, rowId, parent, options) {
+      const opts = options || {};
+      return gridApiMutate(
+        plugin,
+        target,
+        (doc, file) => {
+          const moved = gridApiSetParent(doc, rowId, parent);
+          return {
+            doc: moved.doc,
+            payload: {
+              ok: !0,
+              path: file.path,
+              row: gridApiSerializeRow(moved.doc, moved.row),
+              dry: !!opts.dryRun,
+            },
           };
         },
         { dryRun: !!opts.dryRun, sheet: opts.sheet },
@@ -12787,7 +13264,10 @@ function createGridApi(plugin) {
               throw gridApiError("INVALID_OP", `ops[${i}] 必须是操作对象`);
             }
             if (op.op === "add-row") {
-              const created = gridApiCreateRow(current, op.cells, op.index);
+              const parent = typeof op.parent === "string" ? op.parent.trim() : "";
+              const created = parent
+                ? gridApiCreateChildRow(current, op.cells, parent)
+                : gridApiCreateRow(current, op.cells, op.index);
               current = created.doc;
               results.push({ index: i, op: "add-row", row: gridApiSerializeRow(current, created.row) });
             } else if (op.op === "update-row") {
@@ -12801,7 +13281,16 @@ function createGridApi(plugin) {
             } else if (op.op === "delete-row") {
               const deleted = gridApiDeleteRow(current, op.rowId);
               current = deleted.doc;
-              results.push({ index: i, op: "delete-row", deletedRowId: deleted.deleted.id });
+              results.push({
+                index: i,
+                op: "delete-row",
+                deletedRowId: deleted.deleted.id,
+                deletedRowIds: deleted.deletedIds || [deleted.deleted.id],
+              });
+            } else if (op.op === "set-parent") {
+              const moved = gridApiSetParent(current, op.rowId, op.parent);
+              current = moved.doc;
+              results.push({ index: i, op: "set-parent", row: gridApiSerializeRow(current, moved.row) });
             } else {
               throw gridApiError("INVALID_OP", `ops[${i}] 未知操作：${String(op.op)}`);
             }
@@ -12918,7 +13407,8 @@ function registerGridCliHandlers(plugin) {
       file: { value: "<file>", description: "Grid file name or vault path (required)" },
       sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
       cells: { value: "<json>", description: "JSON object of cell values, e.g. '{\"名称\":\"新任务\"}'" },
-      index: { value: "<n>", description: "Optional zero-based insertion index" },
+      index: { value: "<n>", description: "Optional zero-based insertion index (ignored when parent is set)" },
+      parent: { value: "<row-id>", description: "Optional parent row ID to add this row as a sub-record" },
       dry: { description: "Preview the new row without writing to disk" },
       format: { value: "json", description: "Output format: json" },
     },
@@ -12927,6 +13417,7 @@ function registerGridCliHandlers(plugin) {
       const result = await api.addRow(gridCliFile(params), cells, {
         sheet: params.sheet,
         index: params.index,
+        parent: params.parent,
         dryRun: gridCliBool(params.dry),
       });
       return gridCliJson(result);
@@ -12996,6 +13487,27 @@ function registerGridCliHandlers(plugin) {
     }),
   );
   plugin.registerCliHandler(
+    "grid-multitable:set-parent",
+    "Move a row under another row as a sub-record, or set parent= to promote it to top level.",
+    {
+      file: { value: "<file>", description: "Grid file name or vault path (required)" },
+      sheet: { value: "<sheet>", description: "Sheet name or ID (default: active sheet)" },
+      row: { value: "<row-id>", description: "Row ID to move (required)" },
+      parent: { value: "<row-id>", description: "Parent row ID; empty value promotes the row to top level" },
+      dry: { description: "Preview the move without writing to disk" },
+      format: { value: "json", description: "Output format: json" },
+    },
+    gridCliWrap(async (params) => {
+      if (!params.row) throw gridApiError("MISSING_PARAM", "缺少 row= 参数");
+      if (!("parent" in params)) throw gridApiError("MISSING_PARAM", "缺少 parent= 参数（提升为顶层请写 parent=）");
+      const result = await api.setParent(gridCliFile(params), params.row, params.parent, {
+        sheet: params.sheet,
+        dryRun: gridCliBool(params.dry),
+      });
+      return gridCliJson(result);
+    }),
+  );
+  plugin.registerCliHandler(
     "grid-multitable:batch",
     "Apply multiple row operations to a .grid file in one atomic write.",
     {
@@ -13004,7 +13516,7 @@ function registerGridCliHandlers(plugin) {
       ops: {
         value: "<json>",
         description:
-          'JSON array of operations: {"op":"add-row","cells":{...}}, {"op":"update-row","rowId":"...","cells":{...}}, {"op":"update-cell","rowId":"...","column":"...","value":...}, {"op":"delete-row","rowId":"..."}',
+          'JSON array of operations: {"op":"add-row","cells":{...},"parent":"..."}, {"op":"update-row","rowId":"...","cells":{...}}, {"op":"update-cell","rowId":"...","column":"...","value":...}, {"op":"delete-row","rowId":"..."}, {"op":"set-parent","rowId":"...","parent":"..."}',
       },
       dry: { description: "Preview the batch without writing to disk" },
       format: { value: "json", description: "Output format: json" },

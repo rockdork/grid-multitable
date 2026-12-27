@@ -32,6 +32,7 @@
 |---|---|---|
 | 单文件 `.grid` 存储 | ✅ | 一个文件保存工作簿：一个或多个工作表，每个工作表独立保存字段、记录、视图配置、公告；旧版 v1 单表文件自动包装为单工作表 |
 | 多工作表（Sheet） | ✅ | 底部标签栏：点击切换、`+` 新建、双击重命名、右键菜单复制 / 左右移动 / 删除（至少保留一个，删除需确认）、拖拽排序；每个工作表字段结构、记录、视图、筛选 / 排序 / 分组、行高、公告完全独立；切换前提交当前编辑并清空该表 UI 状态与撤销栈；视图记忆按 `路径::sheetId` 隔离 |
+| 子记录（同表父子记录） | ✅（未发布） | 同一工作表内的行可设置 `parentId` 挂到另一条记录下，沿用当前工作表字段结构；表格按树层级展示，行编号为 `1` / `1.1` / `1.1.1`，首列按深度缩进；视图配置 `collapsedRows` 持久化折叠状态；行末操作列提供折叠 / 展开与悬停添加子记录按钮；右键菜单支持添加子记录、移出子记录 / 提升一级、在同级上 / 下方插入、复制；拖拽与上移 / 下移只移动同级兄弟并携带整棵子树；详情抽屉显示父记录入口与直接子记录列表（可直接添加 / 跳转）；复制子记录保留父级并插到原子树之后；删除父记录（含批量删除）级联删除全部后代并可撤销；打开子记录自动展开祖先与所在分组；看板 / 画册 / 日历仍按平铺记录展示；不支持跨工作表父子关联 |
 | 字段类型 | ✅ | 文本、数字、进度、链接、图片、笔记引用、复选框、日期、单选、多选、编号、创建时间、最后修改时间、公式（`{字段名}` 引用 + 四则/比较/逻辑/`&` 拼接 + `round/abs/floor/ceil/min/max/sum/avg/if/concat/today/days`；只读，支持表格/抽屉展示、筛选、排序、汇总、复制与 XLSX 导出，循环引用/缺字段显示错误） |
 | 四种视图 | ✅ | 表格、看板、画册、日历；日历条目可拖拽到其他日期改期 |
 | 固定首列 | ✅ | 表格视图级开关（视图菜单），横向滚动时第一列吸附在行首 |
@@ -50,7 +51,7 @@
 | 撤销 / 重做 / 更多菜单 / 搜索 / 公告 / 行内编辑 | ✅ | 工具栏三点「更多」菜单可直达设置中心；搜索支持空格分隔多关键词 AND（当前表与全局搜索一致）；全局搜索命中结果高亮并定位记录；单元格单击直接进入编辑（文本 / 数字 / 进度 / 链接，空白与已有内容均可），双击同样直接进入编辑，Enter/F2 也可编辑；单击不滚动视图；编辑提交后单元格仍可继续单击编辑；拖选、Shift 连选与方向键导航保留；多选单元格时拖选到表格上下左右边缘自动滚动并继续扩展选区，已有选区时滚轮 / 触控板可正常滚动且选区保留 |
 | 中英文界面 | ✅ | `auto / zh / en`；简体中文判断 `/^zh/i`；切换即时刷新设置页与已打开视图 |
 | 设置中心 | ✅ | 界面语言、新建默认文件夹（下拉）、空文件模板、问题反馈（GitHub Issues）、关于/GitHub 仓库 |
-| 开放数据接口 | ✅（未发布） | `plugin.api` 统一提供 `describe / list / schema / query / addRow / updateRow / updateCell / deleteRow / batch`，均支持 `sheet` 参数（名称或 ID，缺省活动/首个工作表），`list` 与 `schema` 返回工作表信息；`.grid` 仍是唯一数据源，写入按文件串行并同步已打开视图与撤销栈（写入非活动工作表时更新打开视图的工作簿）；提供 `grid-multitable:*` CLI 命令（除 `list` 外支持 `sheet=`，写命令支持 `dry=1` 预览）；CLI 做版本能力检测 |
+| 开放数据接口 | ✅（未发布） | `plugin.api` 统一提供 `describe / list / schema / query / addRow / updateRow / updateCell / deleteRow / setParent / batch`，均支持 `sheet` 参数（名称或 ID，缺省活动/首个工作表），`list` 与 `schema` 返回工作表信息；行结果含 `parentId` 与 `depth`，`addRow` 支持 `parent`，`setParent` 可在同表移动父级，`deleteRow` 返回 `deletedRowIds`；`.grid` 仍是唯一数据源，写入按文件串行并同步已打开视图与撤销栈（写入非活动工作表时更新打开视图的工作簿）；提供 `grid-multitable:*` CLI 命令（含 `set-parent`，除 `list` 外支持 `sheet=`，写命令支持 `dry=1` 预览）；CLI 做版本能力检测 |
 
 ## 3. 数据与安全
 
@@ -68,13 +69,15 @@
 - **设置中心**：优先 `getSettingDefinitions()` 声明式分组（常规块无标题，支持块小标题）；保留经典 `display()` 作为旧版回退；页面只保留设置项，不放介绍段落；文件夹使用库内下拉，不手输；默认根目录项为「库根目录」。
 - **样式**：类名前缀 `.og-`；全部使用 Obsidian 主题变量（`--background-* / --text-* / --interactive-accent / --radius-*`），不硬编码主题色；不覆盖 Obsidian 全局类。
 - **发布**：`manifest.json` + `package.json` 版本一致，`versions.json` 逐版本映射；Release tag 为精确 `X.Y.Z`（同提交保留 `vX.Y.Z`），附件 `main.js / manifest.json / styles.css`。
-- **代码检查**：`node --check main.js`、JSON 校验与 `npm test`（`tests/xlsx-import.test.js`、`tests/tooltip.test.js`、`tests/row-interaction.test.js`、`tests/selection-scroll.test.js`、`tests/data-api.test.js`、`tests/multisheet.test.js`，纯 Node、零依赖）；实机重载 + `dev:errors`。
+- **代码检查**：`node --check main.js`、JSON 校验与 `npm test`（`tests/xlsx-import.test.js`、`tests/tooltip.test.js`、`tests/row-interaction.test.js`、`tests/selection-scroll.test.js`、`tests/data-api.test.js`、`tests/multisheet.test.js`、`tests/subrecords.test.js`，纯 Node、零依赖）；实机重载 + `dev:errors`。
 - **多工作表数据模型**：`.grid` v2 顶层 `{ format: "obsidian-grid", version: 2, activeSheetId, sheets: [{ id, name, columns, rows, views?, announcement? }] }`；视图内部 `this.doc` 始终代表当前活动工作表，`this.workbook` 管理工作簿；保存前同步当前视图状态到 `doc` 再合并回 `workbook` 序列化；读取 v1 自动包装为单工作表，首次写入升级为 v2；不改变 `minAppVersion`。全局搜索命中携带 `sheetId`/`sheetName`，API/CLI 的 `sheet` 同时匹配 ID 与名称（不区分大小写），未知工作表返回 `SHEET_NOT_FOUND`。
+- **子记录数据模型**：行对象可选 `parentId`（同一工作表内的行 ID）；解析时清理不存在的父、自引用与循环引用，复制行保留父级，删除父记录级联删除全部后代；子记录与父记录共享当前工作表的列定义；`collapsedRows` 随视图配置保存且只保留当前工作表存在的行 ID；`addRow` / `setParent` 对未知父记录返回 `PARENT_NOT_FOUND`，对自引用或移到后代下返回 `INVALID_PARENT`；不跨工作表解析父级。
 - **开放数据接口**：`plugin.api` 复用现有 `.grid` 解析、行/单元格操作与查询函数；写操作先 `flushSave` 已打开视图，有打开视图时走 `commit` + `flushSave` 保留撤销，无视图时用 `vault.process` 原子写；同一文件的操作通过内存队列串行。只读字段（公式、自动编号、创建/修改时间）拒绝写入；CLI 通过 `registerCliHandler` 注册（1.12.2+），在 `typeof` 能力检测后才注册，不提高 `minAppVersion`。
 - **XLSX 导入**：不引入第三方运行时依赖；用 `DecompressionStream` 读 ZIP（仅 stored / deflate-raw），内置轻量 OOXML 扫描解析 workbook / rels / sharedStrings / styles / worksheet；日期序列号支持 1900（含 1900-02-29 边界）与 1904 纪元；解压总量上限 256 MB，避免异常压缩包耗尽内存。
 
 ## 5. 变更日志
 
+- **未发布（开发中）**（2026-12-27）— 新增同表父子记录（子记录）：同一工作表内可为任意记录挂多级子记录并沿用当前表字段；表格支持层级编号、缩进、折叠 / 展开、行末悬停添加与右键菜单；详情抽屉增加父记录入口、直接子记录列表与添加按钮；拖拽 / 上下移仅在同级移动整棵子树，支持移出 / 提升一级、复制、级联删除并可撤销；API/CLI 增加 `parent`、`setParent` / `set-parent` 与 `deletedRowIds`；新增 `tests/subrecords.test.js`；看板 / 画册 / 日历仍平铺展示，不支持跨工作表父子关联。
 - **未发布（开发中）**（2026-12-27）— 新增单文件多工作表（Sheet）：一个 `.grid` 升级为 v2 工作簿结构，支持新建 / 切换 / 重命名 / 复制 / 拖拽或菜单排序 / 确认删除（至少保留一个），每个工作表字段结构、记录、视图、筛选 / 排序 / 分组、行高与公告完全独立；兼容并自动升级旧版 v1 单表文件；底部新增工作表标签栏；全局搜索覆盖全部工作表并在结果展示与定位所属工作表；API/CLI 全量增加 `sheet` 参数并兼容旧调用；新增 `tests/multisheet.test.js`；首期不做跨工作表公式、引用与汇总。
 - **未发布（开发中）**（2026-12-25）— 新增开放数据接口：`plugin.api` 读写 `.grid` 与 `grid-multitable:*` Obsidian CLI 命令（含 `dry=1` 预览与 `format=md`）；复用现有数据函数与查询逻辑，保持 `.grid` 单一真源，模型字段只读保护，写入与已打开视图/撤销栈同步；补充 README 双语文档与 `tests/data-api.test.js`。
 - **1.5.0**（2026-12-23）— 记录详情抽屉优化：文本字段多行输入框改为按内容自适应高度（空/短内容约 1 行，长内容随内容增高，最高 min(360px, 45vh) 后框内滚动，抽屉宽度变化时自动重算），不再所有字段统一撑成 5 行高；抽屉宽度由 420px 加宽到 500px（窄容器仍按 `100% - 12px` 自适应）。行高语义统一为固定行高并移除「自动换行」开关：常规 / 中 / 高 / 超高分别固定 34 / 52 / 80 / 120px，对应显示 1 / 2 / 4 / 6 行，文本与链接始终按列宽自动换行、超出截断并显示省略号，所有字段类型不再撑高行；行内编辑框始终正常换行且不被固定行高裁切；单元格内容统一左上对齐（显示态与行内编辑共用同一顶部内边距与行高，不再上下居中，编辑时文字位置与显示一致不跳动；数字右对齐，数字与进度编辑框保持整格点击热区；触屏 / 平板布局同样顶部对齐）；旧文件里的 wrapText 字段会被忽略并移除；修复多选单元格时无法滚动的问题：拖选到表格上下左右边缘自动滚动并继续扩展选区（指针移出表格或窗口失焦时停止），已有选区时滚轮 / 触控板滚动正常且选区保留，单击编辑、拖选、Shift 连选与方向键导航不变；新增 `tests/selection-scroll.test.js` 回归测试。
