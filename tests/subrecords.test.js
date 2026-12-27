@@ -195,7 +195,10 @@ assert.strictEqual(entries.map((e) => e.row.id).join(","), "r1,r2,r3,r4,r5");
 assert.strictEqual(entries.map((e) => e.label).join(","), "1,1.1,1.1.1,2,2.1");
 assert.strictEqual(entries.map((e) => e.depth).join(","), "0,1,2,0,1");
 assert.strictEqual(entries[0].hasChildren, true);
+assert.strictEqual(entries[0].childCount, 1);
+assert.strictEqual(entries[1].childCount, 1);
 assert.strictEqual(entries[2].hasChildren, false);
+assert.strictEqual(entries[2].childCount, 0);
 entries = t.collectRowEntries(treeDoc.rows, new Set(["r1"])).entries;
 assert.strictEqual(entries.map((e) => e.row.id).join(","), "r1,r4,r5");
 assert.strictEqual(entries[0].collapsed, true);
@@ -342,6 +345,12 @@ assert.strictEqual(delMulti.rows.map((r) => r.id).join(","), "r4");
   assert.match(mainSource, /"grid-multitable:set-parent"/);
   assert.match(cssSource, /--og-indent/);
   assert.match(cssSource, /\.og-rd-children/);
+  assert.match(mainSource, /childCount: kids\.length/);
+  assert.match(mainSource, /has-sub-badge/);
+  assert.match(mainSource, /dataset\.childBadge/);
+  assert.match(cssSource, /repeating-linear-gradient/);
+  assert.match(cssSource, /\.og-cell\.has-sub-badge/);
+  assert.match(cssSource, /\.og-row\.is-child \.og-row-num/);
 
   console.log("subrecords tests passed");
 })().catch((e) => {

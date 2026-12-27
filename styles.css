@@ -6034,6 +6034,75 @@ tr.og-row.is-search-hit > td.og-td {
   padding-left: calc(10px + var(--og-indent, 0px)) !important;
 }
 
+/* 子记录整行浅底色：选中 / 聚焦 / 编辑 / 单元格选区和条件格式优先，不覆盖其底色 */
+.og-grid-wrap table.og-table tbody tr.og-row.is-child:not(.is-selected):not(.is-dragging)
+  > td.og-td:not(.is-focused):not(.is-editing):not(.is-cell-selected):not([class*="is-cond-"]) {
+  background-color: color-mix(in srgb, var(--og-accent) 3.5%, var(--og-bg));
+}
+
+.og-grid-wrap table.og-table tbody tr.og-row.is-child:not(.is-selected):not(.is-dragging):hover
+  > td.og-td:not(.is-focused):not(.is-editing):not(.is-cell-selected):not([class*="is-cond-"]) {
+  background-color: color-mix(in srgb, var(--og-accent) 5.5%, var(--og-bg));
+}
+
+/* 子记录树形引导线：按层级画低对比度竖线 + 指向当前行内容的分支拐角 */
+table.og-table tbody tr.og-row.is-child > td.og-td-index + td.og-cell:not(.is-editing)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--og-indent, 0px) + 10px);
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--og-muted) 34%, transparent),
+      color-mix(in srgb, var(--og-muted) 34%, transparent)
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0 11px,
+      color-mix(in srgb, var(--og-muted) 30%, transparent) 11px 12px
+    );
+  background-size: 11px 1px, 100% 100%;
+  background-position: calc(var(--og-indent, 0px) - 3px) 50%, 0 0;
+  background-repeat: no-repeat, repeat;
+}
+
+/* 子记录行号弱化，父记录行号略加强 */
+.og-row.is-child .og-row-num {
+  opacity: 0.72;
+  font-size: 10.5px;
+}
+
+.og-row.has-children:not(.is-child) .og-row-num {
+  color: var(--og-muted);
+  font-weight: 600;
+}
+
+/* 父行首列右侧的小徽标：显示直接子记录数量；只做装饰，不参与点击 */
+.og-row.has-children > td.og-td-index + td.og-cell.has-sub-badge:not(.is-editing) {
+  padding-right: 56px !important;
+}
+
+.og-row.has-children > td.og-td-index + td.og-cell.has-sub-badge:not(.is-editing)::after {
+  content: attr(data-child-badge);
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--og-accent-soft);
+  color: color-mix(in srgb, var(--og-accent) 78%, var(--og-text));
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 button.og-row-child-toggle,
 button.og-row-add-child {
   position: absolute;

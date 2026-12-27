@@ -819,7 +819,7 @@ function collectRowEntries(rows, collapsedRows, startRoot = 0) {
     const kids = (children.get(row.id) || []).filter((k) => visible.has(k.id));
     const hasChildren = kids.length > 0;
     const collapsed = hasChildren && collapsedRows && collapsedRows.has(row.id);
-    entries.push({ row, depth, label, hasChildren, collapsed });
+    entries.push({ row, depth, label, hasChildren, childCount: kids.length, collapsed });
     if (!collapsed)
       for (let k = 0; k < kids.length; k += 1)
         walk(kids[k], depth + 1, `${label}.${k + 1}`);
@@ -8858,6 +8858,7 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
     buildDataRow(e, t, n, entry) {
       const depth = entry?.depth ?? 0,
         hasChildren = !!entry?.hasChildren,
+        childCount = entry?.childCount ?? (hasChildren ? 1 : 0),
         childCollapsed = !!entry?.collapsed;
       let s = activeDocument.createElement("tr");
       ((s.className = "og-row"),
@@ -8920,7 +8921,21 @@ const REPO_URL = "https://github.com/rockdork/grid-multitable",
         }),
         r.appendChild(h),
         s.appendChild(r));
-      for (let g of n) s.appendChild(this.buildCell(e.id, cellValueOf(this.doc.columns, e, g), g));
+      let subBadge = "";
+      if (childCount > 0)
+        subBadge =
+          CURRENT_LANG === "en"
+            ? `${childCount} ${childCount === 1 ? "sub" : "subs"}`
+            : `${childCount} 子项`;
+      for (let gi = 0; gi < n.length; gi += 1) {
+        const g = n[gi];
+        const cell = this.buildCell(e.id, cellValueOf(this.doc.columns, e, g), g);
+        if (gi === 0 && subBadge) {
+          cell.classList.add("has-sub-badge");
+          cell.dataset.childBadge = subBadge;
+        }
+        s.appendChild(cell);
+      }
       let p = activeDocument.createElement("td");
       p.className = "og-td og-td-actions";
       if (hasChildren) {
